@@ -1,0 +1,86 @@
+name: JE Cooler X — Android Source Validation
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "gradle/**", "gradlew", "gradlew.bat", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "scripts/**", "tests/**", ".github/workflows/android-validation.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["app/**", "gradle/**", "gradlew", "gradlew.bat", "build.gradle.kts", "settings.gradle.kts", "gradle.properties"]
+
+permissions:
+  contents: read
+concurrency:
+  group: je-android-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout exact event SHA
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact triggering SHA and object format
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git rev-parse --show-object-format)" = "sha256"
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: "12266719"
+          packages: platform-tools
+      - name: Install Android compile and emulator packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+      - name: Verify official Gradle distribution checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -F 'gradle-9.8.1-bin.zip' gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'distributionSha256Sum=dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f' gradle/wrapper/gradle-wrapper.properties
+          chmod +x gradlew
+          ./gradlew --version
+      - name: Run lint, unit tests and Debug compilation
+        run: ./gradlew --no-daemon --stacktrace lint testDebugUnitTest assembleDebug
+      - name: Create bounded API 35 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name je-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd je-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/je-emulator.log 2>&1 &
+          adb start-server
+          timeout 300 adb wait-for-device
+          deadline=$((SECONDS + 300))
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              cat /tmp/je-emulator.log
+              exit 1
+            fi
+            sleep 2
+          done
+      - name: Run Compose and local-storage instrumentation tests
+        run: ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
+      - name: Capture emulator diagnostics on failure
+        if: failure()
+        run: |
+          adb devices || true
+          adb logcat -d -t 2500 || true
+          cat /tmp/je-emulator.log || true

@@ -1,0 +1,41 @@
+name: JE Cooler X — Documentation Validation
+
+on:
+  push:
+    branches: [main]
+    paths: ["README.md", "AGENTS.md", "docs/**", "brain/**", "archive/**", "scripts/**", "tests/repository/**", ".github/workflows/documentation-validation.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["README.md", "AGENTS.md", "docs/**", "brain/**", "archive/**", "scripts/**", "tests/repository/**", ".github/workflows/documentation-validation.yml"]
+
+permissions:
+  contents: read
+concurrency:
+  group: je-docs-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact event SHA
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify checkout SHA
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Check layout, inventory and Markdown links
+        run: |
+          set -euo pipefail
+          python3 scripts/check_repository_layout.py
+          python3 scripts/check_repository_inventory.py
+          python3 scripts/check_markdown_links.py
+      - name: Run repository contract tests
+        run: python3 -m unittest discover -s tests/repository -p 'test_*.py' -v
+      - name: Check whitespace errors
+        run: git diff --check
