@@ -91,6 +91,13 @@ class JeBleRepository(context: Context) : Closeable {
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val device = result.device
+                val scanIdentityPermissionGranted =
+                    Build.VERSION.SDK_INT < 31 ||
+                        ContextCompat.checkSelfPermission(
+                            appContext,
+                            Manifest.permission.BLUETOOTH_CONNECT,
+                        ) == PackageManager.PERMISSION_GRANTED
+                if (!scanIdentityPermissionGranted) return
                 val address = runCatching { device.address }.getOrNull() ?: return
                 val name = runCatching { device.name }.getOrNull()
                     ?: result.scanRecord?.deviceName

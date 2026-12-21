@@ -57,6 +57,15 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertIn("timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed", workflow)
         self.assertIn("timeout 10s adb devices -l", workflow)
 
+    def test_ble_scan_checks_connect_permission_before_reading_device_identity(self):
+        source = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/data/ble/JeBleRepository.kt").read_text(encoding="utf-8")
+        permission_check = "val scanIdentityPermissionGranted"
+        self.assertIn(permission_check, source)
+        guard = source.index("if (!scanIdentityPermissionGranted) return")
+        self.assertLess(source.index("ContextCompat.checkSelfPermission", source.index(permission_check)), guard)
+        self.assertLess(guard, source.index("device.address", guard))
+        self.assertLess(guard, source.index("device.name", guard))
+
     def test_android_source_gate_runs_jvm_and_compose_instrumentation(self):
         workflow = self.read(".github/workflows/android-validation.yml")
         for required in ("lint testDebugUnitTest assembleDebug", "connectedDebugAndroidTest",
