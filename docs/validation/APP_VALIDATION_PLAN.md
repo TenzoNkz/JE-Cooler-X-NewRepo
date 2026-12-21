@@ -4,6 +4,7 @@
 
 The documentation, Android Source Validation and guarded Debug workflows each initialise Git with SHA-256 object format before checkout using the exact job environment:
 `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=init.defaultObjectFormat`, `GIT_CONFIG_VALUE_0=sha256`. The source workflow verifies both the checked-out SHA and `git rev-parse --show-object-format == sha256`.
+The Compose tooling artifact is declared as an explicit version-catalog dependency (`compose-ui-tooling`) so Gradle resolves the concrete `androidx.compose.ui:ui-tooling` module rather than a nested catalog accessor.
 
 Android Source Validation runs pinned JDK/SDK setup, verifies the official Gradle wrapper distribution checksum, then runs:
 - Android lint.

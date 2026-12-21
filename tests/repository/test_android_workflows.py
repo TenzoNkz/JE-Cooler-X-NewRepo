@@ -37,6 +37,13 @@ class AndroidWorkflowTests(unittest.TestCase):
                          "rev-parse --show-object-format", "timeout 300 adb wait-for-device"):
             self.assertIn(required, workflow)
 
+    def test_compose_ui_tooling_uses_an_explicit_dependency_alias(self):
+        catalog = (ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8")
+        build = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }', catalog)
+        self.assertIn("debugImplementation(libs.compose.ui.tooling)", build)
+        self.assertNotIn("debugImplementation(libs.androidx.compose.ui.tooling)", build)
+
     def test_emulator_startup_and_diagnostics_are_bounded_and_cleaned(self):
         workflow = self.read(".github/workflows/android-validation.yml")
         self.assertIn("timeout 300 adb wait-for-device", workflow)
