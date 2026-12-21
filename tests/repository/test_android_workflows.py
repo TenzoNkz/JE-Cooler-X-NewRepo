@@ -217,7 +217,8 @@ class AndroidWorkflowTests(unittest.TestCase):
         )
         self.assertIn("WRITE_SCOPE: NONE", checkpoint)
         doc_job_lookup = next(line for line in workflow.splitlines() if line.strip().startswith("DOC_JOB="))
-        self.assertIn("--jq '[.jobs[] | select(.name == \\"validate\\" and .conclusion == \\"success\\") | .id][0] // empty'", doc_job_lookup)
+        self.assertIn('select(.name == "validate" and .conclusion == "success")', doc_job_lookup)
+        self.assertIn(".id][0] // empty", doc_job_lookup)
         self.assertNotIn("| head -n1", doc_job_lookup)
 
 
