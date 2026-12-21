@@ -72,6 +72,7 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertIn("catch (_: SecurityException)", source)
         self.assertIn("if (!hasConnectPermission()) {", source[source.index("onServicesDiscovered"):source.index("onDescriptorWrite")])
         self.assertIn("if (!hasConnectPermission()) return false", source)
+        self.assertIn('@get:SuppressLint("MissingPermission")', source)
         self.assertIn("Bluetooth connect permission is unavailable.", source)
         self.assertIn('@SuppressLint("MissingPermission")', source)
 

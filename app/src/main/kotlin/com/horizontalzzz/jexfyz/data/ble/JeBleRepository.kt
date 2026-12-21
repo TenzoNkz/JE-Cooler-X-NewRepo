@@ -74,7 +74,7 @@ class JeBleRepository(context: Context) : Closeable {
 
     val adapter: BluetoothAdapter? get() = bluetoothManager?.adapter
 
-    @SuppressLint("MissingPermission")
+    @get:SuppressLint("MissingPermission")
     val bluetoothEnabled: Boolean
         get() = hasConnectPermission() && runCatching { adapter?.isEnabled == true }.getOrDefault(false)
 
