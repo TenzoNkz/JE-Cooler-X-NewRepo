@@ -48,13 +48,14 @@ jobs:
         with:
           cmdline-tools-version: "12266719"
           packages: platform-tools
-      - name: Install Android platform and build tools
+      - name: Install Android build tools
         run: |
           set -euo pipefail
           set +o pipefail
           yes | sdkmanager --licenses > /dev/null || true
           set -o pipefail
-          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+          # Gradle provisions the exact platform revision the build declares.
+          sdkmanager "build-tools;36.0.0"
       - name: Install pinned Flutter SDK
         run: |
           set -euo pipefail
