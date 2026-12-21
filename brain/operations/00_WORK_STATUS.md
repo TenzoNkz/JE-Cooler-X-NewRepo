@@ -16,6 +16,8 @@ The first-party App in this repository is Dart/Flutter under `app/`. Every Kotli
 | Official-App identity authorization | NOT IMPLEMENTED; fail-closed |
 | Release / signing / AAB / publication | NOT AUTHORIZED |
 
+This record commit `3b28172fed631e5de5466746d0ce9cc3162984ae314ce2827001cc6335adb977` changes documentation only and is validated by Documentation Validation `50900643783 / SUCCESS`; it touches no App source, so the source SHA, Source Validation run and Debug artifact above remain authoritative.
+
 ### Legacy visual restoration stage — tab interiors and animated icons
 
 - Rebuilt Voltage, Control, Adaptive, LED and Temperature on the established JE composition: card and row geometry (19 dp card, 18 dp row, 42 dp icon tile), uppercase w900 section headings, per-status accents, custom 54×32 toggle with check glyph and 48 dp hit target, single-select rail rows, slider panels and choice cards.
