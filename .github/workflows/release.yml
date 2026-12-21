@@ -47,19 +47,6 @@ jobs:
           test "$SHA" = "$(git rev-parse HEAD)"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-      - name: Require a successful Source Validation on this exact commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ steps.tag.outputs.sha }}
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 20); do
-            RUN="$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$SHA&per_page=30" \
-              --jq '[.workflow_runs[] | select(.name == "JE Cooler X — Android Source Validation" and .conclusion == "success")] | .[0].id // empty')"
-            if [ -n "$RUN" ]; then echo "source_validation_run=$RUN" >> "$GITHUB_ENV"; break; fi
-            sleep 30
-          done
-          test -n "${RUN:-}"
       - name: Resolve the signing identity
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -124,6 +111,13 @@ jobs:
           tar -xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           git config --global --add safe.directory "$RUNNER_TEMP/flutter"
+      - name: Validate the tagged source
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test
       - name: Verify the signing identity
         run: |
           set -euo pipefail
