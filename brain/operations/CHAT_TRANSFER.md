@@ -33,10 +33,10 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 - Official-App identity authorization remains NOT IMPLEMENTED / fail-closed.
 - History import: WAITING_OWNER_DECISION; no legacy history import, snapshot, squash, rewrite or vendored copy.
 
-## Parent package BRAIN-JE-LOGOS-ANDROIDX-REFRESH-001 — IN_PROGRESS
+## Parent package BRAIN-JE-LOGOS-ANDROIDX-REFRESH-001 — COMPLETED — JE task004 terminal acceptance
 
 - Parent authority: TenzoNkz/Brain-Memory/main, package §13; prior Parent package BRAIN-JE-LOGOS-UNBLOCK-002 is COMPLETED.
-- Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
+- Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — COMPLETED — AndroidX dependency refresh, exact-SHA validation and Debug artifact acceptance verified.
 - Exact base source SHA/tree: cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64 / cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64.
 - Objective: refresh AndroidX Core KTX 1.20.0, Activity Compose 1.13.1, Lifecycle 2.11.1 and kotlinx.coroutines 1.11.0; preserve AGP 9.4.1, KGP 2.5.0, Compose BOM 2026.12.00, Gradle 9.8.1, JDK 17 and SDK targets.
 - Exact implementation paths: gradle/libs.versions.toml; tests/repository/test_android_workflows.py; docs/validation/APP_VALIDATION_PLAN.md; .github/workflows/android-debug-apk.yml (one task marker string only under Parent recovery amendment).
@@ -78,7 +78,7 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 ### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-004
 
 - Status: COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED
-- Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
+- Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — COMPLETED.
 - Exact source SHA: 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7
 - Exact source tree SHA: 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311
 - Documentation Validation run/job/result: 50755768443 / 156622889923 / SUCCESS
