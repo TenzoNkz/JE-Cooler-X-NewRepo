@@ -132,12 +132,12 @@ jobs:
           set -euo pipefail
           echo "--- build outputs ---"
           find app/build -maxdepth 6 \( -name '*.aab' -o -name 'app-release*.apk' \) -type f | sort
-          AAB="$(find app/build -name '*.aab' -type f | head -1)"
+          AAB="$(find app/build/app/outputs/bundle/release -name '*.aab' -type f | head -1)"
           test -n "$AAB"
           mkdir -p dist
           cp "$AAB" "dist/je-cooler-x-${TAG}.aab"
           shopt -s nullglob
-          apks=(app/build/app/outputs/flutter-apk/app-release-*.apk)
+          apks=(app/build/app/outputs/flutter-apk/app-*-release.apk)
           test ${#apks[@]} -gt 0
           for apk in "${apks[@]}"; do
             ID="$(apkanalyzer manifest application-id "$apk")"
@@ -145,7 +145,7 @@ jobs:
             test "$ID" = "com.horizontalzzz.jexfyz"
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" \
               | grep -F "$JE_EXPECTED_FP" > /dev/null
-            cp "$apk" "dist/je-cooler-x-${TAG}-$(basename "$apk" .apk | sed 's/app-release-//').apk"
+            cp "$apk" "dist/je-cooler-x-${TAG}-$(basename "$apk" .apk | sed 's/^app-//; s/-release$//').apk"
           done
           cd dist && sha256sum ./* > SHA256SUMS && cat SHA256SUMS
         env:
