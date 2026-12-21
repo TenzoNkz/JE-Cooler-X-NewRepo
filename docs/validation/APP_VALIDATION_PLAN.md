@@ -4,9 +4,9 @@
 
 The documentation, Android Source Validation and guarded Debug workflows each initialise Git with SHA-256 object format before checkout using the exact job environment:
 `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=init.defaultObjectFormat`, `GIT_CONFIG_VALUE_0=sha256`. The source workflow verifies both the checked-out SHA and `git rev-parse --show-object-format == sha256`.
-The Compose tooling artifact is declared as an explicit version-catalog dependency (`compose-ui-tooling`) so Gradle resolves the concrete `androidx.compose.ui:ui-tooling` module rather than a nested catalog accessor. AndroidX/Compose AAR metadata requires compileSdk 37.2; the targetSdk remains 35 to avoid a runtime behavior opt-in. The source and guarded Debug jobs install the same compile platform and Build Tools 36.0.0.
+The Compose tooling artifact is declared as an explicit version-catalog dependency (`compose-ui-tooling`) so Gradle resolves the concrete `androidx.compose.ui:ui-tooling` module rather than a nested catalog accessor. AndroidX/Compose AAR metadata requires compileSdk API 37 extension 2; the targetSdk remains 35 to avoid a runtime behavior opt-in. The source and guarded Debug jobs install the same compile platform and Build Tools 36.0.0.
 
-Android Source Validation uses JDK 17, compileSdk 37.2, targetSdk 35, Build Tools 36.0.0 and an API 35 emulator; it verifies the official Gradle wrapper distribution checksum, then runs:
+Android Source Validation uses JDK 17, compileSdk API 37 extension 2, targetSdk 35, Build Tools 36.0.0 and an API 35 emulator; it verifies the official Gradle wrapper distribution checksum, then runs:
 - Android lint.
 - JVM unit tests.
 - non-publishing Debug compilation.
