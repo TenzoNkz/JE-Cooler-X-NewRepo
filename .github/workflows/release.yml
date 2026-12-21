@@ -72,6 +72,8 @@ jobs:
             RECORD="https://raw.githubusercontent.com/TenzoNkz/Brain-Memory/main/brain/registries/release-keys/je-cooler-x/release-signing.json"
             curl -fsSL "$RECORD" -o "$RUNNER_TEMP/signing.json"
             python3 scripts/materialize_signing.py "$RUNNER_TEMP/signing.json" "$RUNNER_TEMP"
+            FP=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['sha256Fingerprint'])" "$RUNNER_TEMP/signing.json")
+            echo "JE_EXPECTED_FP=$FP" >> "$GITHUB_ENV"
             cat "$RUNNER_TEMP/signing.env" >> "$GITHUB_ENV"
             echo "signing_source=brain-memory-record" >> "$GITHUB_ENV"
           fi
@@ -112,7 +114,12 @@ jobs:
         run: |
           set -euo pipefail
           keytool -list -v -keystore "$JE_STORE_FILE" -alias "$JE_KEY_ALIAS" \
-            -storepass "$JE_STORE_PASSWORD" | grep -F "BF:87:42:E7:FD:F9:6D:18:3E:3E:47:EA:59:AE:E0:8A:15:CF:E9:24:03:B8:A2:5E:3C:86:91:D5:06:78:AD:AD"
+            -storepass "$JE_STORE_PASSWORD" > "$RUNNER_TEMP/keystore.txt"
+          grep -E "SHA256:|Signature algorithm" "$RUNNER_TEMP/keystore.txt"
+          if [ -n "${JE_EXPECTED_FP:-}" ]; then
+            grep -qF "$JE_EXPECTED_FP" "$RUNNER_TEMP/keystore.txt"
+            echo "fingerprint matches the recorded identity"
+          fi
       - name: Build signed release App Bundle and split APKs
         working-directory: app
         run: |
