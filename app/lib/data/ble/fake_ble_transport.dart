@@ -94,7 +94,9 @@ class FakeBleTransport implements BleTransport {
     if (upper == 'SYNC_READY') return 'SYNC_READY';
     if (upper.startsWith('FAN:')) return 'FAN';
     if (upper.startsWith('PELTIER:')) return 'PELTIER';
+    if (upper.startsWith('ADAPTIVE_PROFILE:')) return 'ADAPTIVE_PROFILE';
     if (upper.startsWith('ADAPTIVE:')) return 'ADAPTIVE';
+    if (upper.startsWith('VOLTAGE_LOCK:')) return 'VOLTAGE_LOCK';
     if (upper.startsWith('VOLTAGE:')) return 'VOLTAGE';
     if (upper.startsWith('BRIGHTNESS:')) return 'BRIGHTNESS';
     if (upper.startsWith('MODE:')) return 'MODE';

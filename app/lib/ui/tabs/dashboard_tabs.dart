@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../design/je_tokens.dart';
+import '../../design/widgets/je_animated_icon.dart';
+import '../../design/widgets/je_controls.dart';
 import '../../design/widgets/je_widgets.dart';
 import '../../domain/models.dart';
 import '../state/app_controller.dart';
 
-/// Shared scaffold for the five dashboard tabs: a lock notice when the P1
-/// session is not ready, then the tab content.
+/// Shared scaffold for the five dashboard tabs: the P1 lock notice followed by
+/// the tab content, composed from the established JE row/card primitives.
 class _TabScaffold extends StatelessWidget {
   const _TabScaffold({required this.state, required this.children});
 
@@ -15,36 +18,12 @@ class _TabScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!state.sessionReady)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(JeRadius.input),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.lock_outline, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Controls unlock when the P1 session reaches READY.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          const JeInfoBanner(
+            message: 'Controls unlock when the P1 session reaches READY.',
           ),
         ...children,
       ],
@@ -87,75 +66,56 @@ class VoltageTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = state.sessionReady;
+    final activeLock = state.telemetry.voltageLock.trim().toUpperCase();
     return _TabScaffold(
       state: state,
       children: [
         JeSectionTitle('Voltage', subtitle: 'Firmware-reported rail and lock'),
         JeCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: JeMetricTile(
-                      icon: Icons.bolt,
-                      label: 'MEASURED',
-                      value: state.telemetry.voltage,
-                      unit: 'V',
-                      unavailable: !state.sessionReady,
-                    ),
-                  ),
-                  Expanded(
-                    child: JeMetricTile(
-                      icon: Icons.lock_outline,
-                      label: 'LOCK',
-                      value: state.telemetry.voltageLock,
-                      unavailable: !state.sessionReady,
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: JeMetricTile(
+                  icon: PhosphorIconsRegular.lightning,
+                  label: 'MEASURED',
+                  value: state.telemetry.voltage,
+                  unit: 'V',
+                  unavailable: !state.sessionReady,
+                ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final lock in _locks)
-                    ChoiceChip(
-                      label: Text(lock),
-                      selected: state.telemetry.voltageLock.toUpperCase() == lock,
-                      onSelected: enabled ? (_) => controller.send('VOLTAGE_LOCK:$lock') : null,
-                    ),
-                ],
+              Expanded(
+                child: JeMetricTile(
+                  icon: PhosphorIconsRegular.lock,
+                  label: 'LOCK',
+                  value: state.telemetry.voltageLock,
+                  unavailable: !state.sessionReady,
+                ),
               ),
             ],
           ),
         ),
-        JeSectionTitle('Outputs', subtitle: 'Fan and Peltier gating is firmware-enforced'),
+        JeSectionTitle(
+          'Rail lock',
+          subtitle: 'Requested lock, confirmed by firmware',
+        ),
         JeCard(
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.all(9),
           child: Column(
             children: [
-              JeSwitchRow(
-                icon: Icons.wind_power,
-                label: 'Fan',
-                subtitle: 'Cooling airflow',
-                stateLabel: state.telemetry.fan,
-                value: state.telemetry.fan == 'ON',
-                enabled: enabled,
-                onChanged: (value) => controller.send(value ? 'FAN:ON' : 'FAN:OFF'),
-              ),
-              Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
-              JeSwitchRow(
-                icon: Icons.ac_unit,
-                label: 'Peltier',
-                subtitle: 'Thermoelectric cooling',
-                stateLabel: state.telemetry.peltier,
-                value: state.telemetry.peltier == 'ON',
-                enabled: enabled,
-                onChanged: (value) => controller.send(value ? 'PELTIER:ON' : 'PELTIER:OFF'),
-              ),
+              for (final (index, lock) in _locks.indexed) ...[
+                if (index > 0) const SizedBox(height: 8),
+                JeSelectRow(
+                  badge: lock,
+                  title: '$lock rail',
+                  subtitle: enabled && activeLock == lock
+                      ? 'Active lock — firmware reported'
+                      : 'Request lock',
+                  selected: activeLock == lock,
+                  enabled: enabled,
+                  accent: JeAccents.voltage,
+                  onTap: () => controller.send('VOLTAGE_LOCK:$lock'),
+                ),
+              ],
             ],
           ),
         ),
@@ -175,47 +135,66 @@ class ControlTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = state.sessionReady;
     final fanSpeed = int.tryParse(state.telemetry.fanSpeed) ?? 0;
+    final fanOn = state.telemetry.fan == 'ON';
+    final railLevel = jeVoltageVisualLevel(state.telemetry.voltageLock);
     return _TabScaffold(
       state: state,
       children: [
-        JeSectionTitle('Fan speed', subtitle: '0–100%'),
+        JeSectionTitle(
+          'Outputs',
+          subtitle: 'Fan and Peltier gating is firmware-enforced',
+        ),
         JeCard(
-          child: Row(
+          padding: const EdgeInsets.all(9),
+          child: Column(
             children: [
-              Expanded(
-                child: Slider(
-                  value: fanSpeed.toDouble().clamp(0, 100),
-                  max: 100,
-                  divisions: 10,
-                  label: '$fanSpeed%',
-                  onChanged: enabled ? (_) {} : null,
-                  onChangeEnd: enabled
-                      ? (value) => controller.send('FANSPEED:${value.round()}')
-                      : null,
-                ),
+              JeToggleRow(
+                title: 'Peltier',
+                subtitle: 'Thermoelectric cooling',
+                icon: PhosphorIconsRegular.snowflake,
+                animatedKind: JeAnimatedIconKind.peltier,
+                accent: JeAccents.peltier,
+                connected: enabled,
+                level: state.telemetry.peltier == 'ON' ? 1 : 0,
+                voltageLevel: railLevel,
+                stateKnown: state.telemetry.peltier != 'UNKNOWN',
+                value: state.telemetry.peltier == 'ON',
+                enabled: enabled,
+                onChanged: (value) =>
+                    controller.send(value ? 'PELTIER:ON' : 'PELTIER:OFF'),
               ),
-              SizedBox(
-                width: 48,
-                child: Text(
-                  '$fanSpeed%',
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+              const SizedBox(height: 8),
+              JeToggleRow(
+                title: 'Fan',
+                subtitle: 'Cooling airflow',
+                icon: PhosphorIconsRegular.fan,
+                animatedKind: JeAnimatedIconKind.fan,
+                accent: JeAccents.fan,
+                connected: enabled,
+                level: fanSpeed / 100,
+                voltageLevel: railLevel,
+                stateKnown: state.telemetry.fan != 'UNKNOWN',
+                value: fanOn,
+                enabled: enabled,
+                onChanged: (value) =>
+                    controller.send(value ? 'FAN:ON' : 'FAN:OFF'),
+              ),
+              const SizedBox(height: 10),
+              JeSliderPanel(
+                title: 'Fan speed',
+                value: fanSpeed.toDouble(),
+                min: 0,
+                max: 100,
+                divisions: 10,
+                enabled: enabled,
+                accent: JeAccents.fanSpeed,
+                connected: enabled && fanOn,
+                voltageLevel: railLevel,
+                onChanged: (_) {},
+                onChangeEnd: (value) =>
+                    controller.send('FANSPEED:${value.round()}'),
               ),
             ],
-          ),
-        ),
-        JeSectionTitle('Adaptive', subtitle: 'Profile-based automatic control'),
-        JeCard(
-          padding: EdgeInsets.zero,
-          child: JeSwitchRow(
-            icon: Icons.auto_awesome,
-            label: 'Adaptive mode',
-            subtitle: 'Firmware decides the profile',
-            stateLabel: state.telemetry.adaptive,
-            value: state.telemetry.adaptive == 'ON',
-            enabled: enabled,
-            onChanged: (value) => controller.send(value ? 'ADAPTIVE:ON' : 'ADAPTIVE:OFF'),
           ),
         ),
         _CommandResult(state: state),
@@ -235,37 +214,58 @@ class AdaptiveTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = state.sessionReady;
+    final adaptiveOn = state.telemetry.adaptive == 'ON';
     return _TabScaffold(
       state: state,
       children: [
-        JeSectionTitle('Adaptive profile', subtitle: 'Applied only while Adaptive is on'),
+        JeSectionTitle('Adaptive', subtitle: 'Profile-based automatic control'),
         JeCard(
+          padding: const EdgeInsets.all(9),
+          child: JeToggleRow(
+            title: 'Adaptive mode',
+            subtitle: 'Firmware decides the profile',
+            icon: PhosphorIconsRegular.sparkle,
+            animatedKind: JeAnimatedIconKind.adaptive,
+            accent: JeAccents.adaptive,
+            connected: enabled,
+            level: adaptiveOn ? 1 : 0,
+            stateKnown: state.telemetry.adaptive != 'UNKNOWN',
+            value: adaptiveOn,
+            enabled: enabled,
+            onChanged: (value) =>
+                controller.send(value ? 'ADAPTIVE:ON' : 'ADAPTIVE:OFF'),
+          ),
+        ),
+        JeSectionTitle(
+          'Adaptive profile',
+          subtitle: 'Applied only while Adaptive is on',
+        ),
+        JeCard(
+          padding: const EdgeInsets.all(9),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final profile in _profiles)
-                    ChoiceChip(
-                      label: Text(profile),
-                      selected: state.telemetry.mode.toUpperCase() == profile,
-                      onSelected: enabled
-                          ? (_) => controller.send('ADAPTIVE_PROFILE:$profile')
-                          : null,
-                    ),
-                ],
-              ),
+              for (final (index, profile) in _profiles.indexed) ...[
+                if (index > 0) const SizedBox(height: 8),
+                JeChoiceCard(
+                  title: profile,
+                  icon: switch (profile) {
+                    'QUIET' => PhosphorIconsRegular.moon,
+                    'PERFORMANCE' => PhosphorIconsRegular.rocket,
+                    _ => PhosphorIconsRegular.scales,
+                  },
+                  accent: JeAccents.adaptive,
+                  selected: state.telemetry.mode.toUpperCase() == profile,
+                  enabled: enabled,
+                  onTap: () => controller.send('ADAPTIVE_PROFILE:$profile'),
+                ),
+              ],
               const SizedBox(height: 10),
-              Text(
-                state.telemetry.adaptive == 'ON'
+              JeInfoBanner(
+                icon: PhosphorIconsRegular.info,
+                accent: JeAccents.adaptive,
+                message: adaptiveOn
                     ? 'Adaptive is active. Manual fan changes stay subordinate to the profile.'
                     : 'Adaptive is off. Manual control is available in the Control tab.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
               ),
             ],
           ),
@@ -288,61 +288,64 @@ class LedTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = state.sessionReady;
     final brightness = int.tryParse(state.telemetry.brightness) ?? 0;
+    final rgbOn = state.telemetry.rgb == 'ON';
     return _TabScaffold(
       state: state,
       children: [
         JeSectionTitle('Lighting', subtitle: 'RGB state reported by firmware'),
         JeCard(
-          padding: EdgeInsets.zero,
-          child: JeSwitchRow(
-            icon: Icons.lightbulb_outline,
-            label: 'RGB lighting',
-            subtitle: 'Local indicator only',
-            stateLabel: state.telemetry.rgb,
-            value: state.telemetry.rgb == 'ON',
-            enabled: enabled,
-            onChanged: (value) => controller.send(value ? 'RGB:ON' : 'RGB:OFF'),
-          ),
-        ),
-        JeSectionTitle('Brightness'),
-        JeCard(
-          child: Row(
+          padding: const EdgeInsets.all(9),
+          child: Column(
             children: [
-              Expanded(
-                child: Slider(
-                  value: brightness.toDouble().clamp(0, 100),
-                  max: 100,
-                  divisions: 10,
-                  label: '$brightness%',
-                  onChanged: enabled ? (_) {} : null,
-                  onChangeEnd: enabled
-                      ? (value) => controller.send('BRIGHTNESS:${value.round()}')
-                      : null,
-                ),
+              JeToggleRow(
+                title: 'RGB lighting',
+                subtitle: 'Local indicator only',
+                icon: PhosphorIconsRegular.lightbulb,
+                animatedKind: JeAnimatedIconKind.led,
+                connected: enabled,
+                level: brightness / 100,
+                stateKnown: state.telemetry.rgb != 'UNKNOWN',
+                value: rgbOn,
+                enabled: enabled,
+                onChanged: (value) =>
+                    controller.send(value ? 'RGB:ON' : 'RGB:OFF'),
               ),
-              SizedBox(
-                width: 48,
-                child: Text(
-                  '$brightness%',
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+              const SizedBox(height: 10),
+              JeSliderPanel(
+                title: 'Brightness',
+                value: brightness.toDouble(),
+                min: 0,
+                max: 100,
+                divisions: 10,
+                enabled: enabled,
+                animatedKind: JeAnimatedIconKind.led,
+                connected: enabled && rgbOn,
+                onChanged: (_) {},
+                onChangeEnd: (value) =>
+                    controller.send('BRIGHTNESS:${value.round()}'),
               ),
             ],
           ),
         ),
         JeSectionTitle('Effect'),
         JeCard(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          padding: const EdgeInsets.all(9),
+          child: Column(
             children: [
-              for (final mode in _modes)
-                ChoiceChip(
-                  label: Text(mode),
+              for (final (index, mode) in _modes.indexed) ...[
+                if (index > 0) const SizedBox(height: 8),
+                JeChoiceCard(
+                  title: mode,
+                  icon: switch (mode) {
+                    'STEADY' => PhosphorIconsRegular.circleHalf,
+                    'PULSE' => PhosphorIconsRegular.waveform,
+                    _ => PhosphorIconsRegular.rainbow,
+                  },
                   selected: state.telemetry.mode.toUpperCase() == mode,
-                  onSelected: enabled ? (_) => controller.send('MODE:$mode') : null,
+                  enabled: enabled,
+                  onTap: () => controller.send('MODE:$mode'),
                 ),
+              ],
             ],
           ),
         ),
@@ -353,7 +356,11 @@ class LedTab extends StatelessWidget {
 }
 
 class TemperatureTab extends StatelessWidget {
-  const TemperatureTab({super.key, required this.controller, required this.state});
+  const TemperatureTab({
+    super.key,
+    required this.controller,
+    required this.state,
+  });
 
   final AppController controller;
   final DeviceState state;
@@ -363,19 +370,22 @@ class TemperatureTab extends StatelessWidget {
     return _TabScaffold(
       state: state,
       children: [
-        JeSectionTitle('Temperature', subtitle: 'Firmware sensors; absent values stay unavailable'),
+        JeSectionTitle(
+          'Temperature',
+          subtitle: 'Firmware sensors; absent values stay unavailable',
+        ),
         JeCard(
           child: Column(
             children: [
               JeMetricTile(
-                icon: Icons.local_fire_department_outlined,
+                icon: PhosphorIconsRegular.thermometer,
                 label: 'HOT SIDE',
                 value: state.telemetry.hotSideC,
                 unit: '°C',
                 unavailable: !state.sessionReady,
               ),
               JeMetricTile(
-                icon: Icons.battery_std,
+                icon: PhosphorIconsRegular.batteryCharging,
                 label: 'BATTERY',
                 value: state.telemetry.batteryC,
                 unit: '°C',

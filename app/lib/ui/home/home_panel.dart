@@ -68,8 +68,8 @@ class JeHomePanel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 5),
       child: Column(
         children: [
-          SizedBox(
-            height: 48,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(
               children: [
                 SizedBox(

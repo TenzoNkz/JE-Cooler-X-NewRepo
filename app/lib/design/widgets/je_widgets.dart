@@ -272,7 +272,9 @@ class JeMetricTile extends StatelessWidget {
       label: '$label ${unavailable ? 'unavailable' : value}${unit == null ? '' : ' $unit'}',
       excludeSemantics: true,
       child: Container(
-        height: JeLayout.homeMetricRowHeight,
+        constraints: const BoxConstraints(
+          minHeight: JeLayout.homeMetricRowHeight,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: [
@@ -406,8 +408,10 @@ class JeMetricRow extends StatelessWidget {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final display = value;
 
-    return SizedBox(
-      height: JeLayout.homeMetricRowHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: JeLayout.homeMetricRowHeight,
+      ),
       child: Row(
         children: [
           SizedBox(

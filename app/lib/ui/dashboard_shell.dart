@@ -162,8 +162,8 @@ class _TabStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      height: JeSpacing.tabStripHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: JeSpacing.tabStripHeight),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: JeSpacing.tabStripHorizontalInset),
         child: Row(
@@ -175,6 +175,7 @@ class _TabStrip extends StatelessWidget {
                   button: true,
                   label: tabs[i].$1,
                   child: InkWell(
+                    key: ValueKey<String>('je-tab-${tabs[i].$1}'),
                     borderRadius: BorderRadius.circular(JeRadius.compactControl),
                     onTap: () => onSelected(i),
                     child: Container(

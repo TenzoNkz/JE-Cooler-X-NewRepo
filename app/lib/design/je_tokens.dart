@@ -41,6 +41,16 @@ abstract final class JeSpacing {
   static const double tabStripHeight = 48;
 }
 
+/// Status accents carried over from the established JE dashboard. They colour
+/// indicator glyphs only; every status is also stated in text.
+abstract final class JeAccents {
+  static const Color voltage = Color(0xFF4D8CFF);
+  static const Color adaptive = Color(0xFFC05BFF);
+  static const Color peltier = Color(0xFF18DFFF);
+  static const Color fan = Color(0xFF38E3AD);
+  static const Color fanSpeed = Color(0xFFFFCD38);
+}
+
 abstract final class JeMotion {
   static const Duration stateTransition = Duration(milliseconds: 210);
   static const Duration reducedMotionTransition = Duration(milliseconds: 90);
