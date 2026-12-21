@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.horizontalzzz.jexfyz"
-    compileSdk = 36
+    compileSdk = 37.2
 
     defaultConfig {
         applicationId = "com.horizontalzzz.jexfyz"

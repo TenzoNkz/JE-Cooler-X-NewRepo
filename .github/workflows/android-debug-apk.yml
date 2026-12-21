@@ -147,6 +147,13 @@ jobs:
         with:
           cmdline-tools-version: "12266719"
           packages: platform-tools
+      - name: Install Android compile platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$sdkmanager" "platforms;android-37.2" "build-tools;36.0.0"
       - name: Build non-publishing Debug APK only
         run: |
           set -euo pipefail

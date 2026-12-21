@@ -22,7 +22,7 @@ Firmware P1 telemetry is the only source for device readings. Missing telemetry 
 
 The pinned Android workflows initialize Git's SHA-256 object format before checkout, verify the triggering commit and repository object format, and run same-source validation gates. Android validation includes lint, JVM unit tests, Debug compilation and Compose instrumentation on a bounded API 35 emulator.
 
-Run locally with JDK 17 and Android SDK 36:
+Run locally with JDK 17 and Android SDK 37.2 (compile platform), Build Tools 36.0.0:
 
 ```bash
 ./gradlew --no-daemon lint testDebugUnitTest assembleDebug

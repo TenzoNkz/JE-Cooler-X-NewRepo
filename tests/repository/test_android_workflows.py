@@ -37,6 +37,16 @@ class AndroidWorkflowTests(unittest.TestCase):
                          "rev-parse --show-object-format", "timeout 300 adb wait-for-device"):
             self.assertIn(required, workflow)
 
+    def test_androidx_compile_sdk_matches_aar_requirements_and_debug_installs_it(self):
+        build = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        source = self.read(".github/workflows/android-validation.yml")
+        debug = self.read(".github/workflows/android-debug-apk.yml")
+        self.assertIn("compileSdk = 37.2", build)
+        self.assertIn("targetSdk = 35", build)
+        self.assertIn('"platforms;android-37.2" "build-tools;36.0.0"', source)
+        self.assertIn('"platforms;android-37.2" "build-tools;36.0.0"', debug)
+        self.assertNotIn("compileSdk = 36", build)
+
     def test_compose_ui_tooling_uses_an_explicit_dependency_alias(self):
         catalog = (ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8")
         build = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
