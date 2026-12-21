@@ -1,6 +1,6 @@
 ## Current Debug recovery projection — JE-COOLER-X-ANDROID-DEBUG-004 — IN_PROGRESS
 
-- Task 004 is the only active Debug successor, linked to JE-COOLER-X-DEPENDENCY-REFRESH-001. It begins BLOCKED pending same-SHA Documentation and Android Source Validation.
+- Task 004 is READY_FOR_BUILD_COMMAND, linked to JE-COOLER-X-DEPENDENCY-REFRESH-001. Exact source SHA 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; tree 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311; Docs 50755768443 / 156622889923 / SUCCESS; Android Source 50755768514 / 156622955748 / SUCCESS. API 35 Compose/local-storage instrumentation SUCCESS, not skipped.
 - Task 003 remains immutable FAILED — DOC_JOB lookup pipeline exit 141 / no APK. Task 002 remains immutable FAILED — READY-gate timeout / no APK. Task 001 remains completed historical evidence only.
 - Exact workflow repair: the Documentation job ID is selected by one jq expression, avoiding the head -n1 pipefail/SIGPIPE failure. Source Validation lookup is otherwise unchanged.
 - The repository's current AndroidX catalog pins and compatibility/toolchain baseline are unchanged. No App source, product identity, BLE/P1 behavior, permission, release, Firmware or physical operation changed.
@@ -10,7 +10,7 @@
 | Field | Current state |
 |---|---|
 | Code Work Package | JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS |
-| Build App task | JE-COOLER-X-ANDROID-DEBUG-004 — BLOCKED awaiting exact-SHA Documentation and Android Source Validation. Task 003 is immutable FAILED at the Documentation provenance gate (exit 141); task 002 is immutable FAILED at the READY gate. Task 001 remains completed immutable history. |
+| Build App task | JE-COOLER-X-ANDROID-DEBUG-004 — READY_FOR_BUILD_COMMAND; source 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; tree 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311; Docs 50755768443 / 156622889923 / SUCCESS; Android Source 50755768514 / 156622955748 / SUCCESS; Compose/local-storage instrumentation SUCCESS. Tasks 002/003 remain immutable FAILED; task 001 remains completed history. |
 | Source baseline | cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64 |
 | Planned AndroidX | Core KTX 1.20.0; Activity Compose 1.13.1; Lifecycle 2.11.1; Coroutines 1.11.0 |
 | Preserved toolchain | AGP 9.4.1; KGP 2.5.0; Compose BOM 2026.12.00; Gradle 9.8.1; JDK 17; compile SDK 37.2; target 35; min 26 |

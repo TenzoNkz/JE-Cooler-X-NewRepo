@@ -77,12 +77,12 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 
 ### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-004
 
-- Status: BLOCKED — AWAITING SAME-SHA DOCUMENTATION AND ANDROID SOURCE VALIDATION.
+- Status: READY_FOR_BUILD_COMMAND
 - Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
-- Exact source SHA: PENDING.
-- Exact source tree SHA: PENDING.
-- Documentation Validation run/job/result: PENDING.
-- Android Source Validation run/job/result: PENDING.
+- Exact source SHA: 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7.
+- Exact source tree SHA: 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311.
+- Documentation Validation run/job/result: 50755768443 / 156622889923 / SUCCESS.
+- Android Source Validation run/job/result: 50755768514 / 156622955748 / SUCCESS.
 - Debug Build run/job/result: PENDING.
 - Build authorization: DEPENDENT_CODE_FULL_BUILD — one non-publishing Debug APK only.
 - WRITE_SCOPE: NONE.
@@ -91,4 +91,5 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 - Task 001 remains immutable completed artifact history and is not evidence for this dependency refresh.
 - Official-App identity remains NOT IMPLEMENTED / fail-closed. Legacy JE repository remains read-only. No Release, signing, Firmware or physical operation.
 
+- Compose/local-storage instrumentation: SUCCESS (not skipped); API 35 emulator boot and cleanup: SUCCESS.
 <!-- ACTIVE_CHECKPOINT_END -->
