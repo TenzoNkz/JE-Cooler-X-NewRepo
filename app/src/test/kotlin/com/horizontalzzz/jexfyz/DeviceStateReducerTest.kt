@@ -1,0 +1,37 @@
+package com.horizontalzzz.jexfyz
+
+import com.horizontalzzz.jexfyz.domain.DeviceEvent
+import com.horizontalzzz.jexfyz.domain.DeviceStateReducer
+import com.horizontalzzz.jexfyz.domain.model.DeviceState
+import com.horizontalzzz.jexfyz.domain.model.LinkState
+import org.junit.Assert.*
+import org.junit.Test
+
+class DeviceStateReducerTest {
+    @Test fun sessionIsNotReadyUntilSyncFrameProtocolAndReadyAckExist() {
+        var state = DeviceStateReducer.reduce(DeviceState(), DeviceEvent.LinkChanged(LinkState.SYNCING))
+        state = DeviceStateReducer.reduce(state, DeviceEvent.SyncFrameReceived("PROTOCOL:P1\nFAN:ON", 1))
+        assertFalse(state.sessionReady)
+        state = DeviceStateReducer.reduce(state, DeviceEvent.AckReceived("SYNC_READY", "READY"))
+        assertTrue(state.sessionReady)
+        assertEquals(LinkState.READY, state.linkState)
+    }
+
+    @Test fun reconnectClearsPriorTelemetryAndProtocolTrustSignals() {
+        var state = DeviceState(syncFrameReceived = true, syncReadyAck = true, protocolValid = true)
+        state = DeviceStateReducer.reduce(state, DeviceEvent.LineReceived("HOT:32", 100))
+        state = DeviceStateReducer.reduce(state, DeviceEvent.LinkChanged(LinkState.CONNECTING))
+        assertFalse(state.syncFrameReceived)
+        assertFalse(state.syncReadyAck)
+        assertFalse(state.protocolValid)
+        assertEquals("--", state.telemetry.hotSideC)
+    }
+
+    @Test fun onlyRecognizedTelemetryUpdatesState() {
+        val initial = DeviceState()
+        val unchanged = DeviceStateReducer.reduce(initial, DeviceEvent.LineReceived("NOT_A_FIELD:1", 1))
+        assertEquals(initial, unchanged)
+        val updated = DeviceStateReducer.reduce(initial, DeviceEvent.LineReceived("FAN:ON", 2))
+        assertEquals("ON", updated.telemetry.fan)
+    }
+}

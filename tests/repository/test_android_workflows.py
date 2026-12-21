@@ -1,0 +1,51 @@
+import re
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOWS = (
+    ".github/workflows/documentation-validation.yml",
+    ".github/workflows/android-validation.yml",
+    ".github/workflows/android-debug-apk.yml",
+)
+
+
+class AndroidWorkflowTests(unittest.TestCase):
+    def read(self, path):
+        return (ROOT / path).read_text(encoding="utf-8")
+
+    def test_all_three_jobs_initialize_sha256_before_checkout(self):
+        for path in WORKFLOWS:
+            with self.subTest(path=path):
+                workflow = self.read(path)
+                self.assertIn('GIT_CONFIG_COUNT: "1"', workflow)
+                self.assertIn("GIT_CONFIG_KEY_0: init.defaultObjectFormat", workflow)
+                self.assertIn("GIT_CONFIG_VALUE_0: sha256", workflow)
+                self.assertLess(workflow.index("GIT_CONFIG_VALUE_0: sha256"), workflow.index("uses: actions/checkout@"))
+
+    def test_direct_actions_are_pinned_to_full_commit_shas(self):
+        for path in WORKFLOWS:
+            workflow = self.read(path)
+            actions = re.findall(r"(?m)^\s*uses:\s*([^\s]+)", workflow)
+            self.assertTrue(actions)
+            for action in actions:
+                self.assertRegex(action, r"^[^@]+@[0-9a-f]{40}$")
+
+    def test_android_source_gate_runs_jvm_and_compose_instrumentation(self):
+        workflow = self.read(".github/workflows/android-validation.yml")
+        for required in ("lint testDebugUnitTest assembleDebug", "connectedDebugAndroidTest",
+                         "rev-parse --show-object-format", "timeout 300 adb wait-for-device"):
+            self.assertIn(required, workflow)
+
+    def test_debug_build_requires_successful_exact_source_and_documentation(self):
+        workflow = self.read(".github/workflows/android-debug-apk.yml")
+        for required in ("workflow_run:", "Android Source Validation", "READY_FOR_BUILD_COMMAND",
+                         "Exact source SHA", "Exact source tree SHA",
+                         "Documentation Validation run/job/result", "cmp", "com.horizontalzzz.jexfyz.debug"):
+            self.assertIn(required, workflow)
+        self.assertNotIn("bundleRelease", workflow)
+        self.assertNotIn("signingConfigs", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()

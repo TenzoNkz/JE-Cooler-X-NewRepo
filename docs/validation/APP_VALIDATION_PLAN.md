@@ -1,0 +1,36 @@
+# JE Cooler X — Validation Plan and Traceability
+
+## Required exact-SHA CI gates
+
+The documentation, Android Source Validation and guarded Debug workflows each initialise Git with SHA-256 object format before checkout using the exact job environment:
+`GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=init.defaultObjectFormat`, `GIT_CONFIG_VALUE_0=sha256`. The source workflow verifies both the checked-out SHA and `git rev-parse --show-object-format == sha256`.
+
+Android Source Validation runs pinned JDK/SDK setup, verifies the official Gradle wrapper distribution checksum, then runs:
+- Android lint.
+- JVM unit tests.
+- non-publishing Debug compilation.
+- API 35 emulator startup with finite readiness and boot deadlines.
+- Compose instrumentation via `connectedDebugAndroidTest`.
+A skipped/cancelled emulator or instrumentation step is not success.
+
+Documentation Validation runs repository layout, tracked inventory, Markdown link/fragment checks and all Python repository contract tests on the identical final SHA. Each repair requires a fresh workflow run on the new commit.
+
+## Requirement-to-source-to-test map
+
+| Requirement | Implementation source | Test / evidence |
+|---|---|---|
+| Partial-line buffering, newline frames, atomic SYNC frame and bounded memory | `P1FrameDecoder.kt` | `P1FrameDecoderTest.kt` |
+| Session gating, command ACK item, expected telemetry and accepted ACK reasons | `P1CommandContract.kt` | `P1CommandContractTest.kt` |
+| Parse P1 keys at first colon; reject empty/malformed/ACK lines | `P1TelemetryContract.kt` | `P1TelemetryContractTest.kt` |
+| ACK FIFO, cancellation, timeout and disconnect completion | `P1AckWaiters.kt` | `P1AckWaitersTest.kt` |
+| Manual scan sheet, passive scan and one-shot arbitration | `BleScanCoordinator.kt` | `BleScanCoordinatorTest.kt` |
+| READY requires SYNC snapshot + P1 marker + SYNC_READY ACK; reconnect clears stale state | `DeviceStateReducer.kt`, `DeviceState.kt` | `DeviceStateReducerTest.kt` |
+| Preference defaults, settings persistence, known-device save/forget | `SettingsRepository.kt` | `SettingsRepositoryTest.kt` |
+| Local sample persistence, ordering, metric allowlist and 30-day expiry | `UsageStatsRepository.kt` | `UsageStatsRepositoryTest.kt` |
+| MainActivity renders Compose application | `MainActivity.kt`, `JeCoolerApp.kt` | `AppLaunchSmokeTest.kt` |
+| Home shows honest disconnected/unavailable state and identity warning | `HomeScreen.kt`, `DeviceAuthorization.kt` | `HomeScreenTest.kt` |
+| BLE scan/permissions/GATT/CCCD/foreground service/notification/overlay lifecycle | `JeBleRepository.kt`, `JeCoolerApp.kt`, `JeForegroundService.kt`, `JeNotificationUtils.kt`, `FloatingMonitorService.kt` | API 35 instrumentation run + code review; do not infer actual device/firmware validation |
+
+## Evidence limits
+
+CI proves compilation, static checks, pure JVM contracts and the emulator/Compose tests that actually completed on the exact source SHA. It does not establish connected-device interoperability, official-App identity authorization, Firmware/BIN identity, OTA security, OEM behavior or physical cooling/electrical safety. Those remain NOT VERIFIED until separate corresponding acceptance evidence exists.
