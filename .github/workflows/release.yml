@@ -71,17 +71,7 @@ jobs:
             # Brain-Memory repository so a release never depends on manual setup.
             RECORD="https://raw.githubusercontent.com/TenzoNkz/Brain-Memory/main/brain/registries/release-keys/je-cooler-x/release-signing.json"
             curl -fsSL "$RECORD" -o "$RUNNER_TEMP/signing.json"
-            python3 - "$RUNNER_TEMP" <<'PY'
-          import base64, json, os, pathlib, sys
-          out = pathlib.Path(sys.argv[1])
-          data = json.loads((out / "signing.json").read_text())
-          (out / "release.p12").write_bytes(base64.b64decode(data["keystoreBase64"]))
-          with (out / "signing.env").open("w") as fh:
-              fh.write(f'JE_STORE_FILE={out / "release.p12"}\n')
-              fh.write(f'JE_STORE_PASSWORD={data["storePassword"]}\n')
-              fh.write(f'JE_KEY_ALIAS={data["keyAlias"]}\n')
-              fh.write(f'JE_KEY_PASSWORD={data["keyPassword"]}\n')
-          PY
+            python3 scripts/materialize_signing.py "$RUNNER_TEMP/signing.json" "$RUNNER_TEMP"
             cat "$RUNNER_TEMP/signing.env" >> "$GITHUB_ENV"
             echo "signing_source=brain-memory-record" >> "$GITHUB_ENV"
           fi
