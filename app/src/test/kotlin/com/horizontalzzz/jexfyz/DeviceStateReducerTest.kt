@@ -37,6 +37,7 @@ class DeviceStateReducerTest {
         )
         assertTrue(syncWithUnknown.syncFrameReceived)
         assertEquals(initial.telemetry, syncWithUnknown.telemetry)
+        assertTrue("SYNC protocol metadata must not enter telemetry raw", syncWithUnknown.telemetry.raw.isEmpty())
         val updated = DeviceStateReducer.reduce(initial, DeviceEvent.LineReceived("FAN:ON", 2))
         assertEquals("ON", updated.telemetry.fan)
     }

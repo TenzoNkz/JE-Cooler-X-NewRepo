@@ -36,3 +36,5 @@ The app reads phone battery temperature from the sticky `ACTION_BATTERY_CHANGED`
 Settings and known-device metadata use SharedPreferences. Local usage records are timestamped, ordered for display and expired beyond 30 days. Platform notification and overlay code are isolated under `platform/**`; the overlay is started only after the owner grants system overlay permission and is stopped on its explicit stop path or application teardown.
 
 The reducer applies a strict allowlist to P1 keys that it maps into device state. Unknown keys are ignored without mutating raw telemetry or freshness timestamps; the decoder/parser can still parse generic key/value lines for protocol-level inspection.
+
+`PROTOCOL` and `BLE_SESSION` are control metadata used to validate the SYNC handshake; they are not persisted as sensor telemetry. A line-level event cannot use those keys to mark a device session ready.

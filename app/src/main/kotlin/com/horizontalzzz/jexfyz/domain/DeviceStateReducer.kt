@@ -22,6 +22,7 @@ object DeviceStateReducer {
         "BRIGHTNESS", "RGB", "MODE", "LED_SYNC", "VERSION", "VOLTAGE_LOCK",
         "PROTOCOL", "BLE_SESSION",
     )
+    private val protocolControlKeys = setOf("PROTOCOL", "BLE_SESSION")
     fun reduce(state: DeviceState, event: DeviceEvent): DeviceState = when (event) {
         is DeviceEvent.LinkChanged -> {
             val telemetry = if (event.state == LinkState.DISCONNECTED || event.state == LinkState.CONNECTING) Telemetry() else state.telemetry
@@ -64,13 +65,13 @@ object DeviceStateReducer {
         }
         val entry = P1TelemetryContract.parseLine(line) ?: return state
         val key = entry.key.trim().uppercase()
-        if (key !in supportedTelemetryKeys) return state
+        if (key !in supportedTelemetryKeys || key in protocolControlKeys) return state
         return applyTelemetry(state, mapOf(key to entry.value), now)
     }
 
     private fun applyTelemetry(state: DeviceState, values: Map<String, String>, now: Long): DeviceState {
         val supportedValues = values.mapKeys { it.key.trim().uppercase() }
-            .filterKeys { it in supportedTelemetryKeys }
+            .filterKeys { it in supportedTelemetryKeys && it !in protocolControlKeys }
         if (supportedValues.isEmpty()) return state
         val merged = state.telemetry.raw + supportedValues
         var t = state.telemetry.copy(raw = merged, updatedAtMillis = now)
