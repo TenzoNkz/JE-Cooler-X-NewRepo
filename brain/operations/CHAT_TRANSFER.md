@@ -77,13 +77,13 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 
 ### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-004
 
-- Status: READY_FOR_BUILD_COMMAND
+- Status: COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED
 - Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
 - Exact source SHA: 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7
 - Exact source tree SHA: 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311
 - Documentation Validation run/job/result: 50755768443 / 156622889923 / SUCCESS
 - Android Source Validation run/job/result: 50755768514 / 156622955748 / SUCCESS
-- Debug Build run/job/result: PENDING.
+- Debug Build run/job/result: 50756255947 / 156624480567 / SUCCESS.
 - Build authorization: DEPENDENT_CODE_FULL_BUILD — one non-publishing Debug APK only.
 - WRITE_SCOPE: NONE.
 - MAX_REPAIR_CYCLES: 0.
@@ -92,4 +92,10 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 - Official-App identity remains NOT IMPLEMENTED / fail-closed. Legacy JE repository remains read-only. No Release, signing, Firmware or physical operation.
 
 - Compose/local-storage instrumentation: SUCCESS (not skipped); API 35 emulator boot and cleanup: SUCCESS.
+- Debug APK applicationId: com.horizontalzzz.jexfyz.debug.
+- Debug APK size: 20210660 bytes.
+- Debug APK SHA-256: 8d8c11a7f9ff1411122d5061f67d79dc0b283659280624b451e2bae73fec5e94.
+- Artifact ID/name: 17419226715 / je-cooler-x-debug-63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7.
+- Artifact archive size/SHA-256: 19649968 bytes / e61edb8f0382b0a6cb36fa87204bcd3624813d550a49c747ec24b641565bc0c2.
+- Artifact round trip: exactly one APK downloaded; APK size and SHA-256 matched; byte-for-byte cmp SUCCESS.
 <!-- ACTIVE_CHECKPOINT_END -->

@@ -1,8 +1,8 @@
 ## Current Debug recovery projection — JE-COOLER-X-ANDROID-DEBUG-004 — IN_PROGRESS
 
-- Task 004 is READY_FOR_BUILD_COMMAND, linked to JE-COOLER-X-DEPENDENCY-REFRESH-001. Exact source SHA 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; tree 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311; Docs 50755768443 / 156622889923 / SUCCESS; Android Source 50755768514 / 156622955748 / SUCCESS. API 35 Compose/local-storage instrumentation SUCCESS, not skipped.
+- Task 004 is COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED, linked to JE-COOLER-X-DEPENDENCY-REFRESH-001. Exact source SHA 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; tree 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311; Docs 50755768443 / 156622889923 / SUCCESS; Android Source 50755768514 / 156622955748 / SUCCESS. API 35 Compose/local-storage instrumentation SUCCESS, not skipped.
 - Task 003 remains immutable FAILED — DOC_JOB lookup pipeline exit 141 / no APK. Task 002 remains immutable FAILED — READY-gate timeout / no APK. Task 001 remains completed historical evidence only.
-- Exact workflow repair: the Documentation job ID is selected by one jq expression, avoiding the head -n1 pipefail/SIGPIPE failure. Source Validation lookup is otherwise unchanged.
+- Exact workflow repair: the Documentation job ID is selected by one jq expression, avoiding the head -n1 pipefail/SIGPIPE failure. Source Validation lookup is otherwise unchanged. Exact-SHA Docs/Source and guarded Debug artifact gates all passed.
 - The repository's current AndroidX catalog pins and compatibility/toolchain baseline are unchanged. No App source, product identity, BLE/P1 behavior, permission, release, Firmware or physical operation changed.
 
 ## Parent dependency refresh — BRAIN-JE-LOGOS-ANDROIDX-REFRESH-001 — IN_PROGRESS
@@ -10,7 +10,7 @@
 | Field | Current state |
 |---|---|
 | Code Work Package | JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS |
-| Build App task | JE-COOLER-X-ANDROID-DEBUG-004 — READY_FOR_BUILD_COMMAND; source 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; tree 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311; Docs 50755768443 / 156622889923 / SUCCESS; Android Source 50755768514 / 156622955748 / SUCCESS; Compose/local-storage instrumentation SUCCESS. Tasks 002/003 remain immutable FAILED; task 001 remains completed history. |
+| Build App task | JE-COOLER-X-ANDROID-DEBUG-004 — COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED; source 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; tree 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311; Docs 50755768443 / 156622889923 / SUCCESS; Android Source 50755768514 / 156622955748 / SUCCESS; Debug 50756255947 / 156624480567 / SUCCESS; APK 20210660 bytes, SHA-256 8d8c11a7f9ff1411122d5061f67d79dc0b283659280624b451e2bae73fec5e94; artifact 17419226715; round trip/cmp SUCCESS. Tasks 002/003 immutable FAILED; task 001 completed history. |
 | Source baseline | cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64 |
 | Planned AndroidX | Core KTX 1.20.0; Activity Compose 1.13.1; Lifecycle 2.11.1; Coroutines 1.11.0 |
 | Preserved toolchain | AGP 9.4.1; KGP 2.5.0; Compose BOM 2026.12.00; Gradle 9.8.1; JDK 17; compile SDK 37.2; target 35; min 26 |
@@ -53,3 +53,15 @@
 - Artifact archive: 19,569,370 bytes, SHA-256 631a07016a12b125b8f65356e9d38b1ac59b9280bb7c63f11988cda536a2235f; exact one-file download, size/hash verification and cmp all PASS.
 - Operation completed: non-publishing Debug APK only; no Release, signing, AAB or store publication.
 - No device install, official identity claim, Release, signing, store upload, history import or physical validation.
+
+
+## JE Debug-004 terminal evidence
+
+- Source SHA/tree: 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7 / 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311.
+- Docs run/job: 50755768443 / 156622889923 SUCCESS.
+- Android Source run/job: 50755768514 / 156622955748 SUCCESS; API35 Compose/local-storage instrumentation SUCCESS, not skipped.
+- Debug run/job: 50756255947 / 156624480567 SUCCESS.
+- APK ID: com.horizontalzzz.jexfyz.debug; one APK; 20210660 bytes; SHA-256 8d8c11a7f9ff1411122d5061f67d79dc0b283659280624b451e2bae73fec5e94.
+- Artifact: 17419226715, je-cooler-x-debug-63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; archive 19649968 bytes; SHA-256 e61edb8f0382b0a6cb36fa87204bcd3624813d550a49c747ec24b641565bc0c2.
+- Same-run download succeeded; exactly one APK; size/hash matched; cmp SUCCESS. Non-publishing Debug only. No Release/signing/AAB/store or Firmware/physical operation.
+
