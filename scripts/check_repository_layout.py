@@ -17,6 +17,8 @@ REQUIRED = (
     "brain/policy/CHAT_RULES.md",
     "brain/maps/REPOSITORY_LOAD_MANIFEST.md",
     "brain/operations/CHAT_TRANSFER_PROMPTS.md",
+    "brain/operations/AI_AGENT_MASTER_PROMPT.md",
+    "brain/operations/AI_AGENT_SESSION_STATE.md",
     "brain/memory/MEMORY_INDEX.md",
     "scripts/check_repository_inventory.py",
     "scripts/check_markdown_links.py",
