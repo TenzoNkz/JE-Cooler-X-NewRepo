@@ -86,3 +86,9 @@
 - Same-run download succeeded; exactly one APK; size and SHA matched; cmp SUCCESS. Non-publishing Debug only.
 - Tasks 002 and 003 remain immutable FAILED; task 001 remains completed immutable history. Official-App trust remains NOT IMPLEMENTED / fail-closed. Legacy JE remains read-only. No Release, Firmware or physical operation.
 
+
+## DEC-BRAIN-032 — role-specific ChatGPT prompt budget projection — 2026-12-21
+
+- `Diskusi!` keeps 10 owner messages (1–7 NORMAL, 8 WARNING, 9 TRANSFER REQUIRED, 10 LIMIT REACHED). `Eksekusi Code Full!` and `Eksekusi Build App!` are capped at 5 (1–3 NORMAL, 4 WARNING / complete handoff, 5 LIMIT REACHED).
+- Counters are independent per conversation and never reset, truncated or borrowed on adoption; an execution conversation verified below 5 keeps that count under `n/5`, one at or above 5 closes with a complete handoff.
+- Unchanged: Debug-004 COMPLETED evidence, immutable tasks 002/003, task slots, repair envelopes, official-App identity NOT IMPLEMENTED / fail-closed, P1 trust, Release/signing, Firmware, hardware and physical-safety gates. The local Agent counter stays monotonic and uncapped.

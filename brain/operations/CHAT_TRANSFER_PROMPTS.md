@@ -1,6 +1,6 @@
 # JE Cooler X — Role Starters
 
-Each Child workspace owns its own ten-message counter. The starter must be the first owner message in a genuinely new conversation.
+Each Child workspace owns its own role-specific counter under DEC-BRAIN-032: `Diskusi!` 10 owner messages; `Eksekusi Code Full!` and `Eksekusi Build App!` 5 with 4/5 WARNING and 5/5 LIMIT REACHED. The bare role starters below are unchanged. The starter must be the first owner message in a genuinely new conversation.
 
 
 ## DEC-BRAIN-031 — repository Agent

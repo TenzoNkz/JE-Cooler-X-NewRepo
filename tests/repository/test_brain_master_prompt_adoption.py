@@ -48,6 +48,45 @@ class ParentAdoptionTests(unittest.TestCase):
         self.assertIn("PROMPT_COUNTER | 0", state)
         self.assertIn("ACTIVE_MODE | NONE", state)
         self.assertEqual(3, starters.count("~~~text"))
+    def test_dec_brain_032_role_specific_prompt_budgets(self):
+        agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        policy = (ROOT / "brain/policy/MASTER_POLICY.md").read_text(encoding="utf-8")
+        operating = (ROOT / "brain/policy/OPERATING_MODEL.md").read_text(encoding="utf-8")
+        rules = (ROOT / "brain/policy/CHAT_RULES.md").read_text(encoding="utf-8")
+        starters = (ROOT / "brain/operations/CHAT_TRANSFER_PROMPTS.md").read_text(encoding="utf-8")
+        status = (ROOT / "brain/operations/00_WORK_STATUS.md").read_text(encoding="utf-8")
+        agent_prompt = (ROOT / "brain/operations/AI_AGENT_MASTER_PROMPT.md").read_text(encoding="utf-8")
+
+        for path, text in (
+            ("AGENTS.md", agents),
+            ("brain/policy/MASTER_POLICY.md", policy),
+            ("brain/policy/OPERATING_MODEL.md", operating),
+            ("brain/policy/CHAT_RULES.md", rules),
+            ("brain/operations/CHAT_TRANSFER_PROMPTS.md", starters),
+            ("brain/operations/00_WORK_STATUS.md", status),
+            ("brain/operations/AI_AGENT_MASTER_PROMPT.md", agent_prompt),
+        ):
+            with self.subTest(path=path):
+                self.assertIn("DEC-BRAIN-032", text)
+
+        self.assertIn("`Diskusi!` 10", policy)
+        self.assertIn("`Eksekusi Code Full!` 5", policy)
+        self.assertIn("`Eksekusi Build App!` 5", policy)
+        self.assertIn("| `Eksekusi Code Full!` | 5 |", rules)
+        self.assertIn("| `Eksekusi Build App!` | 5 |", rules)
+        self.assertIn("4 WARNING / complete handoff", rules)
+        self.assertIn("5 LIMIT REACHED / close", rules)
+        self.assertIn("PROMPT n/5", rules)
+
+        # Bare role starters stay unchanged.
+        self.assertEqual(3, starters.count("~~~text"))
+        for role in ("Diskusi!", "Eksekusi Code Full!", "Eksekusi Build App!"):
+            self.assertIn(f"~~~text\n{role}\n~~~", starters)
+
+        self.assertIn("No fixed 10-message Agent cap applies", agent_prompt)
+        self.assertIn("NOT IMPLEMENTED", policy)
+        self.assertIn("NOT IMPLEMENTED", status)
+
 
 if __name__ == "__main__":
     unittest.main()
