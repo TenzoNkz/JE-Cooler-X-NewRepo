@@ -1,21 +1,28 @@
+## Current Debug recovery projection — JE-COOLER-X-ANDROID-DEBUG-004 — IN_PROGRESS
+
+- Task 004 is the only active Debug successor, linked to JE-COOLER-X-DEPENDENCY-REFRESH-001. It begins BLOCKED pending same-SHA Documentation and Android Source Validation.
+- Task 003 remains immutable FAILED — DOC_JOB lookup pipeline exit 141 / no APK. Task 002 remains immutable FAILED — READY-gate timeout / no APK. Task 001 remains completed historical evidence only.
+- Exact workflow repair: the Documentation job ID is selected by one jq expression, avoiding the head -n1 pipefail/SIGPIPE failure. Source Validation lookup is otherwise unchanged.
+- The repository's current AndroidX catalog pins and compatibility/toolchain baseline are unchanged. No App source, product identity, BLE/P1 behavior, permission, release, Firmware or physical operation changed.
+
 ## Parent dependency refresh — BRAIN-JE-LOGOS-ANDROIDX-REFRESH-001 — IN_PROGRESS
 
 | Field | Current state |
 |---|---|
 | Code Work Package | JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS |
-| Build App task | JE-COOLER-X-ANDROID-DEBUG-003 — FAILED Documentation provenance gate exit 141 / no APK (run 50748985219 / job 156601283039). Exact-SHA Docs/Source both SUCCESS. Task 002 also FAILED READY-gate timeout / no APK. Fresh workflow/task amendment required. |
+| Build App task | JE-COOLER-X-ANDROID-DEBUG-004 — BLOCKED awaiting exact-SHA Documentation and Android Source Validation. Task 003 is immutable FAILED at the Documentation provenance gate (exit 141); task 002 is immutable FAILED at the READY gate. Task 001 remains completed immutable history. |
 | Source baseline | cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64 |
 | Planned AndroidX | Core KTX 1.20.0; Activity Compose 1.13.1; Lifecycle 2.11.1; Coroutines 1.11.0 |
 | Preserved toolchain | AGP 9.4.1; KGP 2.5.0; Compose BOM 2026.12.00; Gradle 9.8.1; JDK 17; compile SDK 37.2; target 35; min 26 |
 | Product / trust boundary | P1/BLE and app behavior unchanged; official-App identity remains NOT IMPLEMENTED / fail-closed; no Release or physical operation |
 
-## Debug task recovery — JE-COOLER-X-ANDROID-DEBUG-002 and DEBUG-003 FAILED; fresh scope amendment required
+## Debug task recovery — tasks 002/003 immutable FAILED; task 004 active
 
 - Task 002 preflight 50720170947 / 156510324480 FAILED at the READY gate; no APK/artifact.
 - Task 003 preflight 50748985219 / 156601283039 FAILED at Documentation provenance gate step 4, exit code 141. Log isolates `gh api ... | head -n1` under pipefail (SIGPIPE); this is not a Docs result failure.
 - Exact-SHA Docs 50748529031 / 156599820251 and Android Source 50748529233 / 156599904940 both SUCCESS on source 49a3bf6854aadaefb38fb5e69c546bbfd6b5bfa14fe9d028ae2217dd181a9ed8, tree 4223a256c0d18a846a992b10216cffe810f9bb963e862bc98e4b0dd5ad9f37de; API 35 Compose/local-storage instrumentation SUCCESS and was not skipped.
 - No Debug build or artifact was produced for either task 002 or 003. Both remain immutable consumed failures. Task 001 remains immutable completed history.
-- §13.5 does not authorize changes to the documentation-job lookup pipeline or a new task ID; exact additional Parent recovery-scope amendment is required before any further JE Debug workflow write/trigger.
+- Parent DEC-BRAIN-028 exact recovery amendment committed/read back in Brain-Memory at 723cf2bdd313ad8942d53677a27b23ad4bda6eb4; it authorizes only the single DOC_JOB jq lookup correction, its regression assertion, task 004 checkpoint and current status. Task 003 remains immutable FAILED; task 004 is pending fresh exact-SHA validations.
 
 
 # Current Work Status — JE Cooler X

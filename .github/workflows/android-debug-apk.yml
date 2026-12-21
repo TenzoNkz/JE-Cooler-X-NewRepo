@@ -68,7 +68,7 @@ jobs:
             sleep 30
           done
           test -n "$DOC_RUN"
-          DOC_JOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$DOC_RUN/jobs" --jq '.jobs[] | select(.name == "validate" and .conclusion == "success") | .id' | head -n1)
+          DOC_JOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$DOC_RUN/jobs" --jq '[.jobs[] | select(.name == "validate" and .conclusion == "success") | .id][0] // empty')
           test -n "$DOC_JOB"
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$DOC_RUN" --jq '.head_sha + ":" + .conclusion')" = "$SOURCE_SHA:success"
           echo "run=$DOC_RUN" >> "$GITHUB_OUTPUT"

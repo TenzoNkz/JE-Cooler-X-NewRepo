@@ -74,4 +74,21 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 - Disposition: immutable FAILED — DOCUMENTATION PROVENANCE GATE EXIT 141 / NO APK; do not retry or reopen this consumed task 003 workflow event.
 - Task 002 JE-COOLER-X-ANDROID-DEBUG-002 remains immutable FAILED — READY-GATE TIMEOUT / NO APK. Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains completed immutable history.
 - A new exact recovery-scope amendment is required before changing the additional workflow line or creating a fresh task identity; existing §13.5 only authorizes the DEBUG-003 marker.
+
+### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-004
+
+- Status: BLOCKED — AWAITING SAME-SHA DOCUMENTATION AND ANDROID SOURCE VALIDATION.
+- Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
+- Exact source SHA: PENDING.
+- Exact source tree SHA: PENDING.
+- Documentation Validation run/job/result: PENDING.
+- Android Source Validation run/job/result: PENDING.
+- Debug Build run/job/result: PENDING.
+- Build authorization: DEPENDENT_CODE_FULL_BUILD — one non-publishing Debug APK only.
+- WRITE_SCOPE: NONE.
+- MAX_REPAIR_CYCLES: 0.
+- Consumed tasks 002 and 003 remain immutable FAILED; do not retry or reopen their workflow runs.
+- Task 001 remains immutable completed artifact history and is not evidence for this dependency refresh.
+- Official-App identity remains NOT IMPLEMENTED / fail-closed. Legacy JE repository remains read-only. No Release, signing, Firmware or physical operation.
+
 <!-- ACTIVE_CHECKPOINT_END -->

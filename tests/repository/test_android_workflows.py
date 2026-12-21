@@ -203,12 +203,12 @@ class AndroidWorkflowTests(unittest.TestCase):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
         checkpoint = self.read("brain/operations/CHAT_TRANSFER.md")
         self.assertIn(
-            'marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003"',
+            'marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-004"',
             workflow,
         )
         self.assertNotIn("JE-COOLER-X-ANDROID-DEBUG-001", workflow)
         self.assertIn(
-            "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003",
+            "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-004",
             checkpoint,
         )
         self.assertIn(
@@ -216,6 +216,9 @@ class AndroidWorkflowTests(unittest.TestCase):
             checkpoint,
         )
         self.assertIn("WRITE_SCOPE: NONE", checkpoint)
+        doc_job_lookup = next(line for line in workflow.splitlines() if line.strip().startswith("DOC_JOB="))
+        self.assertIn("--jq '[.jobs[] | select(.name == \\"validate\\" and .conclusion == \\"success\\") | .id][0] // empty'", doc_job_lookup)
+        self.assertNotIn("| head -n1", doc_job_lookup)
 
 
 if __name__ == "__main__":
