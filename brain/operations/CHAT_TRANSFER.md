@@ -60,15 +60,18 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 
 ### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003
 
-- Status: BLOCKED — AWAITING SAME-SHA DOCUMENTATION AND ANDROID SOURCE VALIDATION.
+- Status: READY_FOR_BUILD_COMMAND.
 - Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
-- Exact source SHA: PENDING_FRESH_SOURCE_VALIDATION.
-- Exact source tree SHA: PENDING_FRESH_SOURCE_VALIDATION.
-- Documentation Validation run/job/result: PENDING.
-- Android Source Validation run/job/result: PENDING.
+- Exact source SHA: 49a3bf6854aadaefb38fb5e69c546bbfd6b5bfa14fe9d028ae2217dd181a9ed8.
+- Exact source tree SHA: 4223a256c0d18a846a992b10216cffe810f9bb963e862bc98e4b0dd5ad9f37de.
+- Documentation Validation run/job/result: 50748529031 / 156599820251 / SUCCESS.
+- Android Source Validation run/job/result: 50748529233 / 156599904940 / SUCCESS.
+- Source acceptance: exact SHA and SHA-256 Git object format verified; JDK/SDK setup, Android compile/emulator packages, official Gradle distribution checksum, pinned plugin resolution, lint, unit tests, Debug compilation, KVM access and API 35 emulator boot all SUCCESS; Compose and local-storage instrumentation SUCCESS (not skipped).
 - WRITE_OBJECTIVE: NONE.
 - WRITE_SCOPE: NONE.
 - Repair mode: RUN_ONLY; repair cycles 0; retry NO.
-- Build operation: one non-publishing assembleDebug after the exact-SHA READY gate; verify com.horizontalzzz.jexfyz.debug, one APK, size, SHA-256, artifact upload/download and byte-identical cmp.
-- Task JE-COOLER-X-ANDROID-DEBUG-002 remains immutable FAILED — READY-GATE TIMEOUT / NO APK; do not reuse its consumed event. Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains COMPLETED immutable history.
+- Authorized build: one non-publishing assembleDebug only; verify com.horizontalzzz.jexfyz.debug, exactly one APK, non-zero size, SHA-256, artifact upload/download and byte-identical cmp.
+- JE official-App identity authorization remains NOT IMPLEMENTED / fail-closed; no production Release, signing, AAB or store publication.
+- Task 002 JE-COOLER-X-ANDROID-DEBUG-002 remains immutable FAILED — READY-GATE TIMEOUT / NO APK; its event is not retried. Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains completed immutable history.
+- Debug workflow must derive Source Validation event provenance itself; no manual dispatch or manually supplied run IDs.
 <!-- ACTIVE_CHECKPOINT_END -->
