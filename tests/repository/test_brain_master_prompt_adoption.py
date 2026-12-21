@@ -38,5 +38,16 @@ class ParentAdoptionTests(unittest.TestCase):
         self.assertIn("No history import", archive)
 
 
+    def test_repository_scoped_agent_is_local_and_does_not_replace_chatgpt_roles(self):
+        prompt = (ROOT / "brain/operations/AI_AGENT_MASTER_PROMPT.md").read_text(encoding="utf-8")
+        state = (ROOT / "brain/operations/AI_AGENT_SESSION_STATE.md").read_text(encoding="utf-8")
+        starters = (ROOT / "brain/operations/CHAT_TRANSFER_PROMPTS.md").read_text(encoding="utf-8")
+        self.assertIn("TenzoNkz/JE-Cooler-X-NewRepo", prompt)
+        self.assertIn("NOT IMPLEMENTED", prompt)
+        self.assertIn("CHAT_CREATED | false", state)
+        self.assertIn("PROMPT_COUNTER | 0", state)
+        self.assertIn("ACTIVE_MODE | NONE", state)
+        self.assertEqual(3, starters.count("~~~text"))
+
 if __name__ == "__main__":
     unittest.main()
