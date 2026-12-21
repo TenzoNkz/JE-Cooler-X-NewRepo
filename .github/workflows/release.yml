@@ -143,8 +143,10 @@ jobs:
             ID="$(apkanalyzer manifest application-id "$apk")"
             echo "$(basename "$apk"): applicationId=$ID"
             test "$ID" = "com.horizontalzzz.jexfyz"
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" \
-              | grep -F "$JE_EXPECTED_FP" > /dev/null
+            CERT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" \
+              | tr 'A-F' 'a-f' | tr -d ':')"
+            EXP="$(printf '%s' "$JE_EXPECTED_FP" | tr 'A-F' 'a-f' | tr -d ':')"
+            printf '%s' "$CERT" | grep -qF "$EXP"
             cp "$apk" "dist/je-cooler-x-${TAG}-$(basename "$apk" .apk | sed 's/^app-//; s/-release$//').apk"
           done
           cd dist && sha256sum ./* > SHA256SUMS && cat SHA256SUMS
