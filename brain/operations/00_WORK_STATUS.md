@@ -1,3 +1,29 @@
+## Current baseline — Flutter successor (DEC-BRAIN-033) — 2026-12-21
+
+The first-party App in this repository is Dart/Flutter under `app/`. Every Kotlin/Jetpack Compose section below is historical evidence for tasks 001–004 and no longer describes the current source tree.
+
+| Field | Verified state |
+|---|---|
+| Framework | Flutter 3.50.3 / Dart 3.14.3, pinned in both workflows; locked dependency resolution |
+| Code Work Package | `JE-COOLER-X-FLUTTER-MIGRATION-001` |
+| Build App task | `JE-COOLER-X-FLUTTER-DEBUG-001` |
+| Current source SHA | `7926c8c58375db066bb6406a372903a50802c76d95a687977ac71b05079a23f2` |
+| Current source tree | `d5b7d631c3e77ffc3dd13efeef96baab40ae2a9f792fde245068c15c18b6c814` |
+| Flutter Source Validation | `50898432832 / 157112376099 / SUCCESS` |
+| Debug APK build | `50898937106 / 157114099947 / SUCCESS` |
+| Debug APK | `com.horizontalzzz.jexfyz.debug`; one APK; 178,421,947 bytes; SHA-256 `a719e79e03172922b7b710b4dd8d0b0d7b7ac55c0c88de59b63386d82f3a23ac` |
+| Artifact | `17478674462 / je-cooler-x-debug-apk`; archive 98,931,813 bytes; independently re-downloaded and re-hashed by the Agent — identical SHA-256 |
+| Official-App identity authorization | NOT IMPLEMENTED; fail-closed |
+| Release / signing / AAB / publication | NOT AUTHORIZED |
+
+### Legacy visual restoration stage — tab interiors and animated icons
+
+- Rebuilt Voltage, Control, Adaptive, LED and Temperature on the established JE composition: card and row geometry (19 dp card, 18 dp row, 42 dp icon tile), uppercase w900 section headings, per-status accents, custom 54×32 toggle with check glyph and 48 dp hit target, single-select rail rows, slider panels and choice cards.
+- Added the `JeAnimatedIcon` status-glyph system with a kind-aware motion policy: fan/speed/adaptive/peltier/led animate only while the session is connected and the state is known active, speed follows real PWM level, and reduced motion always renders a static glyph.
+- No P1 command, ACK contract, enable condition, telemetry semantic, permission, package identity or persisted-data format changed. Every tab sends exactly the commands it sent before.
+- Accessibility and layout: rows expose a single toggled semantics node, state is always stated in text, the header, tab strip and metric rows now grow with font scaling instead of clipping, and a 320 dp / 200 % text regression test covers all five tabs.
+- Local verification: `flutter analyze` — no issues; `flutter test` — 52 passed; repository layout 37 paths PASS; inventory 97 files PASS; no whitespace errors.
+
 ## DEC-BRAIN-031 — JE Cooler X Agent projection
 
 - Local Agent prompt/state: `brain/operations/AI_AGENT_MASTER_PROMPT.md` / `AI_AGENT_SESSION_STATE.md`.
@@ -34,7 +60,7 @@
 
 # Current Work Status — JE Cooler X
 
-## Native Android successor
+## Historical — native Android successor (superseded by DEC-BRAIN-033)
 
 | Field | Verified state |
 |---|---|

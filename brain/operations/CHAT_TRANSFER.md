@@ -101,3 +101,36 @@ DEC-BRAIN-031 local Agent preface: repository-bound prompt/state are `brain/oper
 - Artifact archive size/SHA-256: 19649968 bytes / e61edb8f0382b0a6cb36fa87204bcd3624813d550a49c747ec24b641565bc0c2.
 - Artifact round trip: exactly one APK downloaded; APK size and SHA-256 matched; byte-for-byte cmp SUCCESS.
 <!-- ACTIVE_CHECKPOINT_END -->
+
+## Flutter reversion — current stage record — 2026-12-21
+
+This section records Parent Eksekusi progress for `BRAIN-JE-LOGOS-FLUTTER-REVERSION-001`. It does not replace or reopen the consumed native package above; that package and its tasks remain immutable history.
+
+### CODE_WORK_PACKAGE — JE-COOLER-X-FLUTTER-MIGRATION-001
+
+- Status: IN_PROGRESS — legacy visual restoration stage committed and validated.
+- Exact source SHA: `7926c8c58375db066bb6406a372903a50802c76d95a687977ac71b05079a23f2`
+- Exact source tree SHA: `d5b7d631c3e77ffc3dd13efeef96baab40ae2a9f792fde245068c15c18b6c814`
+- Framework: Flutter 3.50.3 / Dart 3.14.3 (pinned); locked dependency resolution.
+- Stage delivered: legacy tab interiors (Voltage, Control, Adaptive, LED, Temperature) plus the `JeAnimatedIcon` status-glyph system, built on new presentation primitives `JeToggle`, `JeToggleRow`, `JeSelectRow`, `JeSliderPanel`, `JeChoiceCard`, `JeInfoBanner` and `JeTabTransition`.
+- Preserved contracts: P1 command/ACK mapping, command enable conditions, telemetry-only measurement semantics, settings and 30-day history, package identity `com.horizontalzzz.jexfyz` with Debug `.debug`, official-App identity NOT IMPLEMENTED / fail-closed.
+- Layout/accessibility: header, tab strip and metric rows grow with font scaling; rows expose one toggled semantics node; state is also stated in text; 320 dp / 200 % text regression test covers all five tabs.
+- Local validation: `flutter analyze` no issues; `flutter test` 52 passed; layout PASS (37 paths); inventory PASS (97 files); whitespace clean.
+- Flutter Source Validation: run `50898432832`, job `157112376099`, terminal SUCCESS on the exact source SHA (static analysis, widget/unit/accessibility tests, tracked-whitespace, layout and inventory steps all SUCCESS).
+
+### BUILD_APP_TASK — JE-COOLER-X-FLUTTER-DEBUG-001
+
+- Status: COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED
+- Trigger: guarded `workflow_run` from the successful Source Validation run above; no manual dispatch.
+- Debug build run/job: `50898937106 / 157114099947 / SUCCESS`.
+- APK applicationId: `com.horizontalzzz.jexfyz.debug` (verified by `apkanalyzer` in CI and independently re-read from the downloaded APK manifest).
+- APK count: exactly one; file `app-debug.apk`; 178,421,947 bytes; SHA-256 `a719e79e03172922b7b710b4dd8d0b0d7b7ac55c0c88de59b63386d82f3a23ac`.
+- Artifact ID/name: `17478674462 / je-cooler-x-debug-apk`; archive 98,931,813 bytes; archive SHA-256 `bec799b3bd1fe2dc251cebaa42ce4720629946ad104865cd3bd7622cd17307db`.
+- Round trip: CI verified the artifact byte-for-byte; the Agent independently downloaded artifact `17478674462` and re-hashed the extracted APK to the identical SHA-256.
+- APK contents: Flutter engine present; ABIs arm64-v8a, armeabi-v7a, x86_64; 567 entries.
+- Non-publishing Debug only. No Release, signing, AAB, store publication, device install, BLE session, Firmware, hardware or physical operation.
+
+### Remaining stages in this package
+
+- JE: extend the restored visual language to settings, connection/device selection, notifications, floating monitor, usage/history and error/permission surfaces; add golden coverage.
+- LOGOS FrostLink X: `LOGOS-FROSTLINK-FLUTTER-MIGRATION-001` / `LOGOS-FROSTLINK-FLUTTER-DEBUG-001` have not started; the Liquid Glass rebuild is the open workstream.
