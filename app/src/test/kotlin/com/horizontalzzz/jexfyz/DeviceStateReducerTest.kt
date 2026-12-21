@@ -33,7 +33,7 @@ class DeviceStateReducerTest {
         assertEquals(initial, unchanged)
         val syncWithUnknown = DeviceStateReducer.reduce(
             initial,
-            DeviceEvent.SyncFrameReceived("NOT_A_FIELD:1\\nPROTOCOL:P1", 2),
+            DeviceEvent.SyncFrameReceived("NOT_A_FIELD:1\nPROTOCOL:P1", 2),
         )
         assertTrue(syncWithUnknown.syncFrameReceived)
         assertEquals(initial.telemetry, syncWithUnknown.telemetry)
@@ -41,4 +41,13 @@ class DeviceStateReducerTest {
         val updated = DeviceStateReducer.reduce(initial, DeviceEvent.LineReceived("FAN:ON", 2))
         assertEquals("ON", updated.telemetry.fan)
     }
+
+    @Test fun phoneBatteryTemperatureUsesTenthsAndMissingIsNotInvented() {
+        assertEquals("PHONE:BT=37.5", phoneBatteryTemperatureCommand(375))
+        assertEquals("PHONE:BT=0.1", phoneBatteryTemperatureCommand(1))
+        assertEquals("PHONE:BT=-1.0", phoneBatteryTemperatureCommand(0))
+        assertEquals("PHONE:BT=-1.0", phoneBatteryTemperatureCommand(-1))
+        assertEquals("PHONE:BT=-1.0", phoneBatteryTemperatureCommand(null))
+    }
+
 }

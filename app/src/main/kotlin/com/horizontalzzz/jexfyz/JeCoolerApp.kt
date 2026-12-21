@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import java.util.Locale
 import com.horizontalzzz.jexfyz.data.ble.BleDeviceInfo
 import com.horizontalzzz.jexfyz.data.ble.JeBleRepository
 import com.horizontalzzz.jexfyz.data.storage.JeSettings
@@ -46,7 +47,6 @@ import com.horizontalzzz.jexfyz.domain.model.LinkState
 import com.horizontalzzz.jexfyz.domain.protocol.P1CommandContract
 import com.horizontalzzz.jexfyz.navigation.JeDestination
 import com.horizontalzzz.jexfyz.navigation.JeNavigationBar
-import com.horizontalzzz.jexfyz.platform.battery.phoneBatteryTemperatureCommand
 import com.horizontalzzz.jexfyz.platform.foreground.JeForegroundService
 import com.horizontalzzz.jexfyz.platform.notifications.JeNotificationManager
 import com.horizontalzzz.jexfyz.platform.notifications.JeNotificationUtils
@@ -413,3 +413,10 @@ private fun overlayText(state: com.horizontalzzz.jexfyz.domain.model.DeviceState
         "P ${state.telemetry.peltier}",
         "F ${state.telemetry.fanSpeed}%",
     ).joinToString("    ")
+
+/** Formats Android's ACTION_BATTERY_CHANGED temperature extra (tenths of °C). */
+internal fun phoneBatteryTemperatureCommand(tenths: Int?): String {
+    val celsius = tenths?.takeIf { it > 0 }?.div(10.0)
+    return celsius?.let { "PHONE:BT=" + String.format(Locale.US, "%.1f", it) }
+        ?: "PHONE:BT=-1.0"
+}

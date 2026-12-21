@@ -33,13 +33,20 @@ class AndroidWorkflowTests(unittest.TestCase):
 
     def test_battery_temperature_uses_sticky_broadcast_extra_and_pure_formatter(self):
         app = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/JeCoolerApp.kt").read_text(encoding="utf-8")
-        source = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/platform/battery/AndroidBatteryTelemetry.kt").read_text(encoding="utf-8")
         self.assertIn("Intent.ACTION_BATTERY_CHANGED", app)
         self.assertIn("BatteryManager.EXTRA_TEMPERATURE", app)
         self.assertIn("phoneBatteryTemperatureCommand", app)
         self.assertNotIn("BATTERY_PROPERTY_TEMPERATURE", app)
-        self.assertIn('"PHONE:BT="', source)
-        self.assertIn(".div(10.0)", source)
+        self.assertIn('"PHONE:BT="', app)
+        self.assertIn(".div(10.0)", app)
+        self.assertIn("String.format(Locale.US", app)
+        self.assertIn('"PHONE:BT=-1.0"', app)
+
+    def test_battery_helper_and_jvm_test_remain_inside_the_exact_parent_allowlist(self):
+        self.assertFalse((ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/platform/battery/AndroidBatteryTelemetry.kt").exists())
+        self.assertFalse((ROOT / "app/src/test/kotlin/com/horizontalzzz/jexfyz/AndroidBatteryTelemetryTest.kt").exists())
+        reducer_test = (ROOT / "app/src/test/kotlin/com/horizontalzzz/jexfyz/DeviceStateReducerTest.kt").read_text(encoding="utf-8")
+        self.assertIn("phoneBatteryTemperatureUsesTenthsAndMissingIsNotInvented", reducer_test)
 
     def test_avd_creation_uses_explicit_home_and_bounded_device_readiness(self):
         workflow = self.read(".github/workflows/android-validation.yml")
