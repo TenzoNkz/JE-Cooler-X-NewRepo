@@ -4,6 +4,8 @@ Only content between the markers below authorizes current Child Build App work. 
 
 Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDARD.md`.
 
+DEC-BRAIN-031 local Agent preface: repository-bound prompt/state are `brain/operations/AI_AGENT_MASTER_PROMPT.md` and `AI_AGENT_SESSION_STATE.md`; CHAT_CREATED=false; SESSION_STATUS=NOT STARTED; PROMPT_COUNTER=0; ACTIVE_MODE=NONE. Internal modes share one local Agent chat; existing ChatGPT role starters and all active task history remain unchanged. No Agent chat is created by this package.
+
 <!-- ACTIVE_CHECKPOINT_START -->
 ## Parent execution package — BRAIN-JE-LOGOS-UNBLOCK-002
 
