@@ -212,7 +212,7 @@ class AndroidWorkflowTests(unittest.TestCase):
             checkpoint,
         )
         self.assertIn(
-            "Status: BLOCKED — AWAITING SAME-SHA DOCUMENTATION AND ANDROID SOURCE VALIDATION.",
+            "Status: COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED",
             checkpoint,
         )
         self.assertIn("WRITE_SCOPE: NONE", checkpoint)
