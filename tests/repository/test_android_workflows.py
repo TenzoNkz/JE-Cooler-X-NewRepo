@@ -76,6 +76,11 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertIn("Bluetooth connect permission is unavailable.", source)
         self.assertIn('@SuppressLint("MissingPermission")', source)
 
+    def test_home_instrumentation_uses_supported_accessibility_query(self):
+        source = (ROOT / "app/src/androidTest/kotlin/com/horizontalzzz/jexfyz/HomeScreenTest.kt").read_text(encoding="utf-8")
+        self.assertIn('onNodeWithContentDescription("Battery temperature: Not available")', source)
+        self.assertNotIn(".onFirst()", source)
+
     def test_android_source_failure_prints_full_lint_report(self):
         workflow = self.read(".github/workflows/android-validation.yml")
         self.assertIn("Print complete Android lint report on failure", workflow)
