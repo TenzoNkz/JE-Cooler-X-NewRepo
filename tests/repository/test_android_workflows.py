@@ -158,6 +158,16 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertNotIn("--arg sha", workflow)
         self.assertNotIn("--arg name", workflow)
 
+    def test_debug_ready_gate_refreshes_origin_main_during_bounded_polling(self):
+        workflow = self.read(".github/workflows/android-debug-apk.yml")
+        poll = workflow.index("for attempt in $(seq 1 30)")
+        fetch = workflow.index("git fetch --no-tags origin main", poll)
+        read_checkpoint = workflow.index('["git", "show", "origin/main:brain/operations/CHAT_TRANSFER.md"]', fetch)
+        self.assertLess(poll, fetch)
+        self.assertLess(fetch, read_checkpoint)
+        self.assertIn("subprocess.check_output(", workflow)
+        self.assertIn("sleep 30", workflow)
+
     def test_debug_build_requires_successful_exact_source_and_documentation(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
         for required in ("workflow_run:", "Android Source Validation", "READY_FOR_BUILD_COMMAND",

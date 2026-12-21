@@ -86,11 +86,15 @@ jobs:
           set -euo pipefail
           ready=false
           for attempt in $(seq 1 30); do
+            git fetch --no-tags origin main
             if python3 - "$SOURCE_SHA" "$SOURCE_TREE" "$SOURCE_RUN" "$SOURCE_JOB" "$DOC_RUN" "$DOC_JOB" <<'PY'
-          import pathlib
+          import subprocess
           import sys
           source_sha, source_tree, source_run, source_job, doc_run, doc_job = sys.argv[1:]
-          checkpoint = pathlib.Path("brain/operations/CHAT_TRANSFER.md").read_text(encoding="utf-8")
+          checkpoint = subprocess.check_output(
+              ["git", "show", "origin/main:brain/operations/CHAT_TRANSFER.md"],
+              text=True,
+          )
           active = checkpoint.split("<!-- ACTIVE_CHECKPOINT_START -->", 1)[1].split("<!-- ACTIVE_CHECKPOINT_END -->", 1)[0]
           marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-001"
           if marker not in active:
