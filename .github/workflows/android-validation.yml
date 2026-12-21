@@ -62,6 +62,21 @@ jobs:
           grep -Fx 'distributionSha256Sum=dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f' gradle/wrapper/gradle-wrapper.properties
           chmod +x gradlew
           ./gradlew --version
+      - name: Resolve pinned Gradle plugins with bounded retries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Resolving pinned Android/Kotlin Gradle plugins (attempt $attempt/3)."
+            if ./gradlew --no-daemon --stacktrace help; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          echo "::error::Pinned Gradle plugin resolution failed after three attempts."
+          exit 1
       - name: Run lint, unit tests and Debug compilation
         run: ./gradlew --no-daemon --stacktrace lint testDebugUnitTest assembleDebug
       - name: Grant the ephemeral runner access to KVM

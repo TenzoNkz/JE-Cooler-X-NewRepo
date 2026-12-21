@@ -66,6 +66,21 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertLess(guard, source.index("device.address", guard))
         self.assertLess(guard, source.index("device.name", guard))
 
+    def test_google_maven_is_first_for_android_gradle_plugin_resolution(self):
+        settings = (ROOT / "settings.gradle.kts").read_text(encoding="utf-8")
+        self.assertLess(settings.index("google()"), settings.index("gradlePluginPortal()"))
+        self.assertLess(settings.index("mavenCentral()"), settings.index("gradlePluginPortal()"))
+
+    def test_source_and_debug_retry_plugin_resolution_with_a_finite_attempt_count(self):
+        for path in (".github/workflows/android-validation.yml", ".github/workflows/android-debug-apk.yml"):
+            with self.subTest(path=path):
+                workflow = self.read(path)
+                self.assertIn("Resolve pinned Gradle plugins with bounded retries", workflow)
+                self.assertIn("for attempt in 1 2 3", workflow)
+                self.assertIn("./gradlew --no-daemon --stacktrace help", workflow)
+                self.assertIn("sleep $((attempt * 15))", workflow)
+                self.assertIn("after three attempts", workflow)
+
     def test_android_source_gate_runs_jvm_and_compose_instrumentation(self):
         workflow = self.read(".github/workflows/android-validation.yml")
         for required in ("lint testDebugUnitTest assembleDebug", "connectedDebugAndroidTest",

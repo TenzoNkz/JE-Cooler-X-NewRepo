@@ -7,6 +7,7 @@ The documentation, Android Source Validation and guarded Debug workflows each in
 The Compose tooling artifact is declared as an explicit version-catalog dependency (`compose-ui-tooling`) so Gradle resolves the concrete `androidx.compose.ui:ui-tooling` module rather than a nested catalog accessor. AndroidX/Compose AAR metadata requires compileSdk API 37 extension 2; the targetSdk remains 35 to avoid a runtime behavior opt-in. The source and guarded Debug jobs install the same compile platform and Build Tools 36.0.0.
 
 Android Source Validation uses JDK 17, compileSdk API 37 extension 2, targetSdk 35, Build Tools 36.0.0 and an API 35 emulator; it verifies the official Gradle wrapper distribution checksum, then runs:
+Plugin management resolves Android's AGP marker from Google Maven before Plugin Portal/Maven Central. Source and Debug jobs run a bounded three-attempt Gradle `help` preflight to tolerate transient plugin-repository resolution failures without retrying failed tests or weakening the task gates.
 - Android lint.
 - JVM unit tests.
 - non-publishing Debug compilation.
