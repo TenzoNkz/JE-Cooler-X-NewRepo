@@ -30,10 +30,20 @@ def forbidden_paths(paths: list[str]) -> list[str]:
             failures.append(path)
     return sorted(set(failures))
 
+REQUIRED_AGENT_PATHS = ("brain/operations/AI_AGENT_MASTER_PROMPT.md", "brain/operations/AI_AGENT_SESSION_STATE.md")
+
+
+def missing_required_agent_paths(root: Path = ROOT) -> list[str]:
+    return [path for path in REQUIRED_AGENT_PATHS if not (root / path).is_file()]
+
+
 def main() -> int:
     paths = tracked_paths()
     failures = forbidden_paths(paths)
-    if failures:
+    missing_agents = missing_required_agent_paths()
+    if failures or missing_agents:
+        for path in missing_agents:
+            print(f"Missing required Agent file: {path}")
         print("Forbidden build artifacts, signing material, credentials or generated directories:")
         for path in failures:
             print(f"- {path}")
