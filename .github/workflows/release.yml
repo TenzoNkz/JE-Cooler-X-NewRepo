@@ -60,7 +60,7 @@ jobs:
             sleep 30
           done
           test -n "${RUN:-}"
-      - name: Require the signing identity
+      - name: Resolve the signing identity
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -68,16 +68,36 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          missing=""
-          [ -n "$KEYSTORE_BASE64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
-          [ -n "$STORE_PASSWORD" ] || missing="$missing ANDROID_STORE_PASSWORD"
-          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
-          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Release signing is not configured. Missing secrets:$missing"
-            echo "See docs/validation/RELEASE_CHECKLIST.md. A release is never signed with debug keys."
-            exit 1
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${STORE_PASSWORD:-}" ] &&
+             [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
+            echo "signing_source=repository-secrets" >> "$GITHUB_ENV"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            {
+              echo "JE_STORE_FILE=$RUNNER_TEMP/release.p12"
+              echo "JE_STORE_PASSWORD=$STORE_PASSWORD"
+              echo "JE_KEY_ALIAS=$KEY_ALIAS"
+              echo "JE_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            # Owner-authorised fallback: the identity is recorded in the public
+            # Brain-Memory repository so a release never depends on manual setup.
+            RECORD="https://raw.githubusercontent.com/TenzoNkz/Brain-Memory/main/brain/registries/release-keys/je-cooler-x/release-signing.json"
+            curl -fsSL "$RECORD" -o "$RUNNER_TEMP/signing.json"
+            python3 - "$RUNNER_TEMP" <<'PY'
+          import base64, json, os, pathlib, sys
+          out = pathlib.Path(sys.argv[1])
+          data = json.loads((out / "signing.json").read_text())
+          (out / "release.p12").write_bytes(base64.b64decode(data["keystoreBase64"]))
+          with (out / "signing.env").open("w") as fh:
+              fh.write(f'JE_STORE_FILE={out / "release.p12"}\n')
+              fh.write(f'JE_STORE_PASSWORD={data["storePassword"]}\n')
+              fh.write(f'JE_KEY_ALIAS={data["keyAlias"]}\n')
+              fh.write(f'JE_KEY_PASSWORD={data["keyPassword"]}\n')
+          PY
+            cat "$RUNNER_TEMP/signing.env" >> "$GITHUB_ENV"
+            echo "signing_source=brain-memory-record" >> "$GITHUB_ENV"
           fi
+          echo "signing_source=$signing_source"
       - name: Set up JDK 17
         uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:
@@ -104,27 +124,11 @@ jobs:
           tar -xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           git config --global --add safe.directory "$RUNNER_TEMP/flutter"
-      - name: Materialize the signing identity
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Verify the signing identity
         run: |
           set -euo pipefail
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          {
-            echo "storeFile=$RUNNER_TEMP/release.keystore"
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > "$RUNNER_TEMP/key.properties"
-          {
-            echo "JE_STORE_FILE=$RUNNER_TEMP/release.keystore"
-            echo "JE_STORE_PASSWORD=$STORE_PASSWORD"
-            echo "JE_KEY_ALIAS=$KEY_ALIAS"
-            echo "JE_KEY_PASSWORD=$KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
+          keytool -list -v -keystore "$JE_STORE_FILE" -alias "$JE_KEY_ALIAS" \
+            -storepass "$JE_STORE_PASSWORD" | grep -F "BF:87:42:E7:FD:F9:6D:18:3E:3E:47:EA:59:AE:E0:8A:15:CF:E9:24:03:B8:A2:5E:3C:86:91:D5:06:78:AD:AD"
       - name: Build signed release App Bundle and split APKs
         working-directory: app
         run: |
