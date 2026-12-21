@@ -22,3 +22,10 @@ Parent Brain owns cross-repository coordination and scope. This repository owns 
 Source validation includes lint, JVM tests, Debug compilation and API 35 Compose instrumentation. Documentation validation includes layout, inventory, Markdown references and repository contract tests. Both must succeed on the same source SHA. Instrumentation cannot be skipped and treated as success.
 
 The Debug workflow is non-publishing, .debug-identified and event-gated from successful main Source Validation. It requires exact matching documentation evidence and a live READY task packet. No signed Release, AAB, store publishing or production identity change is authorized.
+
+ 
+## DEC-BRAIN-031 — repository-scoped JE Cooler X Agent
+
+JE-Cooler-X-NewRepo has one independent local Agent conversation with its own `AI_AGENT_MASTER_PROMPT.md`, `AI_AGENT_SESSION_STATE.md` and monotonic owner-message counter. Diskusi, Code Full and Build App are internal modes in this one repository-bound chat; do not create role-specific Agent subchats or emulate legacy JEXFYZ or any other repository. The Agent may operate only on this successor's local tasks and authority. Parent delegation requires one exact live READY Parent package naming this repository and the precise task/phase/path/operation/gates.
+
+Preserve Kotlin/Compose source authority, app ID and P1 trust. Official-App identity authorization remains NOT IMPLEMENTED and fail-closed; no BLE/device control, signing, Release, history import or physical activity is implied. Initial state is CHAT_CREATED=false / SESSION_STATUS=NOT STARTED / PROMPT_COUNTER=0 / ACTIVE_MODE=NONE; this adoption does not create the chat. The Agent counter is monotonic, uncapped at 10 and subject to platform limits. ChatGPT's three separate Child chats/starters and maximum-10 counters remain unchanged. DEC-BRAIN-030's global Agent topology is superseded; its counter and cross-surface continuity remain.
