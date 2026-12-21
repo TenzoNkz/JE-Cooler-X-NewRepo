@@ -9,7 +9,7 @@
 | Android Source Validation | `50712133314 / 156484799968 / SUCCESS` |
 | Documentation Validation | `50712133262 / 156484799776 / SUCCESS` |
 | API 35 emulator / Compose instrumentation | SUCCESS; instrumentation was run, not skipped |
-| Build App task | `JE-COOLER-X-ANDROID-DEBUG-001` — `READY_FOR_BUILD_COMMAND` |
+| Build App task | `JE-COOLER-X-ANDROID-DEBUG-001` — `BLOCKED_FRESH_SAME_SHA_VALIDATION_REQUIRED`; guarded Debug polling now refreshes `origin/main`; bind exact 6564110e Source/Docs evidence before READY |
 | Official-App identity authorization | NOT IMPLEMENTED; fail-closed |
 | Legacy source | `TenzoNkz/JEXFYZ-App` — read-only |
 | Release / signing / AAB / publication | NOT AUTHORIZED |
