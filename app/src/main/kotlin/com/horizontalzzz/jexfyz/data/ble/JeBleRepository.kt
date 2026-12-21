@@ -1,6 +1,7 @@
 package com.horizontalzzz.jexfyz.data.ble
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
@@ -72,7 +73,10 @@ class JeBleRepository(context: Context) : Closeable {
     @Volatile private var currentDevice: BluetoothDevice? = null
 
     val adapter: BluetoothAdapter? get() = bluetoothManager?.adapter
-    val bluetoothEnabled: Boolean get() = runCatching { adapter?.isEnabled == true }.getOrDefault(false)
+
+    @SuppressLint("MissingPermission")
+    val bluetoothEnabled: Boolean
+        get() = hasConnectPermission() && runCatching { adapter?.isEnabled == true }.getOrDefault(false)
 
     fun hasScanPermission(): Boolean =
         if (Build.VERSION.SDK_INT >= 31) hasPermission(Manifest.permission.BLUETOOTH_SCAN)
@@ -84,6 +88,10 @@ class JeBleRepository(context: Context) : Closeable {
     private fun hasPermission(permission: String) =
         ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
 
+    private fun connectPermissionRevoked(): SecurityException =
+        SecurityException("Bluetooth connect permission was revoked during the GATT operation.")
+
+    @SuppressLint("MissingPermission")
     suspend fun scan(timeoutMillis: Long = 10_000): List<BleDeviceInfo> = scanMutex.withLock {
         check(hasScanPermission()) { "Bluetooth scan permission is required." }
         val scanner = adapter?.bluetoothLeScanner ?: error("Bluetooth scanner is unavailable.")
@@ -122,6 +130,7 @@ class JeBleRepository(context: Context) : Closeable {
         }
     }
 
+    @SuppressLint("MissingPermission")
     suspend fun connect(address: String, displayName: String = "JE Cooler") {
         check(hasConnectPermission()) { "Bluetooth connect permission is required." }
         disconnect()
@@ -136,13 +145,26 @@ class JeBleRepository(context: Context) : Closeable {
         pendingNotifications = notifications
 
         val callback = object : BluetoothGattCallback() {
+            @SuppressLint("MissingPermission")
             override fun onConnectionStateChange(callbackGatt: BluetoothGatt, status: Int, newState: Int) {
+                if (newState == BluetoothProfile.STATE_CONNECTED && !hasConnectPermission()) {
+                    val permissionError = connectPermissionRevoked()
+                    connected.completeExceptionally(permissionError)
+                    services.completeExceptionally(permissionError)
+                    notifications.completeExceptionally(permissionError)
+                    update(DeviceEvent.LinkChanged(LinkState.ERROR, displayName, address, permissionError.message))
+                    return
+                }
                 if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
                     gatt = callbackGatt
                     update(DeviceEvent.LinkChanged(LinkState.DISCOVERING, displayName, address))
-                    if (!callbackGatt.discoverServices()) {
-                        connected.completeExceptionally(IllegalStateException("GATT service discovery could not start."))
-                    } else connected.complete(Unit)
+                    try {
+                        if (!callbackGatt.discoverServices()) {
+                            connected.completeExceptionally(IllegalStateException("GATT service discovery could not start."))
+                        } else connected.complete(Unit)
+                    } catch (error: SecurityException) {
+                        connected.completeExceptionally(error)
+                    }
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     ackWaiters.completeAll("DISCONNECTED")
                     pendingWrite?.complete(false)
@@ -154,42 +176,54 @@ class JeBleRepository(context: Context) : Closeable {
                 }
             }
 
+            @SuppressLint("MissingPermission")
             override fun onServicesDiscovered(callbackGatt: BluetoothGatt, status: Int) {
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    services.completeExceptionally(IllegalStateException("GATT service discovery failed ($status)."))
+                if (!hasConnectPermission()) {
+                    val permissionError = connectPermissionRevoked()
+                    services.completeExceptionally(permissionError)
+                    notifications.completeExceptionally(permissionError)
                     return
                 }
-                val service = callbackGatt.getService(SERVICE_UUID)
-                val write = service?.getCharacteristic(RX_UUID)
-                val notify = service?.getCharacteristic(TX_UUID)
-                if (write == null || notify == null) {
-                    services.completeExceptionally(IllegalStateException("JE Cooler P1 service or RX/TX characteristic was not found."))
-                    return
-                }
-                rxCharacteristic = write
-                txCharacteristic = notify
-                val notificationEnabled = callbackGatt.setCharacteristicNotification(notify, true)
-                if (!notificationEnabled) {
-                    services.completeExceptionally(IllegalStateException("P1 notifications could not be enabled."))
-                    return
-                }
-                val cccd = notify.getDescriptor(CCCD_UUID)
-                if (cccd == null) {
-                    services.completeExceptionally(IllegalStateException("P1 notification descriptor is missing."))
-                    return
-                }
-                services.complete(Unit)
-                val value = if (notify.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0)
-                    BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                val statusCode = if (Build.VERSION.SDK_INT >= 33) callbackGatt.writeDescriptor(cccd, value)
-                    else {
-                        @Suppress("DEPRECATION")
-                        cccd.value = value
-                        @Suppress("DEPRECATION")
-                        if (callbackGatt.writeDescriptor(cccd)) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE
+                try {
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        services.completeExceptionally(IllegalStateException("GATT service discovery failed ($status)."))
+                        return
                     }
-                if (statusCode != BluetoothGatt.GATT_SUCCESS) {
-                    notifications.completeExceptionally(IllegalStateException("P1 notification registration failed ($statusCode)."))
+                    val service = callbackGatt.getService(SERVICE_UUID)
+                    val write = service?.getCharacteristic(RX_UUID)
+                    val notify = service?.getCharacteristic(TX_UUID)
+                    if (write == null || notify == null) {
+                        services.completeExceptionally(IllegalStateException("JE Cooler P1 service or RX/TX characteristic was not found."))
+                        return
+                    }
+                    rxCharacteristic = write
+                    txCharacteristic = notify
+                    val notificationEnabled = callbackGatt.setCharacteristicNotification(notify, true)
+                    if (!notificationEnabled) {
+                        services.completeExceptionally(IllegalStateException("P1 notifications could not be enabled."))
+                        return
+                    }
+                    val cccd = notify.getDescriptor(CCCD_UUID)
+                    if (cccd == null) {
+                        services.completeExceptionally(IllegalStateException("P1 notification descriptor is missing."))
+                        return
+                    }
+                    services.complete(Unit)
+                    val value = if (notify.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0)
+                        BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                    val statusCode = if (Build.VERSION.SDK_INT >= 33) callbackGatt.writeDescriptor(cccd, value)
+                        else {
+                            @Suppress("DEPRECATION")
+                            cccd.value = value
+                            @Suppress("DEPRECATION")
+                            if (callbackGatt.writeDescriptor(cccd)) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE
+                        }
+                    if (statusCode != BluetoothGatt.GATT_SUCCESS) {
+                        notifications.completeExceptionally(IllegalStateException("P1 notification registration failed ($statusCode)."))
+                    }
+                } catch (error: SecurityException) {
+                    services.completeExceptionally(error)
+                    notifications.completeExceptionally(error)
                 }
             }
 
@@ -250,7 +284,12 @@ class JeBleRepository(context: Context) : Closeable {
         update(DeviceEvent.Notice("Connected to JE Cooler. Firmware telemetry is authoritative."))
     }
 
+    @SuppressLint("MissingPermission")
     suspend fun sendCommand(command: String): Boolean = writeMutex.withLock {
+        if (!hasConnectPermission()) {
+            update(DeviceEvent.CommandFinished(command, "BLOCKED — Bluetooth connect permission is unavailable."))
+            return@withLock false
+        }
         val current = state.value
         val tx = rxCharacteristic
         if (!P1CommandContract.canSendCommand(current.linkState in setOf(LinkState.SYNCING, LinkState.READY), tx != null, current.sessionReady, command)) {
@@ -260,7 +299,9 @@ class JeBleRepository(context: Context) : Closeable {
         writeCommand(command, awaitAck = P1CommandContract.ackItemForCommand(command) != null && P1CommandContract.requiresResponse(command))
     }
 
+    @SuppressLint("MissingPermission")
     private suspend fun writeCommand(command: String, awaitAck: Boolean): Boolean {
+        if (!hasConnectPermission()) return false
         val characteristic = rxCharacteristic ?: return false
         val item = if (awaitAck) P1CommandContract.ackItemForCommand(command) else null
         val waiter = item?.let(ackWaiters::register)
@@ -321,7 +362,10 @@ class JeBleRepository(context: Context) : Closeable {
         _state.value = DeviceStateReducer.reduce(_state.value, event)
     }
 
-    fun currentDeviceName(): String? = currentDevice?.let { runCatching { it.name }.getOrNull() }
+    @SuppressLint("MissingPermission")
+    fun currentDeviceName(): String? = if (hasConnectPermission()) currentDevice?.let { runCatching { it.name }.getOrNull() } else null
+
+    @SuppressLint("MissingPermission")
     fun disconnect() {
         ackWaiters.completeAll("DISCONNECTED")
         pendingWrite?.complete(false)
@@ -329,8 +373,11 @@ class JeBleRepository(context: Context) : Closeable {
         rxCharacteristic = null
         txCharacteristic = null
         decoder.clear()
-        runCatching { gatt?.disconnect() }
-        runCatching { gatt?.close() }
+        val activeGatt = gatt
+        if (activeGatt != null) {
+            if (hasConnectPermission()) runCatching { activeGatt.disconnect() }
+            runCatching { activeGatt.close() }
+        }
         gatt = null
         currentDevice = null
         update(DeviceEvent.LinkChanged(LinkState.DISCONNECTED))

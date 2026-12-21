@@ -64,6 +64,22 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertIn("timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed", workflow)
         self.assertIn("timeout 10s adb devices -l", workflow)
 
+    def test_ble_connect_permission_is_rechecked_inside_async_gatt_callbacks_and_writes(self):
+        source = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/data/ble/JeBleRepository.kt").read_text(encoding="utf-8")
+        self.assertIn("Bluetooth connect permission was revoked during the GATT operation.", source)
+        self.assertIn("newState == BluetoothProfile.STATE_CONNECTED && !hasConnectPermission()", source)
+        self.assertIn("if (!hasConnectPermission()) {", source[source.index("onServicesDiscovered"):source.index("onDescriptorWrite")])
+        self.assertIn("if (!hasConnectPermission()) return false", source)
+        self.assertIn("Bluetooth connect permission is unavailable.", source)
+        self.assertIn('@SuppressLint("MissingPermission")', source)
+
+    def test_android_source_failure_prints_full_lint_report(self):
+        workflow = self.read(".github/workflows/android-validation.yml")
+        self.assertIn("Print complete Android lint report on failure", workflow)
+        self.assertIn("if: failure()", workflow)
+        self.assertIn("lint-results-debug.txt", workflow)
+        self.assertIn('cat "$report"', workflow)
+
     def test_ble_scan_checks_connect_permission_before_reading_device_identity(self):
         source = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/data/ble/JeBleRepository.kt").read_text(encoding="utf-8")
         permission_check = "val scanIdentityPermissionGranted"

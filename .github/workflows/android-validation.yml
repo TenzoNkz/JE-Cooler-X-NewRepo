@@ -121,6 +121,17 @@ jobs:
           test "$(timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
       - name: Run Compose and local-storage instrumentation tests
         run: ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
+      - name: Print complete Android lint report on failure
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+          if [ -f "$report" ]; then
+            cat "$report"
+          else
+            echo "No Android lint text report was generated."
+          fi
       - name: Capture emulator diagnostics on failure
         if: failure()
         run: |
