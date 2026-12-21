@@ -17,13 +17,19 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 
 ### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-001
 
-- Status: READY_FOR_BUILD_COMMAND
+- Status: COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED
 - Exact source SHA: 6564110e6eb80c523015d0e6eeff9123851e158a4ecd0d342b5e29f9c29e74e9
 - Exact source tree SHA: b0016db335ac2a9576fb0cac534904dba593a0da8f6c935535cfe43cf5ec23c1
 - Documentation Validation run/job/result: 50713100050 / 156487875355 / SUCCESS
 - Android Source Validation run/job/result: 50713099980 / 156487875110 / SUCCESS
-- Operation: one automatically gated, non-publishing Android Debug APK for the exact validated source SHA/tree. Task is READY after fresh same-SHA Source/Docs SUCCESS; the guarded workflow refreshes origin/main during READY polling.
-- Write scope: NONE for App source; this task authorizes only the existing guarded Debug build and artifact verification.
-- Artifact acceptance: exactly one APK with application ID `com.horizontalzzz.jexfyz.debug`; upload once, download once, verify byte size and SHA-256, and compare original/downloaded APK byte-for-byte.
-- No Release, signing, AAB, store publication, production identity cutover, history import, device installation or physical validation.
+- Debug Build run/job/result: 50713476208 / 156489080743 / SUCCESS
+- Debug APK artifact ID/name: 17401681727 / je-cooler-x-debug-6564110e6eb80c523015d0e6eeff9123851e158a4ecd0d342b5e29f9c29e74e9
+- APK applicationId: com.horizontalzzz.jexfyz.debug
+- APK byte size: 20128548
+- APK SHA-256: 6e1541060ee3d91f68a787660a953a88e9a11aeab8989f88b3a0685404764a2b
+- Artifact archive byte size / SHA-256: 19569370 / 631a07016a12b125b8f65356e9d38b1ac59b9280bb7c63f11988cda536a2235f
+- Artifact round-trip count/size/hash/byte comparison: PASS — exactly one APK; downloaded APK had identical size and SHA-256, then cmp passed.
+- Operation completed: non-publishing Android Debug APK only. No source tree modification, production signing, Release, AAB or store publication.
+- Official-App identity authorization remains NOT IMPLEMENTED / fail-closed.
+- History import: WAITING_OWNER_DECISION; no legacy history import, snapshot, squash, rewrite or vendored copy.
 <!-- ACTIVE_CHECKPOINT_END -->
