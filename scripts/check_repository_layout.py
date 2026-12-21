@@ -26,8 +26,19 @@ REQUIRED = (
     "tests/repository/test_android_workflows.py",
     "tests/repository/test_repository_inventory.py",
     "tests/repository/test_markdown_links.py",
-    "app/src/main/kotlin/com/horizontalzzz/jexfyz/domain/DeviceStateReducer.kt",
-    "app/src/main/kotlin/com/horizontalzzz/jexfyz/domain/protocol/P1AckWaiters.kt",
+    "app/pubspec.yaml",
+    "app/pubspec.lock",
+    "app/analysis_options.yaml",
+    "app/lib/main.dart",
+    "app/lib/domain/device_state_reducer.dart",
+    "app/lib/domain/protocol/p1_ack_waiters.dart",
+    "app/lib/data/ble/je_ble_repository.dart",
+    "app/lib/ui/dashboard_shell.dart",
+    "app/android/app/src/main/AndroidManifest.xml",
+    "app/test/domain/protocol_test.dart",
+    "app/test/domain/reducer_test.dart",
+    "app/test/data/storage_test.dart",
+    "app/test/ui/dashboard_test.dart",
 )
 
 def missing_paths(root: Path = ROOT) -> list[str]:

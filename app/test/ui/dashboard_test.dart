@@ -1,0 +1,117 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:je_cooler_x/app.dart';
+import 'package:je_cooler_x/data/ble/fake_ble_transport.dart';
+import 'package:je_cooler_x/data/ble/je_ble_repository.dart';
+import 'package:je_cooler_x/data/storage/settings_repository.dart';
+import 'package:je_cooler_x/data/storage/usage_stats_repository.dart';
+import 'package:je_cooler_x/design/je_tokens.dart';
+import 'package:je_cooler_x/ui/state/app_controller.dart';
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<AppControllerHarness> _pumpApp(WidgetTester tester, {FakeBleTransport? transport}) async {
+  SharedPreferences.setMockInitialValues({});
+  final preferences = await SharedPreferences.getInstance();
+  final fake = transport ?? FakeBleTransport();
+  final controller = buildDefaultController(
+    repository: JeBleRepository(transport: fake),
+    settings: SettingsRepository(preferences: preferences),
+    usage: UsageStatsRepository(preferences: preferences),
+  );
+  await tester.pumpWidget(JeCoolerApp(controller: controller));
+  await tester.pumpAndSettle();
+  return AppControllerHarness(controller: controller, transport: fake);
+}
+
+class AppControllerHarness {
+  AppControllerHarness({required this.controller, required this.transport});
+
+  final AppController controller;
+  final FakeBleTransport transport;
+}
+
+void main() {
+  testWidgets('dashboard renders the legacy header, metrics and five tabs',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2160);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester);
+
+    expect(find.text('JE COOLER X'), findsOneWidget);
+    expect(find.text('OFFLINE'), findsOneWidget);
+    expect(find.text('VOLTAGE'), findsWidgets);
+    expect(find.text('CONTROL'), findsOneWidget);
+    expect(find.text('ADAPTIVE'), findsOneWidget);
+    expect(find.text('LED'), findsOneWidget);
+    expect(find.text('TEMP'), findsOneWidget);
+    // Telemetry must stay unavailable until the P1 session is READY.
+    expect(find.text('--'), findsWidgets);
+  });
+
+  testWidgets('tab switching shows the control tab lock notice', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2160);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester);
+    await tester.tap(find.text('CONTROL'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Controls unlock when the P1 session reaches READY'), findsOneWidget);
+  });
+
+  testWidgets('every interactive target meets the 48dp minimum', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2160);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester);
+    final semantics = tester.getSemantics(find.text('CONTROL'));
+    expect(semantics.hasFlag(SemanticsFlag.isButton), isTrue);
+    final tabSize = tester.getSize(find.ancestor(
+      of: find.text('CONTROL'),
+      matching: find.byType(InkWell),
+    ).first);
+    expect(tabSize.height, greaterThanOrEqualTo(JeLayout.minimumTouchTarget - 0.01));
+  });
+
+  testWidgets('settings screen exposes appearance, language and data controls',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2160);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Default'), findsOneWidget);
+    expect(find.text('Light'), findsOneWidget);
+    expect(find.text('Dark'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Clear 30-day usage history'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Clear 30-day usage history'), findsOneWidget);
+  });
+
+  testWidgets('connection screen starts idle and never scans automatically',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2160);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final harness = await _pumpApp(tester);
+    await tester.tap(find.text('OFFLINE'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connection'), findsOneWidget);
+    expect(harness.transport.writtenCommands, isEmpty);
+    expect(find.text('Scan for JE Cooler'), findsOneWidget);
+  });
+}

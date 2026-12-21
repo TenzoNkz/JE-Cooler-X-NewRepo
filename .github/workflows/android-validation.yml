@@ -3,10 +3,10 @@ name: JE Cooler X — Android Source Validation
 on:
   push:
     branches: [main]
-    paths: ["app/**", "gradle/**", "gradlew", "gradlew.bat", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "scripts/**", "tests/**", ".github/workflows/android-validation.yml"]
+    paths: ["app/**", "scripts/**", "tests/**", ".github/workflows/android-validation.yml"]
   pull_request:
     branches: [main]
-    paths: ["app/**", "gradle/**", "gradlew", "gradlew.bat", "build.gradle.kts", "settings.gradle.kts", "gradle.properties"]
+    paths: ["app/**"]
 
 permissions:
   contents: read
@@ -21,6 +21,8 @@ jobs:
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: init.defaultObjectFormat
       GIT_CONFIG_VALUE_0: sha256
+      FLUTTER_VERSION: 3.50.3
+      FLUTTER_SHA256: 2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce
     timeout-minutes: 75
     steps:
       - name: Checkout exact event SHA
@@ -41,111 +43,44 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
       - name: Set up Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           cmdline-tools-version: "12266719"
           packages: platform-tools
-      - name: Install Android compile and emulator packages
-        shell: bash
+      - name: Install Android platform and build tools
         run: |
           set -euo pipefail
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
-      - name: Verify official Gradle distribution checksum
-        shell: bash
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install pinned Flutter SDK
         run: |
           set -euo pipefail
-          grep -F 'gradle-9.8.1-bin.zip' gradle/wrapper/gradle-wrapper.properties
-          grep -Fx 'distributionSha256Sum=dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f' gradle/wrapper/gradle-wrapper.properties
-          chmod +x gradlew
-          ./gradlew --version
-      - name: Resolve pinned Gradle plugins with bounded retries
-        shell: bash
+          curl -fsSL -o /tmp/flutter.tar.xz \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          echo "${FLUTTER_SHA256}  /tmp/flutter.tar.xz" | sha256sum -c -
+          tar -xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          git config --global --add safe.directory "$RUNNER_TEMP/flutter"
+      - name: Resolve locked dependencies
+        working-directory: app
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            echo "Resolving pinned Android/Kotlin Gradle plugins (attempt $attempt/3)."
-            if ./gradlew --no-daemon --stacktrace help; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              sleep $((attempt * 15))
-            fi
-          done
-          echo "::error::Pinned Gradle plugin resolution failed after three attempts."
-          exit 1
-      - name: Run lint, unit tests and Debug compilation
-        run: ./gradlew --no-daemon --stacktrace lint testDebugUnitTest assembleDebug
-      - name: Grant the ephemeral runner access to KVM
-        shell: bash
+          flutter --version
+          flutter pub get --enforce-lockfile
+      - name: Static analysis
+        working-directory: app
         run: |
           set -euo pipefail
-          test -c /dev/kvm
-          sudo chown "$(id -u):$(id -g)" /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-          ls -l /dev/kvm
-      - name: Create bounded API 35 emulator with explicit AVD home
-        shell: bash
+          flutter analyze
+      - name: Widget, unit and accessibility tests
+        working-directory: app
         run: |
           set -euo pipefail
-          avd_home="$HOME/.android/avd"
-          avd_path="$avd_home/je-api35.avd"
-          mkdir -p "$avd_home"
-          export ANDROID_AVD_HOME="$avd_home"
-          export ANDROID_SDK_HOME="$HOME/.android"
-          echo "ANDROID_AVD_HOME=$avd_home" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_HOME=$HOME/.android" >> "$GITHUB_ENV"
-          printf 'no\n' | timeout --signal=TERM --kill-after=10s 120s "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name je-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2 --path "$avd_path"
-          test -s "$avd_home/je-api35.ini"
-          test -s "$avd_path/config.ini"
-          timeout 10s "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "je-api35"
-          "$ANDROID_HOME/emulator/emulator" -accel on -avd je-api35 -datadir "$avd_path" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/je-emulator.log 2>&1 &
-          echo "$!" > /tmp/je-emulator.pid
-          timeout 15s adb start-server
-          timeout --signal=TERM --kill-after=10s 300s adb wait-for-device
-          boot_deadline=$((SECONDS + 300))
-          booted=""
-          while [ "$SECONDS" -lt "$boot_deadline" ]; do
-            booted="$(timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-            [ "$booted" = "1" ] && break
-            sleep 2
-          done
-          if [ "$booted" != "1" ]; then
-            echo "Android API 35 emulator did not complete boot before the 300-second deadline."
-            timeout 10s cat /tmp/je-emulator.log || true
-            exit 1
-          fi
-          test "$(timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-      - name: Run Compose and local-storage instrumentation tests
-        run: ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
-      - name: Print complete Android lint report on failure
-        if: failure()
-        shell: bash
+          flutter test --reporter expanded
+      - name: Verify tracked whitespace and final newlines
         run: |
           set -euo pipefail
-          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
-          if [ -f "$report" ]; then
-            cat "$report"
-          else
-            echo "No Android lint text report was generated."
-          fi
-      - name: Capture emulator diagnostics on failure
-        if: failure()
-        run: |
-          timeout 10s adb devices -l || true
-          timeout 20s adb logcat -d -t 2500 || true
-          timeout 10s cat /tmp/je-emulator.log || true
-      - name: Stop emulator and ADB
-        if: always()
-        shell: bash
-        run: |
-          if [ -f /tmp/je-emulator.pid ]; then
-            emulator_pid="$(cat /tmp/je-emulator.pid)"
-            timeout 20s adb -s emulator-5554 emu kill || true
-            kill "$emulator_pid" 2>/dev/null || true
-            wait "$emulator_pid" 2>/dev/null || true
-          fi
-          timeout 10s adb kill-server || true
+          git diff --check
+          python3 scripts/check_repository_layout.py
+          python3 scripts/check_repository_inventory.py
