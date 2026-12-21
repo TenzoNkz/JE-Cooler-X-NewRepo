@@ -68,8 +68,9 @@ jobs:
           set +o pipefail
           yes | sdkmanager --licenses > /dev/null || true
           set -o pipefail
-          # Gradle provisions the exact platform revision the build declares.
-          sdkmanager "build-tools;36.0.0"
+          # Install the NDK up front so AGP never shells out to sdkmanager during
+          # configuration; that path fails on a clean runner.
+          sdkmanager "build-tools;36.0.0" "ndk;28.2.13676358"
       - name: Install pinned Flutter SDK
         run: |
           set -euo pipefail
