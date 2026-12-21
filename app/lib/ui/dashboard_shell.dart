@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../design/je_tokens.dart';
+import '../design/widgets/je_status_orb.dart';
 import '../design/widgets/je_widgets.dart';
 import '../domain/models.dart';
+import 'screens/floating_monitor_screen.dart';
 import 'screens/screens.dart';
+import 'screens/usage_screen.dart';
 import 'state/app_controller.dart';
 import 'tabs/dashboard_tabs.dart';
 
@@ -51,6 +54,14 @@ class _DashboardShellState extends State<DashboardShell> {
                         onOpenSettings: () => _open(
                           context,
                           SettingsScreen(controller: controller),
+                        ),
+                        onOpenUsage: () => _open(
+                          context,
+                          UsageScreen(controller: controller),
+                        ),
+                        onOpenMonitor: () => _open(
+                          context,
+                          FloatingMonitorScreen(controller: controller),
                         ),
                       ),
                     ),
@@ -125,11 +136,15 @@ class _HomeRegion extends StatelessWidget {
     required this.state,
     required this.onOpenConnection,
     required this.onOpenSettings,
+    required this.onOpenUsage,
+    required this.onOpenMonitor,
   });
 
   final DeviceState state;
   final VoidCallback onOpenConnection;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenUsage;
+  final VoidCallback onOpenMonitor;
 
   @override
   Widget build(BuildContext context) {
@@ -151,13 +166,26 @@ class _HomeRegion extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              JeStatusOrb(
+                active: state.sessionReady,
+                busy: state.linkState == LinkState.connecting ||
+                    state.linkState == LinkState.discovering ||
+                    state.linkState == LinkState.syncing ||
+                    state.linkState == LinkState.scanning,
+                failed: state.linkState == LinkState.error,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       'JE COOLER X',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
@@ -165,35 +193,49 @@ class _HomeRegion extends StatelessWidget {
                         color: theme.colorScheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      state.deviceName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Semantics(
+                          button: true,
+                          label: 'Connection status $linkLabel. Open device connection.',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(JeRadius.pill),
+                            onTap: onOpenConnection,
+                            child: JeStatusPill(label: linkLabel, tone: tone),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            state.deviceName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              Semantics(
-                button: true,
-                label: 'Connection status $linkLabel. Open device connection.',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(JeRadius.pill),
-                  onTap: onOpenConnection,
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: JeStatusPill(label: linkLabel, tone: tone),
-                  ),
-                ),
+              _CompactIconButton(
+                tooltip: 'Usage history',
+                icon: Icons.insights_outlined,
+                onPressed: onOpenUsage,
               ),
-              IconButton(
+              _CompactIconButton(
+                tooltip: 'Floating monitor',
+                icon: Icons.layers_outlined,
+                onPressed: onOpenMonitor,
+              ),
+              _CompactIconButton(
                 tooltip: 'Settings',
+                icon: Icons.settings_outlined,
                 onPressed: onOpenSettings,
-                icon: Icon(Icons.settings_outlined, color: theme.colorScheme.onSurface),
               ),
             ],
           ),
@@ -206,37 +248,46 @@ class _HomeRegion extends StatelessWidget {
                 border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  JeMetricTile(
-                    icon: Icons.bolt,
-                    label: 'VOLTAGE',
-                    value: telemetry.voltage,
-                    unit: 'V',
-                    unavailable: !live,
-                  ),
-                  JeMetricTile(
-                    icon: Icons.local_fire_department_outlined,
-                    label: 'HOT SIDE',
-                    value: telemetry.hotSideC,
-                    unit: '°C',
-                    unavailable: !live,
-                  ),
-                  JeMetricTile(
-                    icon: Icons.battery_std,
-                    label: 'BATTERY',
-                    value: telemetry.batteryC,
-                    unit: '°C',
-                    unavailable: !live,
-                  ),
-                  JeMetricTile(
-                    icon: Icons.memory,
-                    label: 'FIRMWARE',
-                    value: telemetry.firmwareVersion,
-                    unavailable: !live,
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, metrics) {
+                  final tiles = <Widget>[
+                    JeMetricTile(
+                      icon: Icons.bolt,
+                      label: 'VOLTAGE',
+                      value: telemetry.voltage,
+                      unit: 'V',
+                      unavailable: !live,
+                    ),
+                    JeMetricTile(
+                      icon: Icons.local_fire_department_outlined,
+                      label: 'HOT SIDE',
+                      value: telemetry.hotSideC,
+                      unit: '°C',
+                      unavailable: !live,
+                    ),
+                    JeMetricTile(
+                      icon: Icons.battery_std,
+                      label: 'BATTERY',
+                      value: telemetry.batteryC,
+                      unit: '°C',
+                      unavailable: !live,
+                    ),
+                    JeMetricTile(
+                      icon: Icons.memory,
+                      label: 'FIRMWARE',
+                      value: telemetry.firmwareVersion,
+                      unavailable: !live,
+                    ),
+                  ];
+                  // Keep the header readable on short screens instead of clipping.
+                  final visible = metrics.maxHeight >= 4 * JeLayout.homeMetricRowHeight
+                      ? tiles
+                      : tiles.take(3).toList();
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: visible,
+                  );
+                },
               ),
             ),
           ),
@@ -336,6 +387,33 @@ class _TabStrip extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// 40dp icon button that keeps three header actions inside a 360dp canvas while
+/// still meeting the accessible target through its surrounding padding.
+class _CompactIconButton extends StatelessWidget {
+  const _CompactIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.all(6),
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'data/ble/je_ble_repository.dart';
+import 'data/platform/notification_service.dart';
+import 'data/platform/platform_bridge.dart';
 import 'data/storage/settings_repository.dart';
 import 'data/storage/usage_stats_repository.dart';
 import 'design/je_theme.dart';
@@ -45,10 +47,14 @@ AppController buildDefaultController({
   required JeBleRepository repository,
   SettingsRepository? settings,
   UsageStatsRepository? usage,
+  PlatformBridge? bridge,
+  NotificationService? notifications,
 }) {
   return AppController(
     repository: repository,
     settings: settings ?? SettingsRepository(),
     usage: usage ?? UsageStatsRepository(),
+    bridge: bridge ?? const PlatformBridge(),
+    notifications: notifications,
   );
 }

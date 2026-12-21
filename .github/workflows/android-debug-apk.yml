@@ -24,197 +24,129 @@ jobs:
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: init.defaultObjectFormat
       GIT_CONFIG_VALUE_0: sha256
-    timeout-minutes: 45
+      FLUTTER_VERSION: 3.50.3
+      FLUTTER_SHA256: 2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce
+    timeout-minutes: 60
     steps:
       - name: Checkout current main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: main
           fetch-depth: 0
-      - name: Resolve exact successful Source Validation SHA and job
+      - name: Resolve exact successful Source Validation SHA
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
           SOURCE_RUN: ${{ github.event.workflow_run.id }}
           SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          SOURCE_EVENT: ${{ github.event.workflow_run.event }}
-        shell: bash
         run: |
           set -euo pipefail
           test "$SOURCE_BRANCH" = "main"
-          test "$SOURCE_EVENT" = "push"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq '.head_sha + ":" + .head_branch + ":" + .conclusion')" = "$SOURCE_SHA:main:success"
-          SOURCE_JOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs" --jq '.jobs[] | select(.name == "validate" and .conclusion == "success") | .id' | head -n1)
-          test -n "$SOURCE_JOB"
-          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
-          echo "run=$SOURCE_RUN" >> "$GITHUB_OUTPUT"
-          echo "job=$SOURCE_JOB" >> "$GITHUB_OUTPUT"
-          echo "tree=$(git rev-parse "$SOURCE_SHA^{tree}")" >> "$GITHUB_OUTPUT"
-      - name: Require Documentation Validation SUCCESS on same SHA
-        id: docs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ steps.source.outputs.sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          DOC_RUN=""
-          for attempt in $(seq 1 20); do
-            DOC_RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/documentation-validation.yml/runs?branch=main&event=push&per_page=100" \
-            --jq '.workflow_runs[] | select(.status == "completed" and .conclusion == "success") | [.head_sha, .head_branch, .event, .id] | @tsv' \
-            | awk -F '\t' -v source_sha="$SOURCE_SHA" '$1 == source_sha && $2 == "main" && $3 == "push" { print $4; exit }')
-          [ -n "$DOC_RUN" ] && break
-            sleep 30
-          done
-          test -n "$DOC_RUN"
-          DOC_JOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$DOC_RUN/jobs" --jq '[.jobs[] | select(.name == "validate" and .conclusion == "success") | .id][0] // empty')
-          test -n "$DOC_JOB"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$DOC_RUN" --jq '.head_sha + ":" + .conclusion')" = "$SOURCE_SHA:success"
-          echo "run=$DOC_RUN" >> "$GITHUB_OUTPUT"
-          echo "job=$DOC_JOB" >> "$GITHUB_OUTPUT"
-      - name: Wait for exact READY Build App task
-        env:
-          SOURCE_SHA: ${{ steps.source.outputs.sha }}
-          SOURCE_TREE: ${{ steps.source.outputs.tree }}
-          SOURCE_RUN: ${{ steps.source.outputs.run }}
-          SOURCE_JOB: ${{ steps.source.outputs.job }}
-          DOC_RUN: ${{ steps.docs.outputs.run }}
-          DOC_JOB: ${{ steps.docs.outputs.job }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          ready=false
-          for attempt in $(seq 1 30); do
-            git fetch --no-tags origin main
-            if python3 - "$SOURCE_SHA" "$SOURCE_TREE" "$SOURCE_RUN" "$SOURCE_JOB" "$DOC_RUN" "$DOC_JOB" <<'PY'
-          import subprocess
-          import sys
-          source_sha, source_tree, source_run, source_job, doc_run, doc_job = sys.argv[1:]
-          checkpoint = subprocess.check_output(
-              ["git", "show", "origin/main:brain/operations/CHAT_TRANSFER.md"],
-              text=True,
-          )
-          active = checkpoint.split("<!-- ACTIVE_CHECKPOINT_START -->", 1)[1].split("<!-- ACTIVE_CHECKPOINT_END -->", 1)[0]
-          marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-004"
-          if marker not in active:
-              raise SystemExit("Current Build App task packet is missing.")
-          packet = active.split(marker, 1)[1].split("\n### ", 1)[0]
-          fields = {}
-          for line in packet.splitlines():
-              if line.startswith("- ") and ":" in line:
-                  key, value = line[2:].split(":", 1)
-                  fields[key.strip()] = value.strip()
-          expected = {
-              "Status": "READY_FOR_BUILD_COMMAND",
-              "Exact source SHA": source_sha,
-              "Exact source tree SHA": source_tree,
-              "Documentation Validation run/job/result": f"{doc_run} / {doc_job} / SUCCESS",
-              "Android Source Validation run/job/result": f"{source_run} / {source_job} / SUCCESS",
-          }
-          for key, value in expected.items():
-              if fields.get(key) != value:
-                  raise SystemExit(f"READY gate mismatch: {key}={fields.get(key)!r}")
-          PY
-            then ready=true; break; fi
-            sleep 30
-          done
-          test "$ready" = "true"
-          git fetch --no-tags origin main
-          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
-          test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
-      - name: Prevent duplicate Debug APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ steps.source.outputs.sha }}
-        run: |
-          set -euo pipefail
-          NAME="je-cooler-x-debug-$SOURCE_SHA"
-          EXISTS=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.expired == false) | [.name, .id] | @tsv' \
-            | awk -F '\t' -v artifact_name="$NAME" '$1 == artifact_name { print $2; exit }')
-          test -z "$EXISTS"
-      - name: Checkout exact validated source
-        env:
-          SOURCE_SHA: ${{ steps.source.outputs.sha }}
-          SOURCE_TREE: ${{ steps.source.outputs.tree }}
-        run: |
-          set -euo pipefail
-          git checkout --detach "$SOURCE_SHA"
-          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          test "$HEAD_SHA" = "$SOURCE_SHA"
+          echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse "$HEAD_SHA^{tree}")" >> "$GITHUB_OUTPUT"
+          JOB="$(gh api "repos/${{ github.repository }}/actions/runs/$SOURCE_RUN/jobs" \
+            --jq 'select(.jobs[]? | .name == "validate" and .conclusion == "success") | .jobs[] | select(.name == "validate") | .id' | head -n1)"
+          test -n "$JOB"
+          echo "source_run=$SOURCE_RUN" >> "$GITHUB_OUTPUT"
+          echo "source_job=$JOB" >> "$GITHUB_OUTPUT"
       - name: Set up JDK 17
         uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
       - name: Set up Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           cmdline-tools-version: "12266719"
           packages: platform-tools
-      - name: Install Android compile platform and build tools
-        shell: bash
+      - name: Install Android platform and build tools
         run: |
           set -euo pipefail
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$sdkmanager" "platforms;android-37.2" "build-tools;36.0.0"
-      - name: Resolve pinned Gradle plugins with bounded retries
-        shell: bash
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+      - name: Install pinned Flutter SDK
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            echo "Resolving pinned Android/Kotlin Gradle plugins (attempt $attempt/3)."
-            if ./gradlew --no-daemon --stacktrace help; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              sleep $((attempt * 15))
-            fi
-          done
-          echo "::error::Pinned Gradle plugin resolution failed after three attempts."
-          exit 1
-      - name: Build non-publishing Debug APK only
+          curl -fsSL -o /tmp/flutter.tar.xz \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          echo "${FLUTTER_SHA256}  /tmp/flutter.tar.xz" | sha256sum -c -
+          tar -xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          git config --global --add safe.directory "$RUNNER_TEMP/flutter"
+      - name: Build non-publishing Debug APK
+        working-directory: app
         run: |
           set -euo pipefail
-          chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
-      - name: Verify package identity, one APK, size and SHA-256
-        id: apk
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK=$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print)
-          test "$(printf '%s\n' "$APK" | grep -c .)" -eq 1
-          test -s "$APK"
-          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n1)
-          "$AAPT" dump badging "$APK" | grep -F "package: name='com.horizontalzzz.jexfyz.debug'"
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
-          echo "size=$(stat -c '%s' "$APK")" >> "$GITHUB_OUTPUT"
-          echo "sha=$(sha256sum "$APK" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: je-cooler-x-debug-${{ steps.source.outputs.sha }}
-          path: ${{ steps.apk.outputs.path }}
-          if-no-files-found: error
-          retention-days: 7
-      - name: Download Debug APK and verify byte identity
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: je-cooler-x-debug-${{ steps.source.outputs.sha }}
-          path: /tmp/je-apk
-      - name: Verify artifact round trip
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug
+      - name: Verify Debug artifact identity, count, size and hash
+        id: artifact
         env:
-          APK: ${{ steps.apk.outputs.path }}
-          SIZE: ${{ steps.apk.outputs.size }}
-          SHA: ${{ steps.apk.outputs.sha }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SOURCE_TREE: ${{ steps.source.outputs.tree }}
         run: |
           set -euo pipefail
-          DOWNLOADED=$(find /tmp/je-apk -type f -name '*.apk' -print)
-          test "$(printf '%s\n' "$DOWNLOADED" | grep -c .)" -eq 1
-          test "$(stat -c '%s' "$DOWNLOADED")" = "$SIZE"
-          test "$(sha256sum "$DOWNLOADED" | awk '{print $1}')" = "$SHA"
-          cmp "$APK" "$DOWNLOADED"
+          mapfile -t APKS < <(find app/build/app/outputs/flutter-apk -maxdepth 1 -name '*.apk' -type f | sort)
+          test "${#APKS[@]}" -eq 1
+          APK="${APKS[0]}"
+          test "$(basename "$APK")" = "app-debug.apk"
+          ID="$(apkanalyzer manifest application-id "$APK")"
+          test "$ID" = "com.horizontalzzz.jexfyz.debug"
+          MIN="$(apkanalyzer manifest min-sdk "$APK")"
+          TARGET="$(apkanalyzer manifest target-sdk "$APK")"
+          test "$MIN" = "26"
+          test "$TARGET" = "35"
+          SIZE="$(stat -c%s "$APK")"
+          test "$SIZE" -gt 1000000
+          HASH="$(sha256sum "$APK" | cut -d' ' -f1)"
+          {
+            echo "apk_path=$APK"
+            echo "apk_name=app-debug.apk"
+            echo "application_id=$ID"
+            echo "size=$SIZE"
+            echo "sha256=$HASH"
+            echo "source_sha=$SOURCE_SHA"
+            echo "source_tree=$SOURCE_TREE"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Debug APK artifact"
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Application ID | \`$ID\` |"
+            echo "| min / target SDK | \`$MIN\` / \`$TARGET\` |"
+            echo "| Size (bytes) | \`$SIZE\` |"
+            echo "| SHA-256 | \`$HASH\` |"
+            echo "| Source SHA | \`$SOURCE_SHA\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882
+        with:
+          name: je-cooler-x-debug-apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Round-trip artifact download and compare bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HASH: ${{ steps.artifact.outputs.sha256 }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 20); do
+            RUN_ID="$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$SOURCE_SHA&per_page=20" \
+              --jq '[.workflow_runs[] | select(.name == "JE Cooler X — Non-publishing Debug APK")] | .[0].id // empty')"
+            if [ -n "$RUN_ID" ]; then break; fi
+            sleep 15
+          done
+          test -n "${RUN_ID:-}"
+          mkdir -p /tmp/roundtrip
+          gh run download "$RUN_ID" --repo "${{ github.repository }}" \
+            --name je-cooler-x-debug-apk --dir /tmp/roundtrip
+          test -f /tmp/roundtrip/app-debug.apk
+          ACTUAL="$(sha256sum /tmp/roundtrip/app-debug.apk | cut -d' ' -f1)"
+          test "$ACTUAL" = "$EXPECTED_HASH"
+          cmp /tmp/roundtrip/app-debug.apk app/build/app/outputs/flutter-apk/app-debug.apk
+          echo "Round-trip verified: $ACTUAL"

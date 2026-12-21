@@ -21,9 +21,26 @@ class JeCard extends StatelessWidget {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Theme.of(context).cardColor,
+            Color.alphaBlend(
+              Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
+              Theme.of(context).cardColor,
+            ),
+          ],
+        ),
         borderRadius: BorderRadius.circular(JeRadius.card),
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Padding(padding: padding, child: child),
     );

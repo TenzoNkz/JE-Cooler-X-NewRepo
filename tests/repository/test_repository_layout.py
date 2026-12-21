@@ -14,8 +14,8 @@ class RepositoryLayoutTests(unittest.TestCase):
 
     def test_retained_reducer_and_ack_waiter_are_present(self):
         root = Path(__file__).resolve().parents[2]
-        self.assertTrue((root / "app/src/main/kotlin/com/horizontalzzz/jexfyz/domain/DeviceStateReducer.kt").is_file())
-        self.assertTrue((root / "app/src/main/kotlin/com/horizontalzzz/jexfyz/domain/protocol/P1AckWaiters.kt").is_file())
+        self.assertTrue((root / "app/lib/domain/device_state_reducer.dart").is_file())
+        self.assertTrue((root / "app/lib/domain/protocol/p1_ack_waiters.dart").is_file())
 
 
 if __name__ == "__main__":

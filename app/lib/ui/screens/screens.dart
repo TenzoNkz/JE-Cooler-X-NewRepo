@@ -4,6 +4,8 @@ import '../../data/storage/settings_repository.dart';
 import '../../design/widgets/je_widgets.dart';
 import '../../domain/models.dart';
 import '../state/app_controller.dart';
+import 'floating_monitor_screen.dart';
+import 'usage_screen.dart';
 
 /// Device discovery and connection. Scanning only ever starts from an explicit
 /// owner action; Auto Connect stays passive.
@@ -277,6 +279,58 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) => controller.updateSettings(
                     settings.copyWith(autoConnect: value),
                   ),
+                ),
+              ),
+              JeSectionTitle(
+                'Tools',
+                subtitle: 'Every tool starts only when you tap it',
+              ),
+              JeCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => UsageScreen(controller: controller),
+                        ),
+                      ),
+                      icon: const Icon(Icons.insights_outlined),
+                      label: const Text('Usage history'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => FloatingMonitorScreen(controller: controller),
+                        ),
+                      ),
+                      icon: const Icon(Icons.layers_outlined),
+                      label: const Text('Floating monitor'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final value = await controller.sendPhoneBatteryTemperature();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(value == null
+                                ? 'Phone battery temperature is unavailable.'
+                                : 'Sent PHONE:BT=$value'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.thermostat),
+                      label: const Text('Send phone battery temperature'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => controller.requestNotificationPermission(),
+                      icon: const Icon(Icons.notifications_active_outlined),
+                      label: const Text('Allow notifications'),
+                    ),
+                  ],
                 ),
               ),
               JeSectionTitle('Local data'),

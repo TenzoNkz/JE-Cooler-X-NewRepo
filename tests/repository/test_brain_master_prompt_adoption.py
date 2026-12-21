@@ -23,11 +23,11 @@ class ParentAdoptionTests(unittest.TestCase):
             self.assertIn(f"~~~text\n{role}\n~~~", starters)
 
     def test_official_app_authorization_remains_fail_closed(self):
-        source = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/security/DeviceAuthorization.kt").read_text()
-        model = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/domain/model/DeviceState.kt").read_text()
-        self.assertIn('const val STATUS = "NOT IMPLEMENTED"', source)
-        self.assertIn("fun isOfficialAppAuthorized(): Boolean = false", source)
+        model = (ROOT / "app/lib/domain/models.dart").read_text()
+        self.assertIn("static const String status = 'NOT IMPLEMENTED'", model)
+        self.assertIn("officialAppAuthorized = false", model)
         self.assertIn("NOT IMPLEMENTED", model)
+        self.assertIn("Trusted owner enrollment", model)
 
     def test_legacy_repository_is_documented_as_read_only(self):
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")

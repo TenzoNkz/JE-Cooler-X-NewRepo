@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../data/ble/je_ble_repository.dart';
+import '../../data/platform/notification_service.dart';
+import '../../data/platform/platform_bridge.dart';
 import '../../data/storage/settings_repository.dart';
 import '../../data/storage/usage_stats_repository.dart';
 import '../../domain/models.dart';
@@ -16,10 +18,14 @@ class AppController extends ChangeNotifier {
     required JeBleRepository repository,
     required SettingsRepository settings,
     required UsageStatsRepository usage,
+    PlatformBridge? bridge,
+    NotificationService? notifications,
     int Function()? clock,
   })  : _repository = repository,
         _settings = settings,
         _usage = usage,
+        _bridge = bridge ?? const PlatformBridge(),
+        _notifications = notifications,
         _clock = clock ?? _wallClock;
 
   static int _wallClock() => DateTime.now().millisecondsSinceEpoch;
@@ -27,6 +33,8 @@ class AppController extends ChangeNotifier {
   final JeBleRepository _repository;
   final SettingsRepository _settings;
   final UsageStatsRepository _usage;
+  final PlatformBridge _bridge;
+  final NotificationService? _notifications;
   final int Function() _clock;
 
   StreamSubscription<DeviceState>? _subscription;
@@ -34,6 +42,9 @@ class AppController extends ChangeNotifier {
   JeSettings _settingsValue = const JeSettings();
   bool _initialized = false;
   int _sessionId = 0;
+  bool _overlayActive = false;
+  bool _foregroundActive = false;
+  String? _lastAlertedMessage;
 
   DeviceState get state => _state;
 
@@ -42,6 +53,8 @@ class AppController extends ChangeNotifier {
   bool get initialized => _initialized;
 
   JeBleRepository get repository => _repository;
+
+  bool get overlayActive => _overlayActive;
 
   Future<void> initialize() async {
     _settingsValue = await _settings.load();
@@ -60,7 +73,83 @@ class AppController extends ChangeNotifier {
         next.telemetry.updatedAtMillis != previous.telemetry.updatedAtMillis) {
       unawaited(_recordTelemetry(next));
     }
+    unawaited(_syncPlatformSurfaces(next, previous));
     notifyListeners();
+  }
+
+  /// Keeps the foreground notification, floating monitor and alert channel in
+  /// step with the session without ever prompting the owner.
+  Future<void> _syncPlatformSurfaces(DeviceState next, DeviceState previous) async {
+    final summary = overlaySummary(next);
+    if (next.sessionReady && !_foregroundActive) {
+      _foregroundActive = true;
+      await _bridge.startForeground(summary);
+    } else if (next.sessionReady && _foregroundActive) {
+      await _bridge.updateForeground(summary);
+    } else if (!next.sessionReady && _foregroundActive) {
+      _foregroundActive = false;
+      await _bridge.stopForeground();
+    }
+    if (_overlayActive) await _bridge.updateOverlay(summary);
+    final message = next.lastError;
+    if (message != null && message != _lastAlertedMessage) {
+      _lastAlertedMessage = message;
+      await _notifications?.alert(
+        settings: _settingsValue,
+        message: message,
+        category: NotificationCategory.bluetooth,
+      );
+    }
+  }
+
+  /// Compact one-line summary used by the notification and floating monitor.
+  String overlaySummary(DeviceState state) {
+    if (!state.sessionReady) {
+      return switch (state.linkState) {
+        LinkState.error => 'JE Cooler link error',
+        LinkState.scanning => 'Looking for JE Cooler',
+        LinkState.connecting || LinkState.discovering => 'Connecting to JE Cooler',
+        _ => 'JE Cooler offline',
+      };
+    }
+    final telemetry = state.telemetry;
+    return 'JE ${telemetry.voltage}V · HOT ${telemetry.hotSideC}°C · '
+        'BAT ${telemetry.batteryC}°C';
+  }
+
+  Future<bool> enableOverlay() async {
+    if (!await _bridge.canDrawOverlays()) {
+      await _bridge.requestOverlayPermission();
+      return false;
+    }
+    try {
+      await _bridge.startOverlay(overlaySummary(_state));
+      _overlayActive = true;
+    } on Object {
+      _overlayActive = false;
+    }
+    notifyListeners();
+    return _overlayActive;
+  }
+
+  Future<void> disableOverlay() async {
+    await _bridge.stopOverlay();
+    _overlayActive = false;
+    notifyListeners();
+  }
+
+  Future<void> requestNotificationPermission() async {
+    await _notifications?.requestPermission();
+  }
+
+  /// Sends the phone battery temperature to firmware when the owner asks for it.
+  ///
+  /// Returns the reported value, or null when the platform cannot provide one.
+  Future<String?> sendPhoneBatteryTemperature() async {
+    final value = await _bridge.phoneBatteryTemperatureC();
+    if (value == null || !_state.sessionReady) return value;
+    await send('PHONE:BT=$value');
+    return value;
   }
 
   Future<void> _recordTelemetry(DeviceState next) async {
@@ -125,6 +214,8 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     unawaited(_subscription?.cancel());
+    unawaited(_bridge.stopForeground());
+    unawaited(_bridge.stopOverlay());
     super.dispose();
   }
 }
