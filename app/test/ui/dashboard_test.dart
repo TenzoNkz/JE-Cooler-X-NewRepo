@@ -6,7 +6,6 @@ import 'package:je_cooler_x/data/storage/settings_repository.dart';
 import 'package:je_cooler_x/data/storage/usage_stats_repository.dart';
 import 'package:je_cooler_x/design/je_tokens.dart';
 import 'package:je_cooler_x/ui/state/app_controller.dart';
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -70,7 +69,7 @@ void main() {
 
     await _pumpApp(tester);
     final semantics = tester.getSemantics(find.text('CONTROL'));
-    expect(semantics.hasFlag(SemanticsFlag.isButton), isTrue);
+    expect(semantics.getSemanticsData().flagsCollection.isButton, isTrue);
     final tabSize = tester.getSize(find.ancestor(
       of: find.text('CONTROL'),
       matching: find.byType(InkWell),
