@@ -62,8 +62,9 @@ jobs:
           DOC_RUN=""
           for attempt in $(seq 1 20); do
             DOC_RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/documentation-validation.yml/runs?branch=main&event=push&per_page=100" \
-              --jq ".workflow_runs[] | select(.head_sha == \\"$SOURCE_SHA\\" and .head_branch == \\"main\\" and .event == \\"push\\" and .status == \\"completed\\" and .conclusion == \\"success\\") | .id" | head -n1)
-            [ -n "$DOC_RUN" ] && break
+            --jq '.workflow_runs[] | select(.status == "completed" and .conclusion == "success") | [.head_sha, .head_branch, .event, .id] | @tsv' \
+            | awk -F '\t' -v source_sha="$SOURCE_SHA" '$1 == source_sha && $2 == "main" && $3 == "push" { print $4; exit }')
+          [ -n "$DOC_RUN" ] && break
             sleep 30
           done
           test -n "$DOC_RUN"
@@ -125,7 +126,9 @@ jobs:
         run: |
           set -euo pipefail
           NAME="je-cooler-x-debug-$SOURCE_SHA"
-          EXISTS=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq ".artifacts[] | select(.name == \\"$NAME\\" and .expired == false) | .id" | head -n1)
+          EXISTS=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | [.name, .id] | @tsv' \
+            | awk -F '\t' -v artifact_name="$NAME" '$1 == artifact_name { print $2; exit }')
           test -z "$EXISTS"
       - name: Checkout exact validated source
         env:

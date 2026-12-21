@@ -146,6 +146,18 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
         self.assertLess(workflow.index("connectedDebugAndroidTest"), workflow.index("Stop emulator and ADB"))
 
+    def test_debug_workflow_filters_exact_sha_and_artifact_names_with_tsv(self):
+        workflow = self.read(".github/workflows/android-debug-apk.yml")
+        self.assertIn('[.head_sha, .head_branch, .event, .id] | @tsv', workflow)
+        self.assertIn('[.name, .id] | @tsv', workflow)
+        self.assertIn("awk -F", workflow)
+        self.assertIn('-v source_sha="$SOURCE_SHA"', workflow)
+        self.assertIn('-v artifact_name="$NAME"', workflow)
+        self.assertIn('$1 == source_sha && $2 == "main" && $3 == "push"', workflow)
+        self.assertIn('$1 == artifact_name { print $2; exit }', workflow)
+        self.assertNotIn("--arg sha", workflow)
+        self.assertNotIn("--arg name", workflow)
+
     def test_debug_build_requires_successful_exact_source_and_documentation(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
         for required in ("workflow_run:", "Android Source Validation", "READY_FOR_BUILD_COMMAND",
