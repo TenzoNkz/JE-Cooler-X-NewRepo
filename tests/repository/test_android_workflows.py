@@ -39,7 +39,7 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertIn("phoneBatteryTemperatureCommand", app)
         self.assertNotIn("BATTERY_PROPERTY_TEMPERATURE", app)
         self.assertIn('"PHONE:BT="', source)
-        self.assertIn("tenths / 10.0", source)
+        self.assertIn(".div(10.0)", source)
 
     def test_avd_creation_uses_explicit_home_and_bounded_device_readiness(self):
         workflow = self.read(".github/workflows/android-validation.yml")
@@ -56,7 +56,7 @@ class AndroidWorkflowTests(unittest.TestCase):
     def test_android_source_gate_runs_jvm_and_compose_instrumentation(self):
         workflow = self.read(".github/workflows/android-validation.yml")
         for required in ("lint testDebugUnitTest assembleDebug", "connectedDebugAndroidTest",
-                         "rev-parse --show-object-format", "timeout 300 adb wait-for-device"):
+                         "rev-parse --show-object-format", "timeout --signal=TERM --kill-after=10s 300s adb wait-for-device"):
             self.assertIn(required, workflow)
 
     def test_androidx_compile_sdk_matches_aar_requirements_and_debug_installs_it(self):
@@ -79,9 +79,9 @@ class AndroidWorkflowTests(unittest.TestCase):
 
     def test_emulator_startup_and_diagnostics_are_bounded_and_cleaned(self):
         workflow = self.read(".github/workflows/android-validation.yml")
-        self.assertIn("timeout 300 adb wait-for-device", workflow)
-        self.assertIn("deadline=$((SECONDS + 300))", workflow)
-        self.assertIn("timeout 20s adb devices -l", workflow)
+        self.assertIn("timeout --signal=TERM --kill-after=10s 300s adb wait-for-device", workflow)
+        self.assertIn("boot_deadline=$((SECONDS + 300))", workflow)
+        self.assertIn("timeout 10s adb devices -l", workflow)
         self.assertIn("timeout 20s adb logcat -d -t 2500", workflow)
         self.assertIn("Stop emulator and ADB", workflow)
         self.assertIn("if: always()", workflow)
