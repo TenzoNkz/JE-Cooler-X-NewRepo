@@ -37,6 +37,16 @@ class AndroidWorkflowTests(unittest.TestCase):
                          "rev-parse --show-object-format", "timeout 300 adb wait-for-device"):
             self.assertIn(required, workflow)
 
+    def test_emulator_startup_and_diagnostics_are_bounded_and_cleaned(self):
+        workflow = self.read(".github/workflows/android-validation.yml")
+        self.assertIn("timeout 300 adb wait-for-device", workflow)
+        self.assertIn("deadline=$((SECONDS + 300))", workflow)
+        self.assertIn("timeout 20s adb devices -l", workflow)
+        self.assertIn("timeout 20s adb logcat -d -t 2500", workflow)
+        self.assertIn("Stop emulator and ADB", workflow)
+        self.assertIn("if: always()", workflow)
+        self.assertLess(workflow.index("connectedDebugAndroidTest"), workflow.index("Stop emulator and ADB"))
+
     def test_debug_build_requires_successful_exact_source_and_documentation(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
         for required in ("workflow_run:", "Android Source Validation", "READY_FOR_BUILD_COMMAND",

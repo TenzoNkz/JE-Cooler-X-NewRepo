@@ -53,6 +53,8 @@ Compose instrumentation requires a running API 35 emulator:
 
 The test suite separates pure JVM protocol/domain contracts from Android/Compose instrumentation. Emulator success is required; skipped or cancelled instrumentation is not accepted as validation.
 
+Emulator device readiness and Android boot have independent finite deadlines. Failure diagnostics are time-bounded, and the emulator/ADB processes are cleaned up in an `always()` step after instrumentation.
+
 ## Repository authority
 
 Before changing source, load `AGENTS.md`, the current Brain policies, task checkpoint and exact Parent package. Preserve the BLE/P1 trust boundary, app identity, persisted user state, safety interlocks, firmware authority and the exclusions recorded by Parent Brain.
