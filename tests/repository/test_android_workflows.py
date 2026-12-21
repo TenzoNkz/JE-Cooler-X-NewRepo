@@ -201,6 +201,7 @@ class AndroidWorkflowTests(unittest.TestCase):
 
     def test_debug_ready_gate_targets_the_new_dependency_refresh_task(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
+        checkpoint = self.read("brain/operations/CHAT_TRANSFER.md")
         self.assertIn(
             'marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003"',
             workflow,
