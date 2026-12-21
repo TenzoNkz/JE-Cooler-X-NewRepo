@@ -178,5 +178,34 @@ class AndroidWorkflowTests(unittest.TestCase):
         self.assertNotIn("signingConfigs", workflow)
 
 
+    def test_stable_androidx_pins_match_the_supported_toolchain(self):
+        catalog = self.read("gradle/libs.versions.toml")
+        wrapper = self.read("gradle/wrapper/gradle-wrapper.properties")
+        for expected in (
+            'coreKtx = "1.20.0"',
+            'activityCompose = "1.13.1"',
+            'lifecycle = "2.11.1"',
+            'coroutines = "1.11.0"',
+            'agp = "9.4.1"',
+            'kotlin = "2.5.0"',
+            'composeBom = "2026.12.00"',
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, catalog)
+        self.assertIn("gradle-9.8.1-bin.zip", wrapper)
+        self.assertIn(
+            "distributionSha256Sum=dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f",
+            wrapper,
+        )
+
+    def test_debug_ready_gate_targets_the_new_dependency_refresh_task(self):
+        workflow = self.read(".github/workflows/android-debug-apk.yml")
+        self.assertIn(
+            'marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-002"',
+            workflow,
+        )
+        self.assertNotIn("JE-COOLER-X-ANDROID-DEBUG-001", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

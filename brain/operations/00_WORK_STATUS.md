@@ -1,3 +1,14 @@
+## Parent dependency refresh — BRAIN-JE-LOGOS-ANDROIDX-REFRESH-001 — IN_PROGRESS
+
+| Field | Current state |
+|---|---|
+| Code Work Package | JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS |
+| Build App task | JE-COOLER-X-ANDROID-DEBUG-002 — BLOCKED pending same-SHA Docs + Android Source Validation |
+| Source baseline | cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64 |
+| Planned AndroidX | Core KTX 1.20.0; Activity Compose 1.13.1; Lifecycle 2.11.1; Coroutines 1.11.0 |
+| Preserved toolchain | AGP 9.4.1; KGP 2.5.0; Compose BOM 2026.12.00; Gradle 9.8.1; JDK 17; compile SDK 37.2; target 35; min 26 |
+| Product / trust boundary | P1/BLE and app behavior unchanged; official-App identity remains NOT IMPLEMENTED / fail-closed; no Release or physical operation |
+
 # Current Work Status — JE Cooler X
 
 ## Native Android successor

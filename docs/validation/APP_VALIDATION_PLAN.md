@@ -41,3 +41,12 @@ CI proves compilation, static checks, pure JVM contracts and the emulator/Compos
 The API 35 emulator step validates `/dev/kvm`, assigns the ephemeral runner user ownership of that device node, verifies read/write access, and requests hardware acceleration explicitly. An unavailable KVM device is a hard failure; emulator instrumentation is never skipped or treated as success.
 
 The `DeviceStateReducerTest` also verifies unknown P1 keys are ignored both as standalone lines and within a SYNC snapshot; unsupported keys must not enter `Telemetry.raw` or advance the telemetry timestamp.
+
+## AndroidX dependency baseline — 2026-12-21
+
+- Core KTX is pinned to stable 1.20.0 (released 16 December 2026); Activity Compose is pinned to stable 1.13.1 (released 18 December 2026).
+- Lifecycle is pinned to stable 2.11.1 (released 18 November 2026); kotlinx.coroutines is pinned to stable 1.11.0.
+- The existing toolchain remains AGP 9.4.1, Kotlin Gradle Plugin 2.5.0, Compose BOM 2026.12.00, Gradle Wrapper 9.8.1, JDK 17, compile SDK 37.2 / Build Tools 36.0.0, target SDK 35 and min SDK 26.
+- Kotlin Gradle Plugin 2.5.0 fully supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1. Retain this tested upper bound; do not raise AGP or Gradle independently of the Kotlin plugin compatibility matrix.
+- Official release and compatibility references: https://developer.android.com/jetpack/androidx/releases/core ; https://developer.android.com/jetpack/androidx/releases/activity ; https://developer.android.com/jetpack/androidx/releases/lifecycle ; https://github.com/Kotlin/kotlinx.coroutines/releases/tag/1.11.0 ; https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin ; https://developer.android.com/build/releases/gradle-plugin .
+- This dependency-only update does not alter the JE P1/BLE protocol, application identity, permissions, storage behavior, foreground service, overlay, notification or fail-closed official-App identity boundary.
