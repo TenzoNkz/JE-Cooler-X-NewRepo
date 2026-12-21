@@ -64,29 +64,44 @@ jobs:
           ./gradlew --version
       - name: Run lint, unit tests and Debug compilation
         run: ./gradlew --no-daemon --stacktrace lint testDebugUnitTest assembleDebug
-      - name: Create bounded API 35 emulator
+      - name: Create bounded API 35 emulator with explicit AVD home
         shell: bash
         run: |
           set -euo pipefail
-          echo "no" | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name je-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
-          "$ANDROID_HOME/emulator/emulator" -avd je-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/je-emulator.log 2>&1 &
+          avd_home="$HOME/.android/avd"
+          avd_path="$avd_home/je-api35.avd"
+          mkdir -p "$avd_home"
+          export ANDROID_AVD_HOME="$avd_home"
+          export ANDROID_SDK_HOME="$HOME/.android"
+          echo "ANDROID_AVD_HOME=$avd_home" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_HOME=$HOME/.android" >> "$GITHUB_ENV"
+          printf 'no\n' | timeout --signal=TERM --kill-after=10s 120s "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name je-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2 --path "$avd_path"
+          test -s "$avd_home/je-api35.ini"
+          test -s "$avd_path/config.ini"
+          timeout 10s "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "je-api35"
+          "$ANDROID_HOME/emulator/emulator" -avd je-api35 -datadir "$avd_path" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/je-emulator.log 2>&1 &
           echo "$!" > /tmp/je-emulator.pid
-          adb start-server
-          timeout 300 adb wait-for-device
-          deadline=$((SECONDS + 300))
-          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              cat /tmp/je-emulator.log
-              exit 1
-            fi
+          timeout 15s adb start-server
+          timeout --signal=TERM --kill-after=10s 300s adb wait-for-device
+          boot_deadline=$((SECONDS + 300))
+          booted=""
+          while [ "$SECONDS" -lt "$boot_deadline" ]; do
+            booted="$(timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [ "$booted" = "1" ] && break
             sleep 2
           done
+          if [ "$booted" != "1" ]; then
+            echo "Android API 35 emulator did not complete boot before the 300-second deadline."
+            timeout 10s cat /tmp/je-emulator.log || true
+            exit 1
+          fi
+          test "$(timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
       - name: Run Compose and local-storage instrumentation tests
         run: ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
       - name: Capture emulator diagnostics on failure
         if: failure()
         run: |
-          timeout 20s adb devices -l || true
+          timeout 10s adb devices -l || true
           timeout 20s adb logcat -d -t 2500 || true
           timeout 10s cat /tmp/je-emulator.log || true
       - name: Stop emulator and ADB

@@ -27,6 +27,10 @@ Compose screens depend on domain models and explicit callbacks. The application 
 
 `DeviceAuthorization` returns false and identifies its state as NOT IMPLEMENTED. The app does not manufacture secrets or enrollment state. A future official-App authorization protocol requires separate firmware/backend design and explicit acceptance.
 
+## Android battery telemetry
+
+The app reads phone battery temperature from the sticky `ACTION_BATTERY_CHANGED` intent via `BatteryManager.EXTRA_TEMPERATURE` (tenths of a degree Celsius). A pure formatter returns `PHONE:BT=-1.0` for missing or invalid local readings; this Android-local value is not substituted for Firmware P1 telemetry.
+
 ## Storage and presentation boundaries
 
 Settings and known-device metadata use SharedPreferences. Local usage records are timestamped, ordered for display and expired beyond 30 days. Platform notification and overlay code are isolated under `platform/**`; the overlay is started only after the owner grants system overlay permission and is stopped on its explicit stop path or application teardown.

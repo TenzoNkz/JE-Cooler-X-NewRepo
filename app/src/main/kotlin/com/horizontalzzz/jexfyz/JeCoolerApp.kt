@@ -3,6 +3,7 @@ package com.horizontalzzz.jexfyz
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.Settings
@@ -45,6 +46,7 @@ import com.horizontalzzz.jexfyz.domain.model.LinkState
 import com.horizontalzzz.jexfyz.domain.protocol.P1CommandContract
 import com.horizontalzzz.jexfyz.navigation.JeDestination
 import com.horizontalzzz.jexfyz.navigation.JeNavigationBar
+import com.horizontalzzz.jexfyz.platform.battery.phoneBatteryTemperatureCommand
 import com.horizontalzzz.jexfyz.platform.foreground.JeForegroundService
 import com.horizontalzzz.jexfyz.platform.notifications.JeNotificationManager
 import com.horizontalzzz.jexfyz.platform.notifications.JeNotificationUtils
@@ -57,7 +59,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
 
 private enum class PermissionAction { NONE, SCAN, CONNECT }
 
@@ -82,7 +83,6 @@ fun JeCoolerApp() {
     var overlayEnabled by remember { mutableStateOf(false) }
     val voltageMutex = remember { Mutex() }
     var lastVoltageCommandAt by remember { mutableStateOf(0L) }
-    val batteryManager = remember(context) { context.getSystemService(BatteryManager::class.java) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -248,14 +248,11 @@ fun JeCoolerApp() {
     LaunchedEffect(state.sessionReady) {
         if (!state.sessionReady) return@LaunchedEffect
         while (repository.state.value.sessionReady) {
-            val temperature = runCatching {
-                batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_TEMPERATURE)
-            }.getOrDefault(0)
-            val payload = if (temperature > 0) {
-                "PHONE:BT=" + String.format(Locale.US, "%.1f", temperature / 10.0)
-            } else {
-                "PHONE:BT=-1.0"
-            }
+            val temperatureTenths = runCatching {
+                context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                    ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0)
+            }.getOrNull()
+            val payload = phoneBatteryTemperatureCommand(temperatureTenths)
             repository.sendCommand(payload)
             delay(1_000)
         }

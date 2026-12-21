@@ -31,6 +31,28 @@ class AndroidWorkflowTests(unittest.TestCase):
             for action in actions:
                 self.assertRegex(action, r"^[^@]+@[0-9a-f]{40}$")
 
+    def test_battery_temperature_uses_sticky_broadcast_extra_and_pure_formatter(self):
+        app = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/JeCoolerApp.kt").read_text(encoding="utf-8")
+        source = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/platform/battery/AndroidBatteryTelemetry.kt").read_text(encoding="utf-8")
+        self.assertIn("Intent.ACTION_BATTERY_CHANGED", app)
+        self.assertIn("BatteryManager.EXTRA_TEMPERATURE", app)
+        self.assertIn("phoneBatteryTemperatureCommand", app)
+        self.assertNotIn("BATTERY_PROPERTY_TEMPERATURE", app)
+        self.assertIn('"PHONE:BT="', source)
+        self.assertIn("tenths / 10.0", source)
+
+    def test_avd_creation_uses_explicit_home_and_bounded_device_readiness(self):
+        workflow = self.read(".github/workflows/android-validation.yml")
+        self.assertIn('avd_home="$HOME/.android/avd"', workflow)
+        self.assertIn('export ANDROID_AVD_HOME="$avd_home"', workflow)
+        self.assertIn('export ANDROID_SDK_HOME="$HOME/.android"', workflow)
+        self.assertIn('--path "$avd_path"', workflow)
+        self.assertIn('test -s "$avd_home/je-api35.ini"', workflow)
+        self.assertIn('test -s "$avd_path/config.ini"', workflow)
+        self.assertIn('timeout 10s "$ANDROID_HOME/emulator/emulator" -list-avds', workflow)
+        self.assertIn("timeout --signal=TERM --kill-after=2s 8s adb shell getprop sys.boot_completed", workflow)
+        self.assertIn("timeout 10s adb devices -l", workflow)
+
     def test_android_source_gate_runs_jvm_and_compose_instrumentation(self):
         workflow = self.read(".github/workflows/android-validation.yml")
         for required in ("lint testDebugUnitTest assembleDebug", "connectedDebugAndroidTest",

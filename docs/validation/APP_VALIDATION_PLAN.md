@@ -12,6 +12,7 @@ Android Source Validation uses JDK 17, compileSdk API 37 extension 2, targetSdk 
 - non-publishing Debug compilation.
 - API 35 emulator startup with finite readiness and boot deadlines.
 - Compose instrumentation via `connectedDebugAndroidTest`.
+The API 35 emulator uses explicit ANDROID_AVD_HOME / ANDROID_SDK_HOME settings, a verified AVD metadata/config path and bounded per-command ADB readiness/boot checks; diagnostics and cleanup are finite and instrumentation is run before cleanup.
 A skipped/cancelled emulator or instrumentation step is not success.
 
 Documentation Validation runs repository layout, tracked inventory, Markdown link/fragment checks and all Python repository contract tests on the identical final SHA. Each repair requires a fresh workflow run on the new commit.
