@@ -1,3 +1,10 @@
+## DEC-BRAIN-031 — JE Cooler X Agent projection
+
+- Local Agent prompt/state: `brain/operations/AI_AGENT_MASTER_PROMPT.md` / `AI_AGENT_SESSION_STATE.md`.
+- CHAT_CREATED=false; SESSION_STATUS=NOT STARTED; PROMPT_COUNTER=0; ACTIVE_MODE=NONE. No Agent chat was created.
+- Current Debug-004 task and completed Code/Build history remain terminal and immutable; do not retry old task 002/003 or reuse triggers.
+- Official-App identity remains NOT IMPLEMENTED/fail-closed. No Release, signing, BLE/device, OTA, Firmware or physical operations were part of this governance change.
+
 ## Current Debug recovery projection — JE-COOLER-X-ANDROID-DEBUG-004 — COMPLETED
 
 - Task 004 is COMPLETED — DEBUG_APK_ARTIFACT_VERIFIED, linked to JE-COOLER-X-DEPENDENCY-REFRESH-001. Exact source SHA 63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7; tree 0884055d2a2e4c4fc80e2c52311cd127734bd5958ddb25eebfe2692b8923e311; Docs 50755768443 / 156622889923 / SUCCESS; Android Source 50755768514 / 156622955748 / SUCCESS. API 35 Compose/local-storage instrumentation SUCCESS, not skipped.
