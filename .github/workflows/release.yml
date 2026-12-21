@@ -72,6 +72,9 @@ jobs:
             RECORD="https://raw.githubusercontent.com/TenzoNkz/Brain-Memory/main/brain/registries/release-keys/je-cooler-x/release-signing.json"
             curl -fsSL "$RECORD" -o "$RUNNER_TEMP/signing.json"
             python3 scripts/materialize_signing.py "$RUNNER_TEMP/signing.json" "$RUNNER_TEMP"
+            while IFS='=' read -r k v; do
+              case "$k" in *PASSWORD*) echo "::add-mask::$v" ;; esac
+            done < "$RUNNER_TEMP/signing.env"
             FP=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['sha256Fingerprint'])" "$RUNNER_TEMP/signing.json")
             echo "JE_EXPECTED_FP=$FP" >> "$GITHUB_ENV"
             cat "$RUNNER_TEMP/signing.env" >> "$GITHUB_ENV"
