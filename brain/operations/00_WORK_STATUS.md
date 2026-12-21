@@ -3,11 +3,18 @@
 | Field | Current state |
 |---|---|
 | Code Work Package | JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS |
-| Build App task | JE-COOLER-X-ANDROID-DEBUG-002 — BLOCKED pending same-SHA Docs + Android Source Validation |
+| Build App task | JE-COOLER-X-ANDROID-DEBUG-003 — BLOCKED pending fresh same-SHA Docs + Android Source Validation; JE-COOLER-X-ANDROID-DEBUG-002 FAILED gate timeout / no APK |
 | Source baseline | cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64 |
 | Planned AndroidX | Core KTX 1.20.0; Activity Compose 1.13.1; Lifecycle 2.11.1; Coroutines 1.11.0 |
 | Preserved toolchain | AGP 9.4.1; KGP 2.5.0; Compose BOM 2026.12.00; Gradle 9.8.1; JDK 17; compile SDK 37.2; target 35; min 26 |
 | Product / trust boundary | P1/BLE and app behavior unchanged; official-App identity remains NOT IMPLEMENTED / fail-closed; no Release or physical operation |
+
+## Debug task recovery — JE-COOLER-X-ANDROID-DEBUG-002 FAILED; JE-COOLER-X-ANDROID-DEBUG-003 active
+
+- Consumed Debug preflight: 50720170947 / 156510324480 / FAILURE at the bounded READY-task gate; no build, APK, upload or artifact was reached.
+- Earlier exact-SHA validation evidence: Documentation 50719439090 / 156508023960 / SUCCESS and Android Source 50719439082 / 156508024027 / SUCCESS on source 03ab20f1c56f5d9cd6b25f8aa887f9704ec8223d893ead7855e0f894fb2d49b7, tree cc7f65a0c3d135599da975ffe7fd4ccb2c26c966fb45dc8c93268e4f7be394b6.
+- Current task JE-COOLER-X-ANDROID-DEBUG-003 remains BLOCKED until fresh Documentation and Android Source Validation succeed on the new task-marker/test/checkpoint commit.
+- Task JE-COOLER-X-ANDROID-DEBUG-002 is immutable FAILED — READY-GATE TIMEOUT / NO APK. Task 001 remains immutable completed history.
 
 # Current Work Status — JE Cooler X
 

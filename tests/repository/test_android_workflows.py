@@ -148,6 +148,7 @@ class AndroidWorkflowTests(unittest.TestCase):
 
     def test_debug_workflow_filters_exact_sha_and_artifact_names_with_tsv(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
+        checkpoint = self.read("brain/operations/CHAT_TRANSFER.md")
         self.assertIn('[.head_sha, .head_branch, .event, .id] | @tsv', workflow)
         self.assertIn('[.name, .id] | @tsv', workflow)
         self.assertIn("awk -F", workflow)
@@ -201,10 +202,19 @@ class AndroidWorkflowTests(unittest.TestCase):
     def test_debug_ready_gate_targets_the_new_dependency_refresh_task(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
         self.assertIn(
-            'marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-002"',
+            'marker = "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003"',
             workflow,
         )
         self.assertNotIn("JE-COOLER-X-ANDROID-DEBUG-001", workflow)
+        self.assertIn(
+            "### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003",
+            checkpoint,
+        )
+        self.assertIn(
+            "Status: BLOCKED — AWAITING SAME-SHA DOCUMENTATION AND ANDROID SOURCE VALIDATION.",
+            checkpoint,
+        )
+        self.assertIn("WRITE_SCOPE: NONE", checkpoint)
 
 
 if __name__ == "__main__":

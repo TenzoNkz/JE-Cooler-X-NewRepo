@@ -44,15 +44,31 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 
 ### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-002
 
+- Status: FAILED — READY-GATE TIMEOUT / NO APK.
+- Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
+- Exact source SHA: 03ab20f1c56f5d9cd6b25f8aa887f9704ec8223d893ead7855e0f894fb2d49b7.
+- Exact source tree SHA: cc7f65a0c3d135599da975ffe7fd4ccb2c26c966fb45dc8c93268e4f7be394b6.
+- Documentation Validation run/job/result: 50719439090 / 156508023960 / SUCCESS.
+- Android Source Validation run/job/result: 50719439082 / 156508024027 / SUCCESS.
+- Debug preflight run/job/result: 50720170947 / 156510324480 / FAILURE.
+- Failed step: Wait for the exact READY Build App task (step 5).
+- Root cause: the active checkpoint still marked this consumed task BLOCKED and left its exact SHA/tree and Docs/Source run/job fields PENDING. All 30 bounded polls returned the same READY-gate mismatch.
+- Build operation: NOT REACHED. Build, APK identity/count/size/hash verification, upload, download and byte-comparison steps were skipped.
+- Artifact: NONE — no APK, upload or artifact ID was produced.
+- Disposition: immutable FAILED — READY-GATE TIMEOUT / NO APK; do not retry or reopen this consumed workflow event.
+- Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains COMPLETED immutable history; its artifact is not proof for this dependency refresh.
+
+### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003
+
 - Status: BLOCKED — AWAITING SAME-SHA DOCUMENTATION AND ANDROID SOURCE VALIDATION.
 - Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
-- Exact source SHA: PENDING_SOURCE_VALIDATION.
-- Exact source tree SHA: PENDING_SOURCE_VALIDATION.
+- Exact source SHA: PENDING_FRESH_SOURCE_VALIDATION.
+- Exact source tree SHA: PENDING_FRESH_SOURCE_VALIDATION.
 - Documentation Validation run/job/result: PENDING.
 - Android Source Validation run/job/result: PENDING.
 - WRITE_OBJECTIVE: NONE.
 - WRITE_SCOPE: NONE.
 - Repair mode: RUN_ONLY; repair cycles 0; retry NO.
-- Build operation: one non-publishing assembleDebug after exact-SHA READY gate; verify com.horizontalzzz.jexfyz.debug, one APK, size, SHA-256, artifact download and byte-identical cmp.
-- Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains COMPLETED immutable history; never reuse its artifact as proof for this upgraded source.
+- Build operation: one non-publishing assembleDebug after the exact-SHA READY gate; verify com.horizontalzzz.jexfyz.debug, one APK, size, SHA-256, artifact upload/download and byte-identical cmp.
+- Task JE-COOLER-X-ANDROID-DEBUG-002 remains immutable FAILED — READY-GATE TIMEOUT / NO APK; do not reuse its consumed event. Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains COMPLETED immutable history.
 <!-- ACTIVE_CHECKPOINT_END -->
