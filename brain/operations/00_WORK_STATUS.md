@@ -3,18 +3,20 @@
 | Field | Current state |
 |---|---|
 | Code Work Package | JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS |
-| Build App task | JE-COOLER-X-ANDROID-DEBUG-003 — READY_FOR_BUILD_COMMAND on source 49a3bf6854aadaefb38fb5e69c546bbfd6b5bfa14fe9d028ae2217dd181a9ed8; Docs 50748529031/156599820251 SUCCESS; Source 50748529233/156599904940 SUCCESS. Task 002 FAILED gate timeout / no APK. |
+| Build App task | JE-COOLER-X-ANDROID-DEBUG-003 — FAILED Documentation provenance gate exit 141 / no APK (run 50748985219 / job 156601283039). Exact-SHA Docs/Source both SUCCESS. Task 002 also FAILED READY-gate timeout / no APK. Fresh workflow/task amendment required. |
 | Source baseline | cc252b20d5839a81efa36feee8532e98ddbdf29577adf41be36b9fed8e271e64 |
 | Planned AndroidX | Core KTX 1.20.0; Activity Compose 1.13.1; Lifecycle 2.11.1; Coroutines 1.11.0 |
 | Preserved toolchain | AGP 9.4.1; KGP 2.5.0; Compose BOM 2026.12.00; Gradle 9.8.1; JDK 17; compile SDK 37.2; target 35; min 26 |
 | Product / trust boundary | P1/BLE and app behavior unchanged; official-App identity remains NOT IMPLEMENTED / fail-closed; no Release or physical operation |
 
-## Debug task recovery — JE-COOLER-X-ANDROID-DEBUG-002 FAILED; JE-COOLER-X-ANDROID-DEBUG-003 active
+## Debug task recovery — JE-COOLER-X-ANDROID-DEBUG-002 and DEBUG-003 FAILED; fresh scope amendment required
 
-- Task 002 consumed preflight 50720170947 / 156510324480 FAILED at its READY gate with no APK/artifact; immutable and not retried.
-- Task 003 is READY_FOR_BUILD_COMMAND on exact source SHA 49a3bf6854aadaefb38fb5e69c546bbfd6b5bfa14fe9d028ae2217dd181a9ed8 and tree 4223a256c0d18a846a992b10216cffe810f9bb963e862bc98e4b0dd5ad9f37de.
-- Documentation Validation 50748529031 / 156599820251 and Android Source Validation 50748529233 / 156599904940 are SUCCESS on the same exact source SHA. API 35 emulator and Compose/local-storage instrumentation both SUCCESS; instrumentation was not skipped.
-- Exactly one guarded non-publishing Debug build is authorized for task 003; no manual dispatch. JE official-App identity remains NOT IMPLEMENTED / fail-closed.
+- Task 002 preflight 50720170947 / 156510324480 FAILED at the READY gate; no APK/artifact.
+- Task 003 preflight 50748985219 / 156601283039 FAILED at Documentation provenance gate step 4, exit code 141. Log isolates `gh api ... | head -n1` under pipefail (SIGPIPE); this is not a Docs result failure.
+- Exact-SHA Docs 50748529031 / 156599820251 and Android Source 50748529233 / 156599904940 both SUCCESS on source 49a3bf6854aadaefb38fb5e69c546bbfd6b5bfa14fe9d028ae2217dd181a9ed8, tree 4223a256c0d18a846a992b10216cffe810f9bb963e862bc98e4b0dd5ad9f37de; API 35 Compose/local-storage instrumentation SUCCESS and was not skipped.
+- No Debug build or artifact was produced for either task 002 or 003. Both remain immutable consumed failures. Task 001 remains immutable completed history.
+- §13.5 does not authorize changes to the documentation-job lookup pipeline or a new task ID; exact additional Parent recovery-scope amendment is required before any further JE Debug workflow write/trigger.
+
 
 # Current Work Status — JE Cooler X
 

@@ -60,18 +60,18 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 
 ### BUILD_APP_TASK — JE-COOLER-X-ANDROID-DEBUG-003
 
-- Status: READY_FOR_BUILD_COMMAND.
+- Status: FAILED — DOCUMENTATION PROVENANCE GATE EXIT 141 / NO APK.
 - Linked Code Work Package: JE-COOLER-X-DEPENDENCY-REFRESH-001 — IN_PROGRESS.
 - Exact source SHA: 49a3bf6854aadaefb38fb5e69c546bbfd6b5bfa14fe9d028ae2217dd181a9ed8.
 - Exact source tree SHA: 4223a256c0d18a846a992b10216cffe810f9bb963e862bc98e4b0dd5ad9f37de.
 - Documentation Validation run/job/result: 50748529031 / 156599820251 / SUCCESS.
 - Android Source Validation run/job/result: 50748529233 / 156599904940 / SUCCESS.
-- Source acceptance: exact SHA and SHA-256 Git object format verified; JDK/SDK setup, Android compile/emulator packages, official Gradle distribution checksum, pinned plugin resolution, lint, unit tests, Debug compilation, KVM access and API 35 emulator boot all SUCCESS; Compose and local-storage instrumentation SUCCESS (not skipped).
-- WRITE_OBJECTIVE: NONE.
-- WRITE_SCOPE: NONE.
-- Repair mode: RUN_ONLY; repair cycles 0; retry NO.
-- Authorized build: one non-publishing assembleDebug only; verify com.horizontalzzz.jexfyz.debug, exactly one APK, non-zero size, SHA-256, artifact upload/download and byte-identical cmp.
-- JE official-App identity authorization remains NOT IMPLEMENTED / fail-closed; no production Release, signing, AAB or store publication.
-- Task 002 JE-COOLER-X-ANDROID-DEBUG-002 remains immutable FAILED — READY-GATE TIMEOUT / NO APK; its event is not retried. Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains completed immutable history.
-- Debug workflow must derive Source Validation event provenance itself; no manual dispatch or manually supplied run IDs.
+- Debug preflight run/job/result: 50748985219 / 156601283039 / FAILURE.
+- Failed step: Require Documentation Validation SUCCESS on same SHA (step 4); process exit code 141.
+- Root cause: the pre-existing workflow pipeline `gh api ... --jq ... | head -n1` runs under `set -o pipefail`; the upstream `gh api` process received SIGPIPE (141) while `head` closed its pipe. The exact-SHA Documentation Validation run and successful validate job do exist, so this is a workflow gate implementation defect, not a Docs or Android source failure.
+- READY task gate was not reached. Duplicate guard, source checkout for build, build, APK verification, upload, download and artifact round-trip steps were skipped.
+- Artifact: NONE — no APK, upload or artifact ID was produced.
+- Disposition: immutable FAILED — DOCUMENTATION PROVENANCE GATE EXIT 141 / NO APK; do not retry or reopen this consumed task 003 workflow event.
+- Task 002 JE-COOLER-X-ANDROID-DEBUG-002 remains immutable FAILED — READY-GATE TIMEOUT / NO APK. Task 001 JE-COOLER-X-ANDROID-DEBUG-001 remains completed immutable history.
+- A new exact recovery-scope amendment is required before changing the additional workflow line or creating a fresh task identity; existing §13.5 only authorizes the DEBUG-003 marker.
 <!-- ACTIVE_CHECKPOINT_END -->
