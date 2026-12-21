@@ -56,10 +56,15 @@ class AppController extends ChangeNotifier {
 
   bool get overlayActive => _overlayActive;
 
+  /// Phone battery temperature in °C, or `--` when the platform cannot report it.
+  String get phoneBatteryTempC => _phoneBatteryTempC;
+  String _phoneBatteryTempC = '--';
+
   Future<void> initialize() async {
     _settingsValue = await _settings.load();
     _subscription = _repository.states.listen(_onState);
     _initialized = true;
+    unawaited(refreshPhoneBatteryTemperature());
     notifyListeners();
   }
 
@@ -135,6 +140,14 @@ class AppController extends ChangeNotifier {
   Future<void> disableOverlay() async {
     await _bridge.stopOverlay();
     _overlayActive = false;
+    notifyListeners();
+  }
+
+  /// Refreshes the phone battery temperature shown on the home panel.
+  Future<void> refreshPhoneBatteryTemperature() async {
+    final value = await _bridge.phoneBatteryTemperatureC();
+    if (value == null || value == _phoneBatteryTempC) return;
+    _phoneBatteryTempC = value;
     notifyListeners();
   }
 

@@ -9,6 +9,8 @@ REQUIRED = (
     ".github/workflows/documentation-validation.yml",
     ".github/workflows/android-validation.yml",
     ".github/workflows/android-debug-apk.yml",
+    ".github/workflows/release.yml",
+    "docs/validation/RELEASE_CHECKLIST.md",
     "docs/product/APP_SPECIFICATION.md",
     "docs/architecture/APP_ARCHITECTURE.md",
     "docs/validation/APP_VALIDATION_PLAN.md",

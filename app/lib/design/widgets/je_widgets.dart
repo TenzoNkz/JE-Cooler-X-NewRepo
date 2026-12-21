@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/storage/settings_repository.dart';
+import '../../domain/models.dart';
 import '../je_tokens.dart';
 
 /// Rounded dashboard card used by every tab section.
@@ -21,23 +22,17 @@ class JeCard extends StatelessWidget {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Theme.of(context).cardColor,
-            Color.alphaBlend(
-              Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
-              Theme.of(context).cardColor,
-            ),
-          ],
-        ),
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(JeRadius.card),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .78),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 18,
+            color: Colors.black.withValues(
+              alpha: Theme.of(context).brightness == Brightness.dark ? .24 : .07,
+            ),
+            blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
@@ -333,6 +328,184 @@ class JeMetricTile extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// 42 dp rounded icon frame with an accent glow, matching the predecessor tile.
+class JeStatusIconTile extends StatelessWidget {
+  const JeStatusIconTile({
+    super.key,
+    required this.icon,
+    required this.accent,
+    required this.active,
+    this.warning = false,
+    this.size = 42,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final bool active;
+  final bool warning;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tint = active ? accent : theme.colorScheme.onSurfaceVariant;
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: active ? .13 : .06),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: tint.withValues(alpha: active ? .42 : .18)),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: tint.withValues(alpha: .28),
+                    blurRadius: warning ? 16 : 10,
+                    spreadRadius: warning ? 1.5 : 0,
+                  ),
+                ]
+              : null,
+        ),
+        child: Icon(icon, size: size * 0.58, color: tint),
+      ),
+    );
+  }
+}
+
+/// One 45 dp telemetry row: icon tile, uppercase label, emphasized value.
+class JeMetricRow extends StatelessWidget {
+  const JeMetricRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.accent,
+    required this.icon,
+    required this.active,
+    this.warning = false,
+  });
+
+  final String label;
+  final String value;
+  final Color accent;
+  final IconData icon;
+  final bool active;
+  final bool warning;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final muted = dark ? const Color(0xFFD4D7E0) : const Color(0xFF25282E);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final display = value;
+
+    return SizedBox(
+      height: JeLayout.homeMetricRowHeight,
+      child: Row(
+        children: [
+          SizedBox(
+            width: JeLayout.homeMetricIconColumnWidth,
+            child: Center(
+              child: JeStatusIconTile(
+                icon: icon,
+                accent: accent,
+                active: active,
+                warning: warning,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 13,
+                  child: FittedBox(
+                    alignment: Alignment.centerLeft,
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.45,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                AnimatedDefaultTextStyle(
+                  duration: reduceMotion
+                      ? const Duration(milliseconds: 90)
+                      : const Duration(milliseconds: 210),
+                  style: TextStyle(
+                    color: active ? accent : accent.withValues(alpha: .82),
+                    fontSize: 18.5,
+                    fontWeight: FontWeight.w900,
+                    height: .95,
+                    letterSpacing: -.15,
+                  ),
+                  child: Text(display, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact status strip under the home telemetry, mirroring the predecessor.
+class JeNotifyStrip extends StatelessWidget {
+  const JeNotifyStrip({super.key, required this.state});
+
+  final DeviceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final message = state.lastError ??
+        state.lastCommandResult ??
+        state.notification ??
+        (state.sessionReady ? 'P1 session ready' : 'Not connected');
+    final isError = state.lastError != null;
+    final tint = isError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
+    return SizedBox(
+      height: 26,
+      child: Row(
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.circle,
+            size: isError ? 13 : 7,
+            color: tint,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: tint,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

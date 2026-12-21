@@ -22,6 +22,9 @@ class JeSettings {
   final bool notifyBluetooth;
   final bool autoConnect;
 
+  /// Firmware hot-side safety limit shown on the home panel.
+  int get hotLimitC => 60;
+
   JeSettings copyWith({
     JeLanguage? language,
     JeAppearance? appearance,

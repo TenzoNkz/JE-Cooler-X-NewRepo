@@ -39,9 +39,12 @@ void main() {
 
     await _pumpApp(tester);
 
-    expect(find.text('JE COOLER X'), findsOneWidget);
-    expect(find.text('OFFLINE'), findsOneWidget);
+    expect(find.text('JE Cooler'), findsOneWidget);
+    expect(find.text('DEVELOPED BY HORIZON'), findsOneWidget);
+    expect(find.text('Not connected'), findsOneWidget);
     expect(find.text('VOLTAGE'), findsWidgets);
+    expect(find.text('BATTERY TEMP'), findsOneWidget);
+    expect(find.text('FAN SPEED'), findsOneWidget);
     expect(find.text('CONTROL'), findsOneWidget);
     expect(find.text('ADAPTIVE'), findsOneWidget);
     expect(find.text('LED'), findsOneWidget);
@@ -106,7 +109,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final harness = await _pumpApp(tester);
-    await tester.tap(find.text('OFFLINE'));
+    await tester.tap(find.byTooltip('Bluetooth'));
     await tester.pumpAndSettle();
 
     expect(find.text('Connection'), findsOneWidget);
