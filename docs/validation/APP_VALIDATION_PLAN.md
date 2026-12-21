@@ -38,3 +38,5 @@ Documentation Validation runs repository layout, tracked inventory, Markdown lin
 CI proves compilation, static checks, pure JVM contracts and the emulator/Compose tests that actually completed on the exact source SHA. It does not establish connected-device interoperability, official-App identity authorization, Firmware/BIN identity, OTA security, OEM behavior or physical cooling/electrical safety. Those remain NOT VERIFIED until separate corresponding acceptance evidence exists.
 
 The API 35 emulator step validates `/dev/kvm`, assigns the ephemeral runner user ownership of that device node, verifies read/write access, and requests hardware acceleration explicitly. An unavailable KVM device is a hard failure; emulator instrumentation is never skipped or treated as success.
+
+The `DeviceStateReducerTest` also verifies unknown P1 keys are ignored both as standalone lines and within a SYNC snapshot; unsupported keys must not enter `Telemetry.raw` or advance the telemetry timestamp.

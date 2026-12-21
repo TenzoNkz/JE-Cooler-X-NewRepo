@@ -31,6 +31,12 @@ class DeviceStateReducerTest {
         val initial = DeviceState()
         val unchanged = DeviceStateReducer.reduce(initial, DeviceEvent.LineReceived("NOT_A_FIELD:1", 1))
         assertEquals(initial, unchanged)
+        val syncWithUnknown = DeviceStateReducer.reduce(
+            initial,
+            DeviceEvent.SyncFrameReceived("NOT_A_FIELD:1\\nPROTOCOL:P1", 2),
+        )
+        assertTrue(syncWithUnknown.syncFrameReceived)
+        assertEquals(initial.telemetry, syncWithUnknown.telemetry)
         val updated = DeviceStateReducer.reduce(initial, DeviceEvent.LineReceived("FAN:ON", 2))
         assertEquals("ON", updated.telemetry.fan)
     }

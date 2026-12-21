@@ -17,6 +17,11 @@ sealed interface DeviceEvent {
 }
 
 object DeviceStateReducer {
+    private val supportedTelemetryKeys = setOf(
+        "VOLTAGE", "HOT", "BATTERY", "FAN", "PELTIER", "ADAPTIVE", "FAN_SPEED",
+        "BRIGHTNESS", "RGB", "MODE", "LED_SYNC", "VERSION", "VOLTAGE_LOCK",
+        "PROTOCOL", "BLE_SESSION",
+    )
     fun reduce(state: DeviceState, event: DeviceEvent): DeviceState = when (event) {
         is DeviceEvent.LinkChanged -> {
             val telemetry = if (event.state == LinkState.DISCONNECTED || event.state == LinkState.CONNECTING) Telemetry() else state.telemetry
@@ -35,7 +40,8 @@ object DeviceStateReducer {
         is DeviceEvent.LineReceived -> applyLine(state, event.line, event.nowMillis)
         is DeviceEvent.SyncFrameReceived -> {
             val values = event.payload.lineSequence().mapNotNull(P1TelemetryContract::parseLine)
-                .associate { it.key to it.value }
+                .associate { it.key.trim().uppercase() to it.value }
+                .filterKeys { it in supportedTelemetryKeys }
             val next = applyTelemetry(state, values, event.nowMillis).copy(syncFrameReceived = true)
             readiness(next)
         }
@@ -57,13 +63,18 @@ object DeviceStateReducer {
             return reduce(state, DeviceEvent.AckReceived(item, reason))
         }
         val entry = P1TelemetryContract.parseLine(line) ?: return state
-        return applyTelemetry(state, mapOf(entry.key to entry.value), now)
+        val key = entry.key.trim().uppercase()
+        if (key !in supportedTelemetryKeys) return state
+        return applyTelemetry(state, mapOf(key to entry.value), now)
     }
 
     private fun applyTelemetry(state: DeviceState, values: Map<String, String>, now: Long): DeviceState {
-        val merged = state.telemetry.raw + values
+        val supportedValues = values.mapKeys { it.key.trim().uppercase() }
+            .filterKeys { it in supportedTelemetryKeys }
+        if (supportedValues.isEmpty()) return state
+        val merged = state.telemetry.raw + supportedValues
         var t = state.telemetry.copy(raw = merged, updatedAtMillis = now)
-        for ((key, value) in values) {
+        for ((key, value) in supportedValues) {
             t = when (key) {
                 "VOLTAGE" -> t.copy(voltage = value)
                 "HOT" -> t.copy(hotSideC = value)
