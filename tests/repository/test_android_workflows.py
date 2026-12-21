@@ -43,6 +43,10 @@ class AndroidWorkflowTests(unittest.TestCase):
 
     def test_avd_creation_uses_explicit_home_and_bounded_device_readiness(self):
         workflow = self.read(".github/workflows/android-validation.yml")
+        self.assertIn("test -c /dev/kvm", workflow)
+        self.assertIn("sudo chown \"$(id -u):$(id -g)\" /dev/kvm", workflow)
+        self.assertIn("test -r /dev/kvm && test -w /dev/kvm", workflow)
+        self.assertIn("-accel on -avd je-api35", workflow)
         self.assertIn('avd_home="$HOME/.android/avd"', workflow)
         self.assertIn('export ANDROID_AVD_HOME="$avd_home"', workflow)
         self.assertIn('export ANDROID_SDK_HOME="$HOME/.android"', workflow)
