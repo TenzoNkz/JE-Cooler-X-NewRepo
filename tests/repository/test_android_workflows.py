@@ -67,7 +67,9 @@ class AndroidWorkflowTests(unittest.TestCase):
     def test_ble_connect_permission_is_rechecked_inside_async_gatt_callbacks_and_writes(self):
         source = (ROOT / "app/src/main/kotlin/com/horizontalzzz/jexfyz/data/ble/JeBleRepository.kt").read_text(encoding="utf-8")
         self.assertIn("Bluetooth connect permission was revoked during the GATT operation.", source)
+        self.assertIn("if (newState == BluetoothProfile.STATE_CONNECTED) gatt = callbackGatt", source)
         self.assertIn("newState == BluetoothProfile.STATE_CONNECTED && !hasConnectPermission()", source)
+        self.assertIn("catch (_: SecurityException)", source)
         self.assertIn("if (!hasConnectPermission()) {", source[source.index("onServicesDiscovered"):source.index("onDescriptorWrite")])
         self.assertIn("if (!hasConnectPermission()) return false", source)
         self.assertIn("Bluetooth connect permission is unavailable.", source)

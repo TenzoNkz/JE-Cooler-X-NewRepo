@@ -147,6 +147,7 @@ class JeBleRepository(context: Context) : Closeable {
         val callback = object : BluetoothGattCallback() {
             @SuppressLint("MissingPermission")
             override fun onConnectionStateChange(callbackGatt: BluetoothGatt, status: Int, newState: Int) {
+                if (newState == BluetoothProfile.STATE_CONNECTED) gatt = callbackGatt
                 if (newState == BluetoothProfile.STATE_CONNECTED && !hasConnectPermission()) {
                     val permissionError = connectPermissionRevoked()
                     connected.completeExceptionally(permissionError)
@@ -156,7 +157,6 @@ class JeBleRepository(context: Context) : Closeable {
                     return
                 }
                 if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
-                    gatt = callbackGatt
                     update(DeviceEvent.LinkChanged(LinkState.DISCOVERING, displayName, address))
                     try {
                         if (!callbackGatt.discoverServices()) {
@@ -325,6 +325,8 @@ class JeBleRepository(context: Context) : Closeable {
             }
             if (result != BluetoothGatt.GATT_SUCCESS) false
             else withTimeout(5_000) { completion.await() }
+        } catch (_: SecurityException) {
+            false
         } catch (_: TimeoutCancellationException) {
             false
         } finally {
