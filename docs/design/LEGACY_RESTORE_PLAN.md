@@ -146,3 +146,86 @@ Pick one:
   the return of Firebase/analytics are acceptable.
 
 Nothing is implemented until that choice is made.
+
+## Appendix — measured legacy values, for whoever implements this
+
+Read directly from `JEXFYZ-App` at `40a9fa2`, `app/lib/jex_design_tokens.dart` and
+`app/lib/app_settings.dart`. These are the predecessor's own numbers; an
+implementation that guesses will not match.
+
+### Geometry (`JexLayoutTokens`)
+
+| Token | Value |
+| --- | --- |
+| `masterCanvasWidth` | 360.0 dp |
+| `homeCanvasHeight` | 420.0 dp |
+| `homeMetricRowHeight` | 45.0 dp |
+| `homeMetricIconColumnWidth` | 45.0 dp |
+| `homeMetricIconFrameSize` | 42.0 dp |
+| `homeMetricIconGlyphSize` | 30.0 dp |
+| `dashboardSwitchRowIconSize` | 42.0 dp |
+| `homeTabPillHeight` | 38.0 dp |
+| `homeTabTouchHeight` / `minimumTouchTarget` | 48.0 dp |
+| `submenuRowMinHeight` | 62.0 dp |
+| `submenuToggleWidth` × `submenuToggleHeight` | 54.0 × 32.0 dp |
+
+### Spacing (`JexSpacingTokens`)
+
+| Token | Value |
+| --- | --- |
+| `dashboardCardVerticalMargin` | 4.0 |
+| `dashboardCardDefaultPadding` | 14.0 |
+| `dashboardSectionTitleHorizontalInset` | 4.0 |
+| `dashboardSectionTitleTopInset` / `BottomInset` | 6.0 / 5.0 |
+| `dashboardSectionSubtitleGap` | 3.0 |
+| `dashboardSwitchRowHorizontalInset` / `VerticalInset` | 12.0 / 7.0 |
+| `dashboardSwitchRowIconLabelGap` | 12.0 |
+| `dashboardSwitchRowSubtitleTopGap` / `StateGap` | 2.0 / 8.0 |
+
+### Type (`JexTypographyTokens`)
+
+`appBarTitle` 20, `dashboardSectionTitle` 16, `dashboardSectionSubtitle` 11,
+`dashboardSwitchRowTitle` 13, `dashboardSwitchRowSubtitle` 10.5,
+`dashboardSwitchRowState` 10. Compact variants: app-bar title 18, app-bar icon 22,
+title large 18 / medium 13 / small 12, body large 13 / medium 12 / small 11,
+label large 12 / medium 11 / small 10, list-tile title 13 / subtitle 11.
+
+### Motion (`JexMotionTokens`)
+
+State transition 210 ms; reduced-motion fallback 90 ms.
+
+### Colour
+
+The legacy app defines no palette of its own. Every colour is a semantic role read
+from the Material `ColorScheme` (`jexSurface`, `jexElevatedSurface`,
+`jexRaisedSurface`, `jexForeground`, `jexMutedForeground`, `jexOutline`, `jexAccent`,
+`jexError`), with light and dark built in `buildJexTheme` and
+`buildJexCompactUiTheme`. Per-metric accent colours live at the call site, for
+example fan speed `0xFFFFCD38`. Any restore must therefore bring the legacy theme
+builders, not just widget geometry.
+
+### Localization gap
+
+The legacy app carries 356 localized strings in `JexText`, two languages
+(`AppLanguage.english`, `AppLanguage.indonesia`), including state words — `ON/OFF`
+becomes `HIDUP/MATI` in Indonesia while BLE protocol tokens stay English.
+
+The current app has a `JeLanguage` setting in
+`app/lib/data/storage/settings_repository.dart` but no translation table, so the
+language switch changes nothing visible. A visual restore that ignores this will look
+right in English and wrong in Indonesia.
+
+### Reference frames
+
+`JEXFYZ-App` can render its own frames: `test/jex_animated_icon_test.dart` writes one
+golden per metric kind via `matchesGoldenFile('je-home-metric://<kind>')`. Rendering
+those in a scratch clone at `40a9fa2` gives real predecessor frames to diff against,
+instead of a hand-drawn approximation.
+
+### Relationship to the Parent package
+
+`brain/operations/PARENT_EXECUTION_PACKAGE.md` in Brain-Memory already carries
+`BRAIN-JE-LEGACY-UI-RESTORE-001` for this request, whose definition of "persis" is
+design-grammar parity at identical viewport, state and theme — not literal pixel
+identity on every handset. This document is research input to that package, not a
+second plan, and it does not authorise any implementation.
