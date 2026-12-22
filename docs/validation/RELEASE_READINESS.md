@@ -51,7 +51,7 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Release is a draft until a human publishes it | PASS — `draft: true` |
 | Release assets | App Bundle, per-ABI APKs, universal APK and `SHA256SUMS` |
 | Earlier drafts | `v1.0.0`, `v1.1.0`, `v1.1.1` exist as drafts and are not public |
-| Publishing a release | PASS — owner instructed `Eksekusi!`; `v1.2.0` published 2026-12-22T10:25:04Z and `v1.2.1` published 2026-12-22T11:54:03Z after the owner authorised the restyle tag; evidence in `docs/records/RELEASE_v1.2.1.md` |
+| Publishing a release | PASS — owner instructed `Eksekusi!`; `v1.2.0` published 2026-12-22T10:25:04Z, `v1.2.1` published 2026-12-22T11:54:03Z and `v1.3.0` published 2026-12-22T13:18:31Z after the owner asked for the latest app; evidence in `docs/records/RELEASE_v1.2.1.md` and `docs/records/RELEASE_v1.3.0.md` |
 
 ## Google Play publication
 
