@@ -73,3 +73,41 @@ Versions and constraints read from the pub.dev API on 2026-12-22.
 
 Items 1 and 3 are the ones a user notices on a phone. Item 2 is already close
 with built-ins.
+
+## Adopted in the first increment
+
+- **`flutter_animate 4.5.2`** with one shared motion vocabulary in
+  `app/lib/design/je_motion.dart` (`jeEnter`, `jeFlash`, `jeSwapIn`). Every helper
+  returns the untouched child when `MediaQuery.disableAnimations` is set, so
+  reduce-motion is enforced once rather than at each call site.
+  - Session changes: the home verdict card is keyed by severity, so
+    NOT CONNECTED to P1 SESSION READY fades and rises instead of silently
+    swapping words. The locked-tab banner collapses through `AnimatedSize`.
+  - Tab content: sections settle in with a 40 ms stagger.
+  - Readings: a new firmware value plays one accent tint. Nothing counts up,
+    because an invented intermediate number would misstate telemetry.
+- **Display face: Chakra Petch SemiBold** (`app/assets/fonts/`, OFL bundled),
+  used only for the brand header, the section titles and the LED effect name.
+  Rows, labels and every measuring value stay on Roboto.
+  - Compared against Rajdhani on the same golden: Rajdhani is a condensed
+    HUD face; Chakra Petch is the squared technical face that matches the
+    `JE-01` lettering moulded into the unit.
+  - Both were rendered at 360 dp before choosing; the loser was removed rather
+    than left as dead weight in `pubspec.yaml`.
+
+## LED strip preview
+
+The predecessor drew the two four-dot columns that sit on the unit's edges
+(`app/lib/led_controls.dart`, radius 5.3 dp, 11.3 dp row pitch, 46 dp housing).
+The successor reproduces that geometry in `app/lib/design/widgets/je_led_strip_preview.dart`
+and drives the six firmware effects from the effect id rather than from a
+generic icon.
+
+- Phase and cycle come from the firmware's `LED_SYNC:<effect>,<phase>,<cycle>`
+  frame, now parsed into `Telemetry.ledPhaseMs` and `ledCycleMs`, so the picture
+  matches the strip on the unit instead of restarting on every rebuild.
+- With no session the strip stays dark and the card says so; a lit preview only
+  appears when the firmware reports `RGB:ON`.
+- Static and rainbow hold one frame; breath, comet, dual chase and left-right
+  animate. Reduced motion stops the clock but keeps the current phase.
+- The preview is presentation only: it reads state and sends nothing.

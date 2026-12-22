@@ -92,6 +92,10 @@ abstract final class JeTypography {
   static const double switchSubtitle = 10.5;
   static const double tabLabel = 11;
   static const String family = 'Roboto';
+
+  /// Display face for brand headers, section titles and readings. The body face
+  /// stays [family]; switching the trial face is this one constant.
+  static const String display = 'ChakraPetch';
 }
 
 /// Palette and canvas roles for the three established appearance presets.

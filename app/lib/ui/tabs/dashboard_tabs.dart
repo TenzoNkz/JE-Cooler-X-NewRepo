@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../design/je_tokens.dart';
+import '../../design/je_motion.dart';
 import '../../design/widgets/je_animated_icon.dart';
 import '../../design/widgets/je_controls.dart';
 import '../../design/widgets/je_led_pattern_swatch.dart';
+import '../../design/widgets/je_led_strip_preview.dart';
 import '../../design/widgets/je_widgets.dart';
 import '../../domain/models.dart';
 import '../../domain/p1_contract.dart';
@@ -23,11 +25,21 @@ class _TabScaffold extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!state.sessionReady)
-          const JeInfoBanner(
-            message: 'Controls unlock when the P1 session reaches READY.',
-          ),
-        ...children,
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: state.sessionReady
+              ? const SizedBox(width: double.infinity)
+              : const JeInfoBanner(
+                  message: 'Controls unlock when the P1 session reaches READY.',
+                ).jeSwapIn(context),
+        ),
+        // A short stagger reads as the panel settling rather than as a page
+        // load; the last child lands early enough to stay out of the worker's
+        // way.
+        for (final (index, child) in children.indexed)
+          child.jeEnter(context, index: index),
       ],
     );
   }
@@ -359,6 +371,7 @@ class LedTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final enabled = state.sessionReady;
     final brightness =
         int.tryParse(state.telemetry.brightness) ?? P1.brightnessMin;
@@ -367,6 +380,60 @@ class LedTab extends StatelessWidget {
       state: state,
       children: [
         JeSectionTitle('Lighting', subtitle: 'RGB state reported by firmware'),
+        JeCard(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              JeLedStripPreview(
+                modeId: P1.currentLedMode(state.telemetry.mode)?.id,
+                active: enabled && rgbOn,
+                level: brightness / 100,
+                accent: JeAccents.led,
+                phaseMs: state.telemetry.ledPhaseMs,
+                cycleMs: state.telemetry.ledCycleMs,
+                semanticLabel:
+                    'LED strip preview, '
+                    '${P1.currentLedMode(state.telemetry.mode)?.name ?? 'effect unknown'}, '
+                    '${enabled && rgbOn ? 'lit' : 'off'}',
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      P1.currentLedMode(
+                            state.telemetry.mode,
+                          )?.name.toUpperCase() ??
+                          'STRIP PREVIEW',
+                      style: TextStyle(
+                        fontFamily: JeTypography.display,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        letterSpacing: .8,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      enabled
+                          ? (rgbOn
+                                ? 'Brightness $brightness% · phase from firmware'
+                                : 'Strip is off in the selected effect')
+                          : 'Lights when the P1 session reaches READY',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.35,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         JeCard(
           padding: const EdgeInsets.all(9),
           child: Column(

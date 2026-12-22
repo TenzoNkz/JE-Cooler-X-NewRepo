@@ -22,7 +22,9 @@ Future<void> _pumpTile(
         ),
       ),
     ),
-  );
+    // The tile flashes a new reading, so the frame has to settle before the
+    // assertions run or the pending timer fails the test.
+  ).then((_) => tester.pumpAndSettle());
 }
 
 void main() {

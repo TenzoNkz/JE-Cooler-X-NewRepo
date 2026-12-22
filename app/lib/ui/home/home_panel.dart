@@ -3,6 +3,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/storage/settings_repository.dart';
 import '../../design/je_metrics.dart';
+import '../../design/je_motion.dart';
 import '../../design/je_tokens.dart';
 import '../../design/widgets/je_notify_card.dart';
 import '../../design/widgets/je_widgets.dart';
@@ -109,10 +110,11 @@ class JeHomePanel extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
+                          fontFamily: JeTypography.display,
                           color: headerForeground,
-                          fontWeight: FontWeight.w900,
-                          fontSize: metrics.font(19),
-                          letterSpacing: 0.2 * metrics.scale,
+                          fontWeight: FontWeight.w700,
+                          fontSize: metrics.font(21),
+                          letterSpacing: 0.6 * metrics.scale,
                         ),
                       ),
                       SizedBox(height: metrics.dp(1)),
@@ -120,10 +122,11 @@ class JeHomePanel extends StatelessWidget {
                         'DEVELOPED BY HORIZON',
                         textAlign: TextAlign.center,
                         style: TextStyle(
+                          fontFamily: JeTypography.display,
                           color: mutedSubtitle,
-                          fontWeight: FontWeight.w700,
-                          fontSize: metrics.font(6.8),
-                          letterSpacing: 1.25 * metrics.scale,
+                          fontWeight: FontWeight.w600,
+                          fontSize: metrics.font(7.4),
+                          letterSpacing: 1.5 * metrics.scale,
                         ),
                       ),
                     ],
@@ -282,7 +285,14 @@ class JeHomePanel extends StatelessWidget {
             ),
           ),
           SizedBox(height: metrics.dp(2)),
-          JeNotifyCard.fromState(state),
+          // Keyed by severity so moving from NOT CONNECTED to P1 SESSION READY
+          // reads as a change of state, not as the same card with new words.
+          KeyedSubtree(
+            key: ValueKey<JeNotifySeverity>(
+              JeNotifyCard.fromState(state).severity,
+            ),
+            child: JeNotifyCard.fromState(state).jeSwapIn(context),
+          ),
         ],
       ),
     );

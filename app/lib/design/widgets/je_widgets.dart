@@ -4,6 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../data/storage/settings_repository.dart';
 import '../../domain/models.dart';
 import '../je_metrics.dart';
+import '../je_motion.dart';
 import '../je_tokens.dart';
 
 /// Rounded dashboard card used by every tab section.
@@ -111,9 +112,12 @@ class JeSectionTitle extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: metrics.font(JeTypography.sectionTitle),
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.6 * metrics.scale,
+                    // The display face carries the header voice; rows and
+                    // readings stay on Roboto so numbers stay neutral.
+                    fontFamily: JeTypography.display,
+                    fontSize: metrics.font(JeTypography.sectionTitle + 0.5),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9 * metrics.scale,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
@@ -397,19 +401,27 @@ class JeMetricTile extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  // Keyed by the reading so a new firmware value plays a brief
+                  // highlight instead of silently swapping digits, which is the
+                  // only cue the user gets that the panel is live.
                   Text(
-                    unavailable ? '--' : value,
-                    style: TextStyle(
-                      fontSize: JeTypography.metricValue,
-                      height: 1.15,
-                      fontWeight: FontWeight.w900,
-                      color: unavailable
-                          ? theme.colorScheme.onSurfaceVariant.withValues(
-                              alpha: .75,
-                            )
-                          : theme.colorScheme.onSurface,
-                    ),
-                  ),
+                        unavailable ? '--' : value,
+                        style: TextStyle(
+                          fontSize: JeTypography.metricValue,
+                          height: 1.15,
+                          fontWeight: FontWeight.w900,
+                          color: unavailable
+                              ? theme.colorScheme.onSurfaceVariant.withValues(
+                                  alpha: .75,
+                                )
+                              : theme.colorScheme.onSurface,
+                        ),
+                      )
+                      .jeFlash(
+                        context,
+                        color: theme.colorScheme.primary,
+                        begin: unavailable ? 0 : .30,
+                      ),
                 ],
               ),
             ),

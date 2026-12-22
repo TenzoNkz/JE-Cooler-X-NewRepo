@@ -16,6 +16,24 @@ void main() {
       expect(state.telemetry.raw['HOT'], '31.2');
     });
 
+    test('splits an LED_SYNC frame into effect, phase and cycle', () {
+      var state = DeviceStateReducer.reduce(
+        const DeviceState(linkState: LinkState.syncing),
+        const LineReceived('LED_SYNC:5,420,1100', 300),
+      );
+      expect(state.telemetry.mode, '5');
+      expect(state.telemetry.ledPhaseMs, 420);
+      expect(state.telemetry.ledCycleMs, 1100);
+
+      // A frame that only names the effect leaves the previous timing alone
+      // rather than inventing a phase the firmware never sent.
+      state = DeviceStateReducer.reduce(
+        state,
+        const LineReceived('LED_SYNC:7', 400),
+      );
+      expect(state.telemetry.mode, '7');
+    });
+
     test('ignores unsupported keys and protocol control lines', () {
       var state = DeviceStateReducer.reduce(
         const DeviceState(linkState: LinkState.syncing),

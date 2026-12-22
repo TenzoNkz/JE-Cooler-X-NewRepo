@@ -222,7 +222,12 @@ abstract final class DeviceStateReducer {
         case 'MODE':
           telemetry = telemetry.copyWith(mode: value);
         case 'LED_SYNC':
-          telemetry = telemetry.copyWith(mode: value);
+          final parts = value.split(',');
+          telemetry = telemetry.copyWith(
+            mode: parts.first,
+            ledPhaseMs: parts.length > 1 ? int.tryParse(parts[1].trim()) : null,
+            ledCycleMs: parts.length > 2 ? int.tryParse(parts[2].trim()) : null,
+          );
         case 'VERSION':
           telemetry = telemetry.copyWith(firmwareVersion: value);
         case 'VOLTAGE_LOCK':

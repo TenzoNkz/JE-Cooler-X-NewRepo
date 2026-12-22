@@ -19,7 +19,19 @@ class DashboardTypeContractTests(unittest.TestCase):
     def test_section_titles_are_uppercase_and_tracked(self):
         source = read("app/lib/design/widgets/je_widgets.dart")
         self.assertIn("title.toUpperCase()", source)
-        self.assertIn("letterSpacing: 0.6 * metrics.scale", source)
+        # The tracking is pinned as a property, not as a literal: the value may
+        # move with the display face, the uppercase tracked treatment may not.
+        self.assertRegex(source, r"letterSpacing: 0\.\d+ \* metrics\.scale")
+
+    def test_section_titles_use_the_display_face(self):
+        source = read("app/lib/design/widgets/je_widgets.dart")
+        section = source.split("class JeSectionTitle")[1].split("class ")[0]
+        self.assertIn("fontFamily: JeTypography.display", section)
+
+    def test_body_rows_keep_the_body_face(self):
+        source = read("app/lib/design/widgets/je_widgets.dart")
+        metric_tile = source.split("class JeMetricTile")[1].split("class ")[0]
+        self.assertNotIn("JeTypography.display", metric_tile)
 
     def test_metric_labels_and_units_are_uppercase_and_heavy(self):
         source = read("app/lib/design/widgets/je_widgets.dart")

@@ -24,6 +24,8 @@ class Telemetry {
     this.brightness = '--',
     this.rgb = 'UNKNOWN',
     this.mode = '--',
+    this.ledPhaseMs,
+    this.ledCycleMs,
     this.firmwareVersion = '--',
     this.voltageLock = '--',
     this.adaptiveProfile = '--',
@@ -45,6 +47,11 @@ class Telemetry {
   final String brightness;
   final String rgb;
   final String mode;
+
+  /// LED phase and cycle reported by the firmware's LED_SYNC frame, in
+  /// milliseconds. Absent until the device sends one.
+  final int? ledPhaseMs;
+  final int? ledCycleMs;
   final String firmwareVersion;
   final String voltageLock;
   final String adaptiveProfile;
@@ -66,6 +73,8 @@ class Telemetry {
     String? brightness,
     String? rgb,
     String? mode,
+    int? ledPhaseMs,
+    int? ledCycleMs,
     String? firmwareVersion,
     String? voltageLock,
     String? adaptiveProfile,
@@ -87,6 +96,8 @@ class Telemetry {
       brightness: brightness ?? this.brightness,
       rgb: rgb ?? this.rgb,
       mode: mode ?? this.mode,
+      ledPhaseMs: ledPhaseMs ?? this.ledPhaseMs,
+      ledCycleMs: ledCycleMs ?? this.ledCycleMs,
       firmwareVersion: firmwareVersion ?? this.firmwareVersion,
       voltageLock: voltageLock ?? this.voltageLock,
       adaptiveProfile: adaptiveProfile ?? this.adaptiveProfile,

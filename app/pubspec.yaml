@@ -41,6 +41,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   permission_handler: ^13.1.1
   phosphor_icons: ^3.0.1
+  # Declarative motion. Pure Dart: no platform channels, no assets, no network.
+  flutter_animate: ^4.5.2
 
 dev_dependencies:
   flutter_test:
@@ -78,6 +80,20 @@ flutter:
           weight: 700
         - asset: assets/fonts/Roboto-Black.ttf
           weight: 900
+    # Display faces for headers and readings only (SIL OFL 1.1, licences
+    # bundled beside the files). Body copy stays on Roboto.
+    - family: ChakraPetch
+      fonts:
+        - asset: assets/fonts/chakrapetch-ChakraPetch-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/chakrapetch-ChakraPetch-Bold.ttf
+          weight: 700
+    - family: Rajdhani
+      fonts:
+        - asset: assets/fonts/rajdhani-Rajdhani-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/rajdhani-Rajdhani-Bold.ttf
+          weight: 700
 
   assets:
     - assets/jexfyzcooler.png
