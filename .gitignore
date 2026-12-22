@@ -11,3 +11,6 @@ local.properties
 .flutter-plugins-dependencies
 __pycache__/
 *.pyc
+
+# Golden test failure artifacts (regenerated on every mismatch)
+app/test/ui/golden/failures/
