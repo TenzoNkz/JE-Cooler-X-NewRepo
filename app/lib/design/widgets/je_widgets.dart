@@ -310,10 +310,15 @@ class JeMetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Firmware rail values already carry their unit ("12V"), so a separate
-    // suffix would print a stray "V" beside the number.
+    // suffix would print a stray "V" beside the number. A placeholder value has
+    // nothing to measure, so the unit is hidden rather than left floating.
+    final normalized = value.trim().toUpperCase();
+    final placeholder =
+        normalized.isEmpty || normalized == '--' || normalized == 'UNKNOWN';
     final showUnit =
         unit != null &&
-        !value.trim().toUpperCase().endsWith(unit!.trim().toUpperCase());
+        !placeholder &&
+        !normalized.endsWith(unit!.trim().toUpperCase());
     return Semantics(
       label:
           '$label ${unavailable ? 'unavailable' : value}${showUnit ? ' $unit' : ''}',

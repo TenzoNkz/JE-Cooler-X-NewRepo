@@ -140,6 +140,28 @@ class FlutterWorkflowTests(unittest.TestCase):
         self.assertIn("Permission.bluetoothConnect", transport)
         self.assertIn("Permission.bluetoothScan", transport)
 
+    def test_gradle_retries_repository_requests_with_backoff(self):
+        properties = self.read("app/android/gradle.properties")
+        self.assertIn("org.gradle.internal.repository.max.tentatives=", properties)
+        self.assertIn("org.gradle.internal.repository.initial.backoff=", properties)
+        tentatives = int(properties.split("max.tentatives=")[1].splitlines()[0])
+        backoff = int(properties.split("initial.backoff=")[1].splitlines()[0])
+        self.assertGreaterEqual(tentatives, 2)
+        self.assertLessEqual(tentatives, 10)
+        self.assertGreaterEqual(backoff, 250)
+
+    def test_debug_build_step_retries_with_a_bounded_attempt_count(self):
+        workflow = self.read(".github/workflows/android-debug-apk.yml")
+        step = workflow.split("Build non-publishing Debug APK", 1)[1].split("- name:", 1)[0]
+        self.assertIn("retry 3 20 flutter pub get --enforce-lockfile", step)
+        self.assertIn("retry 3 60 flutter build apk --debug", step)
+        self.assertNotIn("continue-on-error", step)
+        self.assertNotIn("|| true", step)
+        attempts = re.findall(r"retry (\d+) ", step)
+        self.assertTrue(attempts)
+        for value in attempts:
+            self.assertLessEqual(int(value), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

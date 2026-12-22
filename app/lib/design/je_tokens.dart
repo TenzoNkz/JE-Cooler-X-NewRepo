@@ -50,6 +50,18 @@ abstract final class JeSpacing {
 /// indicator glyphs only; every status is also stated in text.
 abstract final class JeAccents {
   static const Color voltage = Color(0xFF4D8CFF);
+  static const Color voltage5 = Color(0xFFFF4D5A);
+  static const Color voltage9 = Color(0xFF52E6A2);
+  static const Color voltage12 = Color(0xFF4D8CFF);
+
+  /// Rail accent carried over from the predecessor: 5 V red, 9 V green, 12 V
+  /// blue. Unknown or disconnected falls back to the lowest manual-rail accent.
+  static Color voltageFor(String rail) => switch (rail.trim().toUpperCase()) {
+    '5V' => voltage5,
+    '9V' => voltage9,
+    '12V' => voltage12,
+    _ => voltage5,
+  };
   static const Color adaptive = Color(0xFFC05BFF);
   static const Color peltier = Color(0xFF18DFFF);
   static const Color fan = Color(0xFF38E3AD);

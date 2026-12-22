@@ -190,7 +190,7 @@ class JeHomePanel extends StatelessWidget {
                           JeMetricRow(
                             label: 'VOLTAGE',
                             value: value(telemetry.voltage),
-                            accent: const Color(0xFF4D8CFF),
+                            accent: JeAccents.voltageFor(telemetry.voltage),
                             icon: PhosphorIconsRegular.lightning,
                             active: live,
                           ),

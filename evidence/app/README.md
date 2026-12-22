@@ -1,0 +1,13 @@
+# App evidence
+
+Each row cites a workflow run on this repository. Artifact identity, size, hash and round-trip checks live in the run itself; nothing here is inferred.
+
+| Date | Workflow | Source SHA | Result | Run |
+|---|---|---|---|---|
+| 2026-12-22 | Non-publishing Debug APK | `b78ec91` | success | 51022139506 |
+| 2026-12-22 | Android Source Validation | `b78ec91` | success | 51021689724 |
+| 2026-12-22 | Documentation Validation | `0de55e1` | success | — |
+| 2026-12-22 | Documentation Validation | `5fb7820` | success | — |
+| 2026-12-22 | Documentation Validation | `5d2373d` | success | — |
+
+Debug only. No Release, signing, store publication or artifact was produced by this record.

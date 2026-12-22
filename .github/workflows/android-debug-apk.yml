@@ -84,8 +84,23 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          flutter pub get --enforce-lockfile
-          flutter build apk --debug
+          retry() {
+            local attempts="$1" step="$2"
+            shift 2
+            local n=1 status=0
+            until "$@"; do
+              status=$?
+              if [ "$n" -ge "$attempts" ]; then
+                echo "::error::$* failed after ${attempts} attempts (exit ${status})"
+                return "$status"
+              fi
+              echo "::warning::$* attempt ${n}/${attempts} failed (exit ${status}); retrying in $((n * step))s"
+              sleep $((n * step))
+              n=$((n + 1))
+            done
+          }
+          retry 3 20 flutter pub get --enforce-lockfile
+          retry 3 60 flutter build apk --debug
       - name: Verify Debug artifact identity, count, size and hash
         id: artifact
         env:

@@ -9,3 +9,5 @@ local.properties
 .cxx/
 .dart_tool/
 .flutter-plugins-dependencies
+__pycache__/
+*.pyc

@@ -43,17 +43,76 @@ REQUIRED = (
     "app/test/ui/dashboard_test.dart",
 )
 
+REQUIRED_DIRS = (
+    ".agents/skills",
+    ".github/skills",
+    "brain/integration",
+    "brain/registries",
+    "docs/architecture",
+    "docs/decisions",
+    "docs/design",
+    "docs/engineering",
+    "docs/glossary",
+    "docs/interfaces",
+    "docs/legal",
+    "docs/product",
+    "docs/records",
+    "docs/requirements",
+    "docs/research",
+    "docs/safety",
+    "docs/templates",
+    "docs/validation",
+    "evidence/app",
+    "evidence/firmware",
+    "evidence/hardware",
+    "evidence/repository",
+    "firmware/sketches",
+    "hardware/components",
+    "hardware/datasheets",
+    "hardware/interfaces",
+    "hardware/pinout",
+    "hardware/power",
+    "hardware/thermal",
+    "hardware/hydraulic",
+    "tests/app",
+    "tests/firmware",
+    "tests/integration",
+    "tests/repository",
+)
+
+REQUIRED_CANONICAL_FILES = (
+    "brain/operations/SYNC_PROTOCOL.md",
+    "brain/memory/CHANGELOG.md",
+    "brain/maps/REPOSITORY_GUIDE.md",
+    "brain/maps/REPOSITORY_LAYOUT_PROFILE.md",
+    "brain/maps/REPOSITORY_UPGRADE_PLAN.md",
+    "brain/integration/PARENT_BRAIN.md",
+    "docs/records/LEGACY_REFERENCE_SET.md",
+    "firmware/README.md",
+    "firmware/sketches/JEXFYZ-V7.3/JEXFYZ-V7.3.ino",
+)
+
+def missing_canonical_paths(root: Path = ROOT) -> list[str]:
+    missing = [path for path in REQUIRED_DIRS if not (root / path).is_dir()]
+    missing += [path for path in REQUIRED_CANONICAL_FILES if not (root / path).is_file()]
+    return missing
+
 def missing_paths(root: Path = ROOT) -> list[str]:
     return [path for path in REQUIRED if not (root / path).is_file()]
 
 def main() -> int:
     missing = missing_paths()
-    if missing:
+    canonical = missing_canonical_paths()
+    if missing or canonical:
         print("Missing required repository paths:")
-        for path in missing:
+        for path in missing + canonical:
             print(f"- {path}")
         return 1
-    print(f"Repository layout PASS ({len(REQUIRED)} required files)")
+    print(
+        f"Repository layout PASS ({len(REQUIRED)} required files, "
+        f"{len(REQUIRED_DIRS)} canonical directories, "
+        f"{len(REQUIRED_CANONICAL_FILES)} canonical files)"
+    )
     return 0
 
 if __name__ == "__main__":

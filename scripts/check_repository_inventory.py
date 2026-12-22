@@ -26,7 +26,7 @@ def forbidden_paths(paths: list[str]) -> list[str]:
             failures.append(path)
         if name in {"google-services.json", "key.properties", ".env", ".env.production"}:
             failures.append(path)
-        if any(part in {"build", ".gradle", ".idea"} for part in path.split("/")):
+        if any(part in {"build", ".gradle", ".idea", "__pycache__", ".dart_tool"} for part in path.split("/")):
             failures.append(path)
     return sorted(set(failures))
 
