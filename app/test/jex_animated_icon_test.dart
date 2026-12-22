@@ -204,14 +204,11 @@ void main() {
               closeTo(JexLayoutTokens.homeMetricIconGlyphSize / 2, 2.4),
               reason: kind.name,
             );
+            // The half-dial hub sits below the glyph centre so its raster is centred;
+            // a 30 dp box must hold the whole dial with room to spare.
             expect(
               bounds.center.dy,
-              closeTo(
-                kind == JexAnimatedIconKind.speed
-                    ? JexLayoutTokens.homeMetricIconGlyphSize * (8.5 / 26)
-                    : JexLayoutTokens.homeMetricIconGlyphSize / 2,
-                2.4,
-              ),
+              closeTo(JexLayoutTokens.homeMetricIconGlyphSize / 2, 2.4),
               reason: kind.name,
             );
           }

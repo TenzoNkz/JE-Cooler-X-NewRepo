@@ -178,31 +178,11 @@ Color lightThemeAccentText(
   Color color, {
   Color background = Colors.white,
   double minimumContrast = 4.5,
-}) {
-  if (!minimumContrast.isFinite || minimumContrast < 1.0) {
-    throw ArgumentError.value(minimumContrast, 'minimumContrast');
-  }
-  final opaqueColor = color.withValues(alpha: 1.0);
-  if (jexContrastRatio(opaqueColor, background) >= minimumContrast) {
-    return opaqueColor;
-  }
-
-  final hsl = HSLColor.fromColor(opaqueColor);
-  var lowerLightness = 0.0;
-  var upperLightness = hsl.lightness;
-  var best = Colors.black;
-  for (var i = 0; i < 24; i++) {
-    final candidateLightness = (lowerLightness + upperLightness) / 2;
-    final candidate = hsl.withLightness(candidateLightness).toColor();
-    if (jexContrastRatio(candidate, background) >= minimumContrast) {
-      best = candidate;
-      lowerLightness = candidateLightness;
-    } else {
-      upperLightness = candidateLightness;
-    }
-  }
-  return best;
-}
+}) => jexContrastSafeColor(
+  color,
+  background: background,
+  minimumContrast: minimumContrast,
+);
 
 // Keep semantic decoration colors distinct from accessible Light Mode foregrounds.
 Color jexHomeNotifyForegroundColor({

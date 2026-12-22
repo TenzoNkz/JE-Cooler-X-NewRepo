@@ -47,6 +47,54 @@ abstract final class JexSpacingTokens {
   static const double dashboardSwitchRowStateGap = 8.0;
 }
 
+/// WCAG 2.1 relative contrast ratio between two opaque colours.
+double jexContrastRatioBetween(Color foreground, Color background) {
+  final foregroundLuminance = foreground.computeLuminance();
+  final backgroundLuminance = background.computeLuminance();
+  final lighter = foregroundLuminance > backgroundLuminance
+      ? foregroundLuminance
+      : backgroundLuminance;
+  final darker = foregroundLuminance > backgroundLuminance
+      ? backgroundLuminance
+      : foregroundLuminance;
+  return (lighter + .05) / (darker + .05);
+}
+
+/// Darkens [color] only as far as [minimumContrast] against [background] requires.
+///
+/// Hue and saturation are kept, so a darkened accent still reads as the same
+/// metric. Used for light-mode text (4.5:1) and for light-mode glyph and frame
+/// geometry (3:1, WCAG 2.1 SC 1.4.11 non-text contrast).
+Color jexContrastSafeColor(
+  Color color, {
+  required Color background,
+  double minimumContrast = 3.0,
+}) {
+  if (!minimumContrast.isFinite || minimumContrast < 1.0) {
+    throw ArgumentError.value(minimumContrast, 'minimumContrast');
+  }
+  final opaqueColor = color.withValues(alpha: 1.0);
+  if (jexContrastRatioBetween(opaqueColor, background) >= minimumContrast) {
+    return opaqueColor;
+  }
+
+  final hsl = HSLColor.fromColor(opaqueColor);
+  var lowerLightness = 0.0;
+  var upperLightness = hsl.lightness;
+  var best = Colors.black;
+  for (var i = 0; i < 24; i++) {
+    final candidateLightness = (lowerLightness + upperLightness) / 2;
+    final candidate = hsl.withLightness(candidateLightness).toColor();
+    if (jexContrastRatioBetween(candidate, background) >= minimumContrast) {
+      best = candidate;
+      lowerLightness = candidateLightness;
+    } else {
+      upperLightness = candidateLightness;
+    }
+  }
+  return best;
+}
+
 /// Semantic aliases for the existing Material ColorScheme roles.
 ///
 /// These getters deliberately return the original ColorScheme values. No palette is

@@ -1387,17 +1387,18 @@ void main() {
     expect(glyphSource, contains('class JexStatusIconTile'));
     expect(glyphSource, contains('final bool lightTheme;'));
     expect(glyphSource, contains('final Color accent;'));
-    expect(glyphSource, contains('final baseSurface = lightTheme'));
+    expect(
+      glyphSource,
+      contains('static Color baseSurface(bool lightTheme)'),
+    );
     expect(glyphSource, contains('Color(0xFFF3F6FA)'));
     expect(glyphSource, contains('Color(0xFF161E2A)'));
     expect(glyphSource, contains('size * .28'));
-    expect(glyphSource, contains('lightTheme ? .26 : .34'));
+    expect(glyphSource, contains('static Color borderFor('));
+    expect(glyphSource, contains('minimumGlyphContrast'));
     expect(homeSource, contains('JexStatusIconTile('));
     expect(homeSource, contains('lightTheme: !homeDark'));
-    expect(
-      homeSource,
-      contains('lightSurfaceColor: theme.colorScheme.jexSurface'),
-    );
+    expect(homeSource, contains('lightSurfaceColor: JexStatusIconTile.surfaceFor('));
     expect(controlSource, contains('JexStatusIconTile('));
     expect(iconSource, contains('bool jexIconAnimationPermitted('));
     expect(iconSource, contains('oldDelegate.lightTheme != lightTheme'));

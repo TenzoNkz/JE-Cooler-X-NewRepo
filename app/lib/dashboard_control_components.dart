@@ -140,31 +140,41 @@ class JexDashboardSwitchRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          JexStatusIconTile(
-            size: JexLayoutTokens.dashboardSwitchRowIconSize,
-            accent: displayedValue
-                ? (animationColor ?? accent)
-                : scheme.jexMutedForeground,
-            lightTheme: lightTheme,
-            child: animatedKind == null
-                ? Icon(
-                    icon,
-                    size: 21,
-                    color: displayedValue ? accent : scheme.jexMutedForeground,
-                  )
-                : JexAnimatedIcon(
-                    kind: animatedKind!,
-                    size: 22,
-                    color: animationColor ?? accent,
-                    connected: connected,
-                    active: jexIconAnimationPermitted(
-                      connected: connected,
-                      kind: animatedKind!,
-                      stateActive: displayedValue,
-                    ),
-                    level: animationLevel,
-                    voltageLevel: voltageLevel,
-                  ),
+          Builder(
+            builder: (context) {
+              // One accent per row state, resolved once for the tile and the glyph.
+              final glyphAccent = JexStatusIconTile.resolvedAccent(
+                accent: displayedValue
+                    ? (animationColor ?? accent)
+                    : scheme.jexMutedForeground,
+                lightTheme: lightTheme,
+              );
+              return JexStatusIconTile(
+                size: JexLayoutTokens.dashboardSwitchRowIconSize,
+                accent: glyphAccent,
+                lightTheme: lightTheme,
+                child: animatedKind == null
+                    ? Icon(icon, size: 21, color: glyphAccent)
+                    : JexAnimatedIcon(
+                        kind: animatedKind!,
+                        size: 22,
+                        color: glyphAccent,
+                        connected: connected,
+                        active: jexIconAnimationPermitted(
+                          connected: connected,
+                          kind: animatedKind!,
+                          stateActive: displayedValue,
+                        ),
+                        level: animationLevel,
+                        voltageLevel: voltageLevel,
+                        lightTheme: lightTheme,
+                        lightSurfaceColor: JexStatusIconTile.surfaceFor(
+                          accent: glyphAccent,
+                          lightTheme: lightTheme,
+                        ),
+                      ),
+              );
+            },
           ),
           const SizedBox(
             width: JexSpacingTokens.dashboardSwitchRowIconLabelGap,

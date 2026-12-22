@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jexfyz_cooler/jex_animated_glyph.dart';
+import 'package:jexfyz_cooler/jex_design_tokens.dart';
 
 void main() {
   for (final lightTheme in <bool>[false, true]) {
@@ -45,10 +46,22 @@ void main() {
         final decoration = frame.decoration! as BoxDecoration;
         final radius = decoration.borderRadius! as BorderRadius;
         expect(radius.topLeft.x, closeTo(10.64, .001));
+        final borderColor = (decoration.border! as Border).top.color;
         expect(
-          (decoration.border! as Border).top.color,
-          accent.withValues(alpha: lightTheme ? .26 : .34),
+          borderColor,
+          JexStatusIconTile.borderFor(accent: accent, lightTheme: lightTheme),
         );
+        if (lightTheme) {
+          // The frame edge is the only boundary the tile has in light mode, so it
+          // must clear the 3:1 non-text contrast floor on its own surface.
+          expect(
+            jexContrastRatioBetween(
+              borderColor,
+              JexStatusIconTile.surfaceFor(accent: accent, lightTheme: true),
+            ),
+            greaterThanOrEqualTo(JexStatusIconTile.minimumGlyphContrast),
+          );
+        }
         expect(decoration.gradient, isA<LinearGradient>());
       },
     );

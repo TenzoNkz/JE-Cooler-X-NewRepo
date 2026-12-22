@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'jex_design_tokens.dart';
+
 /// Static Phosphor action glyph used for navigation, settings and commands.
 ///
 /// Data-driven device/status indicators use JexAnimatedIcon. Action glyphs remain
@@ -209,6 +211,10 @@ class _JexHandcraftedGlyphPainter extends CustomPainter {
 /// The glyph carries the semantic accent; the frame remains a quiet, neutral
 /// surface with a restrained accent edge. Geometry scales proportionally so the
 /// 38 dp Home tile and 42 dp control-row tile share the same visual language.
+///
+/// Light mode resolves the accent to 3:1 against the tile surface before the glyph,
+/// the wash and the frame edge are drawn, because the same accent reaches only
+/// ~1.1-1.9:1 as raw colour on a near-white tile. Dark mode keeps the raw accent.
 class JexStatusIconTile extends StatelessWidget {
   const JexStatusIconTile({
     super.key,
@@ -223,20 +229,70 @@ class JexStatusIconTile extends StatelessWidget {
   final Widget child;
   final double size;
 
+  static const Color lightSurfaceBase = Color(0xFFF3F6FA);
+  static const Color darkSurfaceBase = Color(0xFF161E2A);
+  static const double lightWashAlpha = .045;
+  static const double darkWashAlpha = .075;
+  /// Contract floor for a rendered glyph (WCAG 2.1 SC 1.4.11 non-text contrast).
+  static const double minimumGlyphContrast = 3.0;
+
+  /// Resolution target: glyphs are antialiased and carry 18-42% white overlays, so
+  /// the accent is resolved slightly above the contract to keep the rendered ink
+  /// at or above [minimumGlyphContrast].
+  static const double glyphContrastMargin = .25;
+
+  static Color baseSurface(bool lightTheme) =>
+      lightTheme ? lightSurfaceBase : darkSurfaceBase;
+
+  /// Tile surface behind the glyph: a restrained wash of the accent.
+  static Color surfaceFor({required Color accent, required bool lightTheme}) =>
+      Color.alphaBlend(
+        accent.withValues(
+          alpha: lightTheme ? lightWashAlpha : darkWashAlpha,
+        ),
+        baseSurface(lightTheme),
+      );
+
+  /// Accent used by the glyph, the wash and the frame edge.
+  ///
+  /// Light mode darkens the accent until the glyph reaches 3:1 against the tile
+  /// surface; dark mode returns the accent unchanged.
+  static Color resolvedAccent({
+    required Color accent,
+    required bool lightTheme,
+  }) => lightTheme
+      ? jexContrastSafeColor(
+          accent,
+          background: surfaceFor(accent: accent, lightTheme: true),
+          minimumContrast: minimumGlyphContrast + glyphContrastMargin,
+        )
+      : accent.withValues(alpha: 1.0);
+
+  /// Frame edge. Light mode holds the same 3:1 boundary contrast as the glyph.
+  static Color borderFor({required Color accent, required bool lightTheme}) =>
+      lightTheme
+      ? jexContrastSafeColor(
+          accent,
+          background: surfaceFor(accent: accent, lightTheme: true),
+          minimumContrast: minimumGlyphContrast,
+        )
+      : accent.withValues(alpha: .34);
+
   @override
   Widget build(BuildContext context) {
-    final baseSurface = lightTheme
-        ? const Color(0xFFF3F6FA)
-        : const Color(0xFF161E2A);
-    final background = Color.alphaBlend(
-      accent.withValues(alpha: lightTheme ? .045 : .075),
-      baseSurface,
+    final baseSurface = JexStatusIconTile.baseSurface(lightTheme);
+    final background = JexStatusIconTile.surfaceFor(
+      accent: accent,
+      lightTheme: lightTheme,
     );
     final highlight = Color.alphaBlend(
       accent.withValues(alpha: lightTheme ? .018 : .032),
       baseSurface,
     );
-    final borderColor = accent.withValues(alpha: lightTheme ? .26 : .34);
+    final borderColor = JexStatusIconTile.borderFor(
+      accent: accent,
+      lightTheme: lightTheme,
+    );
     return AnimatedContainer(
       width: size,
       height: size,

@@ -2117,7 +2117,10 @@ class _JexIconPainter extends CustomPainter {
           _stroke(
             s * .020,
             mainColor.withValues(
-              alpha: energised ? opacity * (.72 + .28 * safeLevel) : opacity * .60,
+              // An unknown rail keeps a solid neutral outline: at .60 the hollow
+              // bolt measured only 2.4:1 against the dark tile, below the 3:1
+              // non-text contrast its own "no reading" meaning depends on.
+              alpha: energised ? opacity * (.72 + .28 * safeLevel) : opacity * .92,
             ),
           ),
         );
@@ -2344,7 +2347,11 @@ class _JexIconPainter extends CustomPainter {
         break;
 
       case JexAnimatedIconKind.speed:
-        final gauge = Rect.fromCircle(center: Offset(cx, cy), radius: s * .34);
+        // A half-dial paints only above its hub, so the hub sits below the glyph
+        // centre; this offset centres the rendered raster inside the 30 dp box.
+        final gx = cx;
+        final gy = cy + s * .17;
+        final gauge = Rect.fromCircle(center: Offset(gx, gy), radius: s * .34);
         // A true half-circle maps OFF to the far left and 100% to the far right.
         const start = math.pi;
         const sweep = math.pi;
@@ -2382,12 +2389,12 @@ class _JexIconPainter extends CustomPainter {
           final tickAngle = start + sweep * t;
           final majorTick = i.isEven || i == tickCount - 1;
           final inner = Offset(
-            cx + math.cos(tickAngle) * s * (majorTick ? .270 : .292),
-            cy + math.sin(tickAngle) * s * (majorTick ? .270 : .292),
+            gx + math.cos(tickAngle) * s * (majorTick ? .270 : .292),
+            gy + math.sin(tickAngle) * s * (majorTick ? .270 : .292),
           );
           final outer = Offset(
-            cx + math.cos(tickAngle) * s * .335,
-            cy + math.sin(tickAngle) * s * .335,
+            gx + math.cos(tickAngle) * s * .335,
+            gy + math.sin(tickAngle) * s * .335,
           );
           canvas.drawLine(
             inner,
@@ -2420,11 +2427,11 @@ class _JexIconPainter extends CustomPainter {
           }
           final needleAngle = start + sweep * safeLevel;
           final tip = Offset(
-            cx + math.cos(needleAngle) * s * .265,
-            cy + math.sin(needleAngle) * s * .265,
+            gx + math.cos(needleAngle) * s * .265,
+            gy + math.sin(needleAngle) * s * .265,
           );
           final needle = Path()
-            ..moveTo(cx, cy)
+            ..moveTo(gx, gy)
             ..lineTo(tip.dx, tip.dy);
           _drawGlow(canvas, needle, mainColor, s * .12, s * .035, .36);
           canvas.drawPath(
@@ -2433,12 +2440,12 @@ class _JexIconPainter extends CustomPainter {
           );
         }
         canvas.drawCircle(
-          Offset(cx, cy),
+          Offset(gx, gy),
           s * .062,
           _fill(_cavityPaintColor(const Color(0xFF070B12), darkAlpha: 1.0)),
         );
         canvas.drawCircle(
-          Offset(cx, cy),
+          Offset(gx, gy),
           s * .050,
           _stroke(s * .018, mainColor.withValues(alpha: .88)),
         );
