@@ -23,6 +23,12 @@ Compose screens depend on domain models and explicit callbacks. The application 
 6. Serialize writes, correlate ACKs by item, cap ACK waits and complete/cancel outstanding waiters on disconnect/write failure.
 7. Close GATT, clear characteristic references and reset the decoder on teardown. The overlay consumes the same state and never opens another GATT connection.
 
+## Firmware contract source
+
+`firmware/sketches/JEXFYZ-V7.3/JEXFYZ-V7.3.ino` is the byte-identical device contract, copied from `TenzoNkz/JEXFYZ-App` at commit `40a9fa2a` and pinned in `firmware/README.md`. It is read-only reference; the legacy repository remains the authority.
+
+Rails, fan-speed range and steps, brightness range, LED mode IDs, adaptive profiles and every command string are derived from that sketch and live in one place, `app/lib/domain/p1_contract.dart`, guarded by `app/test/domain/p1_contract_test.dart`. Do not hardcode protocol values in UI code, and do not invent values the firmware would answer with `INVALID`.
+
 ## Trust boundary
 
 `DeviceAuthorization` returns false and identifies its state as NOT IMPLEMENTED. The app does not manufacture secrets or enrollment state. A future official-App authorization protocol requires separate firmware/backend design and explicit acceptance.
