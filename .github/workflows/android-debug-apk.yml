@@ -80,6 +80,18 @@ jobs:
           tar -xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           git config --global --add safe.directory "$RUNNER_TEMP/flutter"
+      - name: Materialise the Firebase client configuration
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "${GOOGLE_SERVICES_JSON_BASE64:-}" || {
+            echo "::error::GOOGLE_SERVICES_JSON_BASE64 is not configured; the Firebase build cannot run."
+            exit 1
+          }
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/android/app/google-services.json
+          python3 -c "import json; d=json.load(open('app/android/app/google-services.json')); print('firebase project:', d['project_info']['project_id'])"
+
       - name: Build non-publishing Debug APK
         working-directory: app
         run: |

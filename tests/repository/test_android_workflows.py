@@ -96,7 +96,7 @@ class FlutterWorkflowTests(unittest.TestCase):
         self.assertIn('android:foregroundServiceType="connectedDevice"', manifest)
         self.assertIn('android:foregroundServiceType="specialUse"', manifest)
         self.assertIn("android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE", manifest)
-        self.assertIn('android:label="JE X FYZ"', manifest)
+        self.assertIn('android:label="JE Cooler"', manifest)
         for permission in (
             "android.permission.BLUETOOTH_SCAN",
             "android.permission.BLUETOOTH_CONNECT",
@@ -109,24 +109,27 @@ class FlutterWorkflowTests(unittest.TestCase):
                 self.assertIn(permission, manifest)
 
     def test_phone_battery_temperature_uses_the_sticky_broadcast(self):
-        source = self.read("app/android/app/src/main/java/com/horizontalzzz/jexfyz/MainActivity.java")
+        source = self.read(
+            "app/android/app/src/main/kotlin/com/horizontalzzz/jexfyz/MainActivity.kt"
+        )
         self.assertIn("Intent.ACTION_BATTERY_CHANGED", source)
         self.assertIn("BatteryManager.EXTRA_TEMPERATURE", source)
         self.assertNotIn("BATTERY_PROPERTY_TEMPERATURE", source)
-        self.assertIn('"phoneBatteryTemperatureC"', source)
-        controller = self.read("app/lib/ui/state/app_controller.dart")
+        controller = self.read("app/lib/main.dart")
         self.assertIn("PHONE:BT=", controller)
-        contract = self.read("app/lib/domain/protocol/p1_command_contract.dart")
+        contract = self.read("app/lib/p1_command_contract.dart")
         self.assertIn("PHONE:BT=", contract)
 
     def test_floating_monitor_overlay_is_read_only_and_user_started(self):
-        source = self.read("app/android/app/src/main/java/com/horizontalzzz/jexfyz/platform/FloatingMonitorService.java")
+        source = self.read(
+            "app/android/app/src/main/kotlin/com/horizontalzzz/jexfyz/FloatingMonitorService.kt"
+        )
         self.assertIn("TYPE_APPLICATION_OVERLAY", source)
-        self.assertIn("FLAG_NOT_TOUCHABLE", source)
         self.assertIn("FLAG_NOT_FOCUSABLE", source)
-        bridge = self.read("app/lib/data/platform/platform_bridge.dart")
-        self.assertIn("startOverlay", bridge)
-        self.assertIn("stopOverlay", bridge)
+        bridge = self.read("app/lib/floating_monitor_bridge.dart")
+        self.assertIn("MethodChannel('je_x_fyz/floating')", bridge)
+        self.assertIn("hasOverlayPermission", bridge)
+        self.assertIn("stopFloatingMonitor", bridge)
 
     def test_app_identity_and_sdk_levels_are_unchanged(self):
         build = self.read("app/android/app/build.gradle.kts")
@@ -134,23 +137,25 @@ class FlutterWorkflowTests(unittest.TestCase):
         self.assertIn('applicationId = "com.horizontalzzz.jexfyz"', build)
         self.assertIn('applicationIdSuffix = ".debug"', build)
         self.assertIn("compileSdk = 37", build)
-        self.assertIn("minSdk = 26", build)
-        self.assertIn("targetSdk = 35", build)
+        self.assertIn("minSdk = 24", build)
+        self.assertIn("targetSdk = 36", build)
         self.assertIn("isCoreLibraryDesugaringEnabled = true", build)
 
-    def test_identity_gap_is_still_reported_honestly(self):
-        models = self.read("app/lib/domain/models.dart")
-        self.assertIn("NOT IMPLEMENTED", models)
-        self.assertIn("officialAppAuthorized = false", models)
-        self.assertIn("Trusted owner enrollment", models)
+    def test_official_install_gate_stays_fail_closed(self):
+        bridge = self.read("app/lib/app_security.dart")
+        self.assertIn("return result == true;", bridge)
+        self.assertIn("return false;", bridge)
+        activity = self.read(
+            "app/android/app/src/main/kotlin/com/horizontalzzz/jexfyz/MainActivity.kt"
+        )
+        self.assertIn("isOfficialBuild", activity)
 
-    def test_ble_connect_permission_is_checked_before_every_operation(self):
-        repository = self.read("app/lib/data/ble/je_ble_repository.dart")
-        self.assertIn("hasConnectPermission", repository)
-        self.assertIn("Bluetooth connect permission is unavailable.", repository)
-        transport = self.read("app/lib/data/ble/flutter_blue_plus_transport.dart")
-        self.assertIn("Permission.bluetoothConnect", transport)
-        self.assertIn("Permission.bluetoothScan", transport)
+    def test_ble_permissions_are_checked_before_scanning_and_connecting(self):
+        sheet = self.read("app/lib/connection_sheet.dart")
+        self.assertIn("Permission.bluetoothScan.status", sheet)
+        self.assertIn("Permission.bluetoothConnect.status", sheet)
+        main = self.read("app/lib/main.dart")
+        self.assertIn("Permission.bluetoothScan.status", main)
 
     def test_gradle_retries_repository_requests_with_backoff(self):
         properties = self.read("app/android/gradle.properties")

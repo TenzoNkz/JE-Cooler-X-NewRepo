@@ -14,3 +14,7 @@ __pycache__/
 
 # Golden test failure artifacts (regenerated on every mismatch)
 app/test/ui/golden/failures/
+
+# Firebase client configuration and local signing material stay out of Git.
+app/android/app/google-services.json
+**/key.properties

@@ -2,7 +2,7 @@
 
 ## Scope and application identity
 
-This is a native Android / Kotlin / Jetpack Compose successor to the legacy Flutter JE X FYZ application. Legacy behavior is the read-only migration authority. The successor keeps namespace and production application ID `com.horizontalzzz.jexfyz`; its non-publishing Debug build adds `.debug`. No production package cutover, release signer migration, AAB, store publication, OTA operation, firmware change or physical test is authorized here.
+This application is the legacy JE X FYZ Flutter application itself, imported into this repository under DEC-BRAIN-037 so that the shipped behaviour is the predecessor's rather than a reproduction. `TenzoNkz/JEXFYZ-App` is the read-only source of that code and is no longer the distribution channel. The application keeps namespace and production application ID `com.horizontalzzz.jexfyz`; its non-publishing Debug build adds `.debug`. No store publication, OTA operation, firmware change or physical test is authorized here.
 
 ## Screens and state
 

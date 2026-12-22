@@ -23,11 +23,15 @@ class ParentAdoptionTests(unittest.TestCase):
             self.assertIn(f"~~~text\n{role}\n~~~", starters)
 
     def test_official_app_authorization_remains_fail_closed(self):
-        model = (ROOT / "app/lib/domain/models.dart").read_text()
-        self.assertIn("static const String status = 'NOT IMPLEMENTED'", model)
-        self.assertIn("officialAppAuthorized = false", model)
-        self.assertIn("NOT IMPLEMENTED", model)
-        self.assertIn("Trusted owner enrollment", model)
+        bridge = (ROOT / "app/lib/app_security.dart").read_text(encoding="utf-8")
+        # The Dart bridge must fail closed when the native check throws or returns null.
+        self.assertIn("return false;", bridge)
+        self.assertIn("final result = await securityChannel.invokeMethod<bool>('isOfficialBuild');", bridge)
+        self.assertIn("return result == true;", bridge)
+        activity = (
+            ROOT / "app/android/app/src/main/kotlin/com/horizontalzzz/jexfyz/MainActivity.kt"
+        ).read_text(encoding="utf-8")
+        self.assertIn('"isOfficialBuild" -> result.success(isOfficialBuild())', activity)
 
     def test_legacy_repository_is_documented_as_read_only(self):
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")

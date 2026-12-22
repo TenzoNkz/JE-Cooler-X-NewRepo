@@ -12,10 +12,10 @@ class RepositoryLayoutTests(unittest.TestCase):
         self.assertIn("brain/operations/AI_AGENT_MASTER_PROMPT.md", required)
         self.assertIn("brain/operations/AI_AGENT_SESSION_STATE.md", required)
 
-    def test_retained_reducer_and_ack_waiter_are_present(self):
+    def test_protocol_ack_waiter_and_command_contract_are_present(self):
         root = Path(__file__).resolve().parents[2]
-        self.assertTrue((root / "app/lib/domain/device_state_reducer.dart").is_file())
-        self.assertTrue((root / "app/lib/domain/protocol/p1_ack_waiters.dart").is_file())
+        self.assertTrue((root / "app/lib/p1_ack_waiters.dart").is_file())
+        self.assertTrue((root / "app/lib/p1_command_contract.dart").is_file())
 
 
 if __name__ == "__main__":

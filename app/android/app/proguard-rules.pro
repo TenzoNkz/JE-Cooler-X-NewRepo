@@ -1,12 +1,10 @@
-# Keep the Flutter embedding and its generated registration entry points.
--keep class io.flutter.app.** { *; }
--keep class io.flutter.embedding.** { *; }
--keep class io.flutter.plugin.** { *; }
--keep class io.flutter.plugins.** { *; }
--keep class io.flutter.util.** { *; }
--keep class io.flutter.view.** { *; }
--keep class io.flutter.** { *; }
+# R8/ProGuard keep rules for Android integration points that require stable runtime discovery.
+# Keep this file aligned with the native bridge/services and validate any rule change in an authorized App Build.
 
-# Play Core is referenced by the Flutter embedding but not shipped by this app.
--dontwarn com.google.android.play.core.**
--dontwarn io.flutter.embedding.engine.deferredcomponents.**
+# AI SHRINKING MEMORY
+# Release builds use R8/resource shrinking.
+# Keep the native Activity because Android entry-point and MethodChannel access
+# depend on this class remaining reachable after optimization.
+# JE X FYZ release shrinking/obfuscation
+# Keep the launcher Activity and its MethodChannels reachable.
+-keep class com.horizontalzzz.jexfyz.MainActivity { *; }

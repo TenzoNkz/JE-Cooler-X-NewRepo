@@ -1,60 +1,80 @@
-# JE Cooler X — Native Android Successor
+# JE Cooler X — Flutter Android application
 
-Kotlin and Jetpack Compose successor for the JE X FYZ cooler application. The legacy Flutter repository `TenzoNkz/JEXFYZ-App` remains the read-only behavior authority until a separate migration/cutover decision is accepted. This repository does not modify it.
+Flutter application for the JE X FYZ cooler. The shipped Dart, asset and Android
+sources are the predecessor application's own, imported from `TenzoNkz/JEXFYZ-App`
+under Parent decision DEC-BRAIN-037, so the interface is the predecessor's by
+construction rather than a reproduction. The predecessor repository is a read-only
+historical reference and is not the distribution channel.
 
 ## Product and identity boundary
 
-The Android namespace and production application ID remain `com.horizontalzzz.jexfyz`. The Debug variant adds `.debug` so it installs side-by-side and is explicitly non-publishing. No official package cutover, production signer, store upload, AAB, Release or signing-key operation is included.
+The Android namespace and production application ID remain `com.horizontalzzz.jexfyz`.
+The Debug variant adds `.debug` so it installs side-by-side and is explicitly
+non-publishing. Signing material lives only in repository secrets.
 
-Device authorization is intentionally fail-closed. The UI and domain model say **NOT IMPLEMENTED** because trusted owner enrollment and Firmware-side signature verification are not deployed. BLE bonding/encryption, P1 frames and `SYNC_READY` are not official-App identity proof.
+Device authorization is intentionally fail-closed. `app/lib/app_security.dart` asks
+the native `MainActivity.kt` channel whether this installation carries the official
+signing identity and returns `false` on any error or negative answer. BLE bonding,
+P1 frames and `SYNC_READY` are not official-App identity proof, and trusted owner
+enrollment plus Firmware-side signature verification are still not deployed.
 
 ## Architecture
 
-- **Compose presentation:** Home, Control, Temperature, Connection, Lighting, Floating Monitor and Settings.
-- **Domain:** immutable device state, typed events, deterministic reducer, P1 frame/telemetry/command contracts and ACK waiter queue.
-- **BLE data boundary:** scan and connection, GATT service/RX/TX checks, CCCD notification registration, P1 synchronization, command writes and bounded ACK waits.
-- **Storage boundary:** SharedPreferences settings and known-device metadata; local usage samples are retained for at most 30 days.
-- **Android platform boundary:** Bluetooth permissions, foreground connected-device service, notification channels and explicitly permission-gated floating overlay.
+- **Presentation:** `app/lib/main.dart` with the dashboard tabs (`dashboard_home_tab.dart`, `dashboard_control_tabs.dart`, `dashboard_temperature_tab.dart`, `dashboard_display_menu.dart`), shared components, design tokens (`jex_design_tokens.dart`), animated glyphs and the floating monitor surfaces.
+- **Application state:** the same `main.dart` state owner coordinates connection, settings, notifications, overlay lifecycle and localization (`app_settings.dart`).
+- **Protocol:** `p1_command_contract.dart`, `p1_telemetry_contract.dart`, `p1_frame_decoder.dart` and `p1_ack_waiters.dart` own command gating, telemetry parsing, incremental frame decoding and FIFO ACK matching.
+- **BLE:** `connection_scan_coordinator.dart` and `connection_sheet.dart` own scan arbitration and connection UX over `flutter_blue_plus`.
+- **Storage:** `sqflite` keeps usage samples and saved device identity locally.
+- **Firebase:** `firebase_core` and `firebase_app_check` are initialised as the predecessor did. The client configuration is injected at build time from the `GOOGLE_SERVICES_JSON_BASE64` secret and is never committed.
 
-Firmware P1 telemetry is the only source for device readings. Missing telemetry remains unavailable; the App does not invent live measurements. The floating monitor reuses the current session and does not create a second BLE connection.
+Firmware P1 telemetry is the only source for device readings. Missing telemetry
+stays unavailable; the App does not invent live measurements. The floating monitor
+reuses the current session and never opens a second BLE connection.
 
 ## Validation
 
-The pinned Android workflows initialize Git's SHA-256 object format before checkout, verify the triggering commit and repository object format, and run same-source validation gates. Android validation includes lint, JVM unit tests, Debug compilation and Compose instrumentation on a bounded API 35 emulator.
+The workflows initialize Git's SHA-256 object format before checkout, verify the
+triggering commit, and run same-source gates.
 
-Run locally with JDK 17 and Android SDK Platform API 37 extension 2, Build Tools 36.0.0:
+| Workflow | Purpose |
+|---|---|
+| `android-validation.yml` | locked dependencies, static analysis, the full Dart suite, layout and inventory checks |
+| `android-debug-apk.yml` | non-publishing Debug APK from a validated source SHA, with an artifact round trip |
+| `android-release-dry-run.yml` | release packaging rehearsal without a keystore |
+| `release.yml` | owner-triggered signed release: AAB, universal APK, three per-ABI APKs and `SHA256SUMS` |
+
+Run locally with the pinned Flutter 3.50.3 toolchain:
 
 ```bash
-./gradlew --no-daemon lint testDebugUnitTest assembleDebug
+cd app
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
 ```
 
-Compose instrumentation requires a running API 35 emulator:
-
-```bash
-./gradlew --no-daemon connectedDebugAndroidTest
-```
+Analysis policy is the predecessor's own: errors and warnings are fatal,
+informational lints are tolerated. A local Android build additionally needs
+`app/android/app/google-services.json`, which is never committed.
 
 ## Requirement-to-source-to-test traceability
 
 | Requirement | Source boundary | Verification |
 |---|---|---|
-| Incremental newline and atomic SYNC frame parsing; bounded memory | `P1FrameDecoder.kt` | `P1FrameDecoderTest.kt` |
-| Command gating, ACK mapping and telemetry expectations | `P1CommandContract.kt` | `P1CommandContractTest.kt` |
-| P1 telemetry key/value parsing without fabricated values | `P1TelemetryContract.kt` | `P1TelemetryContractTest.kt` |
-| FIFO ACK matching, cancellation, timeout and disconnect completion | `P1AckWaiters.kt`, `JeBleRepository.kt` | `P1AckWaitersTest.kt` |
-| Manual scan/connection-handoff arbitration | `BleScanCoordinator.kt` | `BleScanCoordinatorTest.kt` |
-| READY requires a full SYNC frame, P1 protocol marker and SYNC_READY ACK | `DeviceStateReducer.kt`, `DeviceState.kt` | `DeviceStateReducerTest.kt` |
-| BLE permissions, GATT UUID/characteristics, CCCD, reconnect and cleanup | `JeBleRepository.kt`, `JeCoolerApp.kt`, `AndroidManifest.xml` | Android integration review; emulator UI smoke coverage |
-| Persisted preferences and saved device identity | `SettingsRepository.kt` | `SettingsRepositoryTest.kt` |
-| Local usage history and 30-day retention | `UsageStatsRepository.kt` | `UsageStatsRepositoryTest.kt` |
-| Foreground connected-device notification and opt-in overlay lifecycle | `JeForegroundService.kt`, `JeNotificationManager.kt`, `JeNotificationUtils.kt`, `FloatingMonitorService.kt` | `AppLaunchSmokeTest.kt`, `HomeScreenTest.kt`; emulator service/permission review |
-| Official-App identity authorization remains unimplemented/fail-closed | `DeviceAuthorization.kt`, `DeviceState.kt` | `HomeScreenTest.kt` and static policy checks |
-| All primary screens launch and expose semantic UI | `JeCoolerApp.kt`, `JeNavigation.kt`, `ui/screens/**` | `AppLaunchSmokeTest.kt`, `HomeScreenTest.kt` |
-
-The test suite separates pure JVM protocol/domain contracts from Android/Compose instrumentation. Emulator success is required; skipped or cancelled instrumentation is not accepted as validation.
-
-Emulator device readiness and Android boot have independent finite deadlines. Failure diagnostics are time-bounded, and the emulator/ADB processes are cleaned up in an `always()` step after instrumentation.
+| Incremental newline and atomic SYNC frame parsing | `app/lib/p1_frame_decoder.dart` | `app/test/p1_frame_decoder_test.dart` |
+| Command gating, ACK mapping and telemetry expectations | `app/lib/p1_command_contract.dart` | `app/test/p1_command_contract_test.dart` |
+| P1 telemetry parsing without fabricated values | `app/lib/p1_telemetry_contract.dart` | `app/test/p1_telemetry_contract_test.dart` |
+| FIFO ACK matching, cancellation, timeout and disconnect completion | `app/lib/p1_ack_waiters.dart` | `app/test/p1_ack_waiters_test.dart` |
+| Scan arbitration and reconnect handling | `app/lib/connection_scan_coordinator.dart` | `app/test/connection_scan_coordinator_test.dart` |
+| Persisted settings and saved device identity | `app/lib/app_settings.dart` | `app/test/app_settings_store_test.dart` |
+| Local usage history | `app/lib/usage_statistics.dart` | `app/test/usage_statistics_test.dart` |
+| English and Indonesian copy | `app/lib/app_settings.dart` | `app/test/localization_contract_test.dart` |
+| Foreground connected-device notification and opt-in overlay | `MainActivity.kt`, `JeForegroundService.kt`, `FloatingMonitorService.kt` | `app/test/widget_test.dart`, `app/test/floating_monitor_bridge_test.dart` |
+| Official-App identity stays fail-closed | `app/lib/app_security.dart`, `MainActivity.kt` | `app/test/app_security_test.dart`, `tests/repository/test_brain_master_prompt_adoption.py` |
+| Dashboard geometry stays predecessor-faithful | `app/lib/jex_design_tokens.dart` | `app/test/jex_design_tokens_test.dart`, `tests/repository/test_ui_contract.py` |
 
 ## Repository authority
 
-Before changing source, load `AGENTS.md`, the current Brain policies, task checkpoint and exact Parent package. Preserve the BLE/P1 trust boundary, app identity, persisted user state, safety interlocks, firmware authority and the exclusions recorded by Parent Brain.
+Before changing source, load `AGENTS.md`, the current Brain policies, task checkpoint
+and exact Parent package. Preserve the BLE/P1 trust boundary, app identity, persisted
+user state, safety interlocks, firmware authority and the exclusions recorded by
+Parent Brain.

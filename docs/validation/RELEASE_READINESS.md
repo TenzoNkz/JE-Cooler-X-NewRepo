@@ -10,9 +10,9 @@ run on the exact commit named here; nothing in this file is a prediction.
 | Application ID | `com.horizontalzzz.jexfyz` | PASS — asserted by the release workflow |
 | Debug application ID | `com.horizontalzzz.jexfyz.debug` | PASS — never shipped |
 | Android version name | `Telegram @horizontalzzz` | PASS — owner contract, fixed in `app/android/app/build.gradle.kts` |
-| Semantic version | `1.3.0` | PASS — `app/pubspec.yaml`, shown in About |
-| Version code | `5` | PASS — monotonic, required by Play for every upload |
-| min / target SDK | 26 / 35 | PASS — target 35 meets the Play requirement for new uploads |
+| Semantic version | `1.4.0` | PASS — `app/pubspec.yaml`, shown in About |
+| Version code | `7` | PASS — monotonic, required by Play for every upload |
+| min / target SDK | 24 / 36 | PASS — target 36 meets the Play requirement for new uploads |
 
 The version name is deliberately the creator identity, not the semantic version.
 This follows the predecessor contract (`docs/product/APP_NOTES.md`: "Android Gradle
@@ -32,13 +32,24 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Release-only build path proven before tag time | `.github/workflows/android-release-dry-run.yml` compiles the release AAB and APK without a keystore, asserts the debug certificate and refuses to upload or publish | PASS (dispatch-only, contract tested) |
 | De-obfuscation symbols retained | `je-deobfuscation-symbols-<tag>` artifact, 7 day retention | PASS |
 
+## Source provenance
+
+| Item | Value |
+|---|---|
+| Shipped application | The predecessor JE X FYZ Flutter application's own sources, imported from `TenzoNkz/JEXFYZ-App` under DEC-BRAIN-037 |
+| Predecessor commit | `39a646ce0dd34846b581f2f40450169001b6838c` |
+| Imported layers | `app/lib/**`, `app/test/**` (excluding its own CI contract test), `app/assets/**`, `pubspec.yaml`, `analysis_options.yaml`, `app/android/app/src/main/**` and the proguard rules |
+| Retained from this repository | `.github/workflows/**`, `scripts/**`, `tests/repository/**`, `docs/**`, the Kotlin-DSL Gradle configuration with its signing and shrinking rules |
+| Only intentional source change | Version identity `1.4.0+7` in `app/pubspec.yaml` and the `appVersion` constant in `app/lib/main.dart` |
+| Firebase client configuration | Injected from the `GOOGLE_SERVICES_JSON_BASE64` secret at build time; a committed copy is rejected by the inventory check |
+
 ## Source and documentation gates
 
 | Gate | State |
 |---|---|
-| `flutter analyze` clean | PASS |
-| Flutter test suite | PASS — 129 tests |
-| Repository contract tests | PASS — 61 tests plus 20 subtests, covering layout, inventory, links, workflows, release identity and the UI type contract |
+| `flutter analyze --no-fatal-infos` | PASS — 0 errors, 0 warnings; informational lints tolerated by the predecessor's own analysis policy |
+| Flutter test suite | PASS — 369 tests |
+| Repository contract tests | PASS — 53 tests, covering layout, inventory, links, workflows, release identity and the dashboard geometry contract |
 | Documentation Validation workflow | PASS |
 | Android Source Validation workflow | PASS |
 | Non-publishing Debug APK with artifact round-trip | PASS |
@@ -72,8 +83,8 @@ from this repository, and none of it is claimed as done.
 
 ## Product safety statement that must survive publication
 
-- Official App identity remains fail-closed: `DeviceAuthorizationStatus.status` reports that trusted enrollment and Firmware-side signature verification are not deployed. Publishing does not change that, and the About page must keep saying it.
-- The App is offline/local: no account, backend, analytics or telemetry upload.
+- Official App identity remains fail-closed: `app/lib/app_security.dart` fails closed on any exception or non-true native answer, and trusted enrollment plus Firmware-side signature verification are not deployed. Publishing does not change that.
+- Network use is exactly the predecessor's: Firebase App Check and `usage_statistics.dart`. There is no account, no backend the owner operates and no analytics SDK beyond that. The Firebase client configuration is injected from the `GOOGLE_SERVICES_JSON_BASE64` secret and is never committed.
 - Firmware, flashing, bench and physical-safety claims are out of scope for an App release. This release ships an App, not firmware.
 
 ## Release candidate v1.2.0 — verified artifact evidence

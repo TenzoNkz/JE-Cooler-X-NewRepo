@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GRADLE = ROOT / "app" / "android" / "app" / "build.gradle.kts"
 PUBSPEC = ROOT / "app" / "pubspec.yaml"
 RELEASE_WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
-ABOUT = ROOT / "app" / "lib" / "ui" / "screens" / "settings_pages.dart"
+VERSION_CONSTANT = ROOT / "app" / "lib" / "main.dart"
 
 VERSION_NAME = "Telegram @horizontalzzz"
 APPLICATION_ID = "com.horizontalzzz.jexfyz"
@@ -43,9 +43,12 @@ class ReleaseIdentityTests(unittest.TestCase):
         self.assertIn(f'applicationId = "{APPLICATION_ID}"', self.gradle)
         self.assertIn('applicationIdSuffix = ".debug"', self.gradle)
 
-    def test_about_page_shows_the_same_version_name(self) -> None:
-        about = ABOUT.read_text(encoding="utf-8")
-        self.assertIn(f"static const String versionName = '{VERSION_NAME}';", about)
+    def test_app_version_constant_tracks_the_pubspec_build(self) -> None:
+        constant = VERSION_CONSTANT.read_text(encoding="utf-8")
+        match = re.search(r"^version:\s*(\d+\.\d+\.\d+\+\d+)$", PUBSPEC.read_text(), re.M)
+        self.assertIsNotNone(match, "pubspec version must be name+build")
+        self.assertIn(f"const String appVersion = '{match.group(1)}';", constant,
+                      "the About dialog version must equal the pubspec build")
 
 
 class ReleasePackagingTests(unittest.TestCase):
