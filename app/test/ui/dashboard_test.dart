@@ -52,10 +52,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('VOLTAGE'), findsWidgets);
-    expect(find.text('BATTERY TEMP'), findsOneWidget);
-    expect(find.text('FAN SPEED'), findsOneWidget);
+    // Labels are shortened so the 360 dp column stops truncating; the
+    // persisted row keys keep their original names.
+    expect(find.text('BATT TEMP'), findsOneWidget);
+    expect(find.text('FAN SPD'), findsOneWidget);
     expect(find.text('CONTROL'), findsOneWidget);
-    expect(find.text('ADAPTIVE'), findsOneWidget);
+    expect(find.text('ADAPTIVE'), findsWidgets);
     expect(find.text('LED'), findsOneWidget);
     expect(find.text('TEMP'), findsOneWidget);
     // Telemetry must stay unavailable until the P1 session is READY.

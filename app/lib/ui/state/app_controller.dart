@@ -68,9 +68,28 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Rolling window of hot-side readings for the dashboard trend card.
+  final List<double> _hotHistory = <double>[];
+
+  /// Last [hotHistoryLimit] hot-side temperatures, oldest first.
+  List<double> get hotHistory => List.unmodifiable(_hotHistory);
+
+  static const int hotHistoryLimit = 60;
+
   void _onState(DeviceState next) {
     final previous = _state;
     _state = next;
+    if (next.sessionReady &&
+        next.telemetry.updatedAtMillis != previous.telemetry.updatedAtMillis) {
+      final hot = double.tryParse(next.telemetry.hotSideC);
+      if (hot != null) {
+        _hotHistory.add(hot);
+        if (_hotHistory.length > hotHistoryLimit) {
+          _hotHistory.removeAt(0);
+        }
+      }
+    }
+    if (!next.sessionReady) _hotHistory.clear();
     if (next.linkState == LinkState.ready && previous.linkState != LinkState.ready) {
       _sessionId = _clock();
     }

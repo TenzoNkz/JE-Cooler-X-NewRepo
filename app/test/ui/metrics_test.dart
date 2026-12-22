@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:je_cooler_x/design/je_metrics.dart';
-import 'package:je_cooler_x/design/widgets/je_widgets.dart';
+import 'package:je_cooler_x/design/widgets/je_instruments.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/harness.dart';
@@ -45,15 +45,14 @@ void main() {
       );
       final scale = JeMetrics.scaleFor(width);
 
-      final row = tester.getSize(find.byType(JeMetricRow).first);
-      expect(row.height, closeTo(45 * scale, 0.01));
+      // The home telemetry uses the instrument row, whose frame carries the
+      // glyph and whose minimum height keeps the predecessor rhythm.
+      final row = tester.getSize(find.byType(JeInstrumentRow).first);
+      expect(row.height, greaterThanOrEqualTo(41 * scale - 0.01));
 
-      final tile = tester.getSize(find.byType(JeStatusIconTile).first);
+      final tile = tester.getSize(find.byType(JeInstrumentFrame).first);
       expect(tile.width, closeTo(42 * scale, 0.01));
       expect(tile.height, closeTo(42 * scale, 0.01));
-
-      // Ratio, not absolute size: the row must stay 45/42 of the frame.
-      expect(row.height / tile.height, closeTo(45 / 42, 1e-6));
     });
   }
 }

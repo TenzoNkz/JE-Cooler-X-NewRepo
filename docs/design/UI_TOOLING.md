@@ -111,3 +111,28 @@ generic icon.
 - Static and rainbow hold one frame; breath, comet, dual chase and left-right
   animate. Reduced motion stops the clock but keeps the current phase.
 - The preview is presentation only: it reads state and sends nothing.
+
+## Verification loop — adopted 2026-12-22
+
+The tooling question was answered twice: once for packages (above) and once for
+the loop that proves a change is an improvement. The loop is what was missing,
+not a widget library.
+
+| Tool | Role | Status |
+|---|---|---|
+| `docs/design/mocks/render.py` + headless Chromium | Renders an approved HTML mock at an exact dp size, so a mock frame and an app frame share one pixel grid | **Adopted** |
+| `scripts/ui_diff.py` (`pixelmatch`) | Reports differing pixels and percentage between two frames, and writes a diff image | **Adopted** |
+| `app/test/ui/golden/` | 11 frames at 320/360/412/430 dp, both themes, every tab | **Existing, regenerated** |
+| `alchemist 0.15.0` | Multi-size golden scenarios in one test | Re-checked, **not adopted** — the existing harness already renders arbitrary sizes and CI already runs them, so the package would duplicate working infrastructure |
+| `forui 0.28.1` | Minimalist component library | Re-checked, **not adopted** — it requires wrapping the app in `FTheme`, which replaces the token layer; same objection as `shadcn_ui` |
+| `flutter_svg 2.6.0` | Vector glyphs from SVG | Re-checked, **not adopted for the instruments** — the glyphs must carry a magnitude (mercury height, battery fill, gauge needle), which a static SVG path cannot do without a second layer. `CustomPainter` is the correct tool; `flutter_svg` stays reserved for a future brand vector |
+
+Measured results of the first instrument pass:
+
+- App home frame, v1.2.1 golden versus instrument golden: **6.62 %** of pixels
+  changed at 1080 × 2400 (`scripts/ui_diff.py`).
+- Approved mock versus app home, top 1120 px band: **10.55 %** — the remaining
+  distance is the product render position, the notification card and the tab
+  strip, which the mock does not model at that height.
+
+A change is reported with its delta, not with an adjective.

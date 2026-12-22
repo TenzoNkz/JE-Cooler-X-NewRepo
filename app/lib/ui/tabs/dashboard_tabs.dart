@@ -5,6 +5,7 @@ import '../../design/je_tokens.dart';
 import '../../design/je_motion.dart';
 import '../../design/widgets/je_animated_icon.dart';
 import '../../design/widgets/je_controls.dart';
+import '../../design/widgets/je_instruments.dart';
 import '../../design/widgets/je_led_pattern_swatch.dart';
 import '../../design/widgets/je_led_strip_preview.dart';
 import '../../design/widgets/je_widgets.dart';
@@ -125,24 +126,22 @@ class VoltageTab extends StatelessWidget {
         ),
         JeCard(
           padding: const EdgeInsets.all(9),
-          child: Column(
-            children: [
-              for (final (index, rail) in P1.rails.indexed) ...[
-                if (index > 0) const SizedBox(height: 8),
-                JeSelectRow(
-                  badge: rail,
-                  title: '$rail rail',
-                  subtitle: measured == rail
-                      ? 'Active rail — firmware reported'
-                      : 'Request rail',
-                  selected: measured == rail,
-                  enabled: railChangeable,
-                  accent: JeAccents.voltageFor(rail),
-                  onTap: () => controller.send(P1.voltageCommand(rail)),
-                ),
-              ],
-            ],
+          child: JeRailLadder(
+            rails: P1.rails,
+            selected: measured,
+            enabled: railChangeable,
+            accentFor: JeAccents.voltageFor,
+            onSelect: (rail) => controller.send(P1.voltageCommand(rail)),
           ),
+        ),
+        JeSectionTitle(
+          'Thermal trend',
+          subtitle: 'Recent hot-side readings against the configured limit',
+        ),
+        JeTrendCard(
+          values: controller.hotHistory,
+          color: const Color(0xFF38E3AD),
+          limit: controller.settings.hotLimitC.toDouble(),
         ),
         JeSectionTitle(
           'Rail lock',

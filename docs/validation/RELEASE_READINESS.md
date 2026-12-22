@@ -37,7 +37,7 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Gate | State |
 |---|---|
 | `flutter analyze` clean | PASS |
-| Flutter test suite | PASS — 122 tests |
+| Flutter test suite | PASS — 129 tests |
 | Repository contract tests | PASS — 61 tests plus 20 subtests, covering layout, inventory, links, workflows, release identity and the UI type contract |
 | Documentation Validation workflow | PASS |
 | Android Source Validation workflow | PASS |

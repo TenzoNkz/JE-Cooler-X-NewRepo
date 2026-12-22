@@ -1,0 +1,209 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:CP;src:url('file:///workspace/je/app/assets/fonts/chakrapetch-ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:CP;src:url('file:///workspace/je/app/assets/fonts/chakrapetch-ChakraPetch-Bold.ttf');font-weight:700}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:360px;height:800px;background:#0B0E13;overflow:hidden}
+body{font-family:'Roboto','DejaVu Sans',sans-serif;color:#E9ECF2;
+  background:linear-gradient(180deg,#10141B 0%,#0A0D12 55%,#0A0D12 100%)}
+.dev{width:360px;height:800px;display:flex;flex-direction:column;padding:0 0 10px}
+.main{flex:none}
+/* header */
+.hdr{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.hdr .side{width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  border:1px solid #232B38;border-radius:12px;background:linear-gradient(145deg,#141A24,#0C1017)}
+.brand{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1}
+.brand b{font-family:CP;font-weight:700;font-size:19px;letter-spacing:.14em;color:#F2F5FA}
+.brand span{font-size:7.5px;letter-spacing:.34em;color:#6C7788;margin-top:5px;font-weight:700}
+/* main split */
+.main{flex:1;display:flex;padding:2px 10px 0 10px;gap:4px;min-height:0}
+.col{flex:12;display:flex;flex-direction:column;gap:4px;min-width:0}
+.art{flex:11;position:relative;display:flex;align-items:flex-start;justify-content:flex-end}
+.art:before{content:"";position:absolute;right:-30px;top:14px;width:210px;height:210px;
+  background:radial-gradient(circle,rgba(255,45,60,.16),rgba(255,45,60,0) 66%);filter:blur(6px)}
+.art img{width:150px;height:186px;object-fit:contain;object-position:right center;
+  margin-right:-6px;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55))}
+/* instrument row */
+.row{display:flex;align-items:center;gap:7px;min-height:39px}
+.frame{width:42px;height:42px;flex:none;border-radius:12px;position:relative;
+  background:linear-gradient(150deg,#18212E 0%,#10161F 100%);
+  border:1px solid #263041;box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 3px 8px rgba(0,0,0,.35)}
+.frame svg{position:absolute;inset:0;margin:auto;width:22px;height:22px}
+.txt{flex:1;min-width:0}
+.lab{font-size:9px;font-weight:800;letter-spacing:.1em;color:#8A94A6;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden}
+.val{font-size:19px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  line-height:1;margin-top:3px}
+.val small{font-size:10px;font-weight:800;letter-spacing:.04em;margin-left:2px;opacity:.75}
+/* micro indicators */
+.mi{width:34px;flex:none;display:flex;align-items:center;justify-content:flex-end}
+.scale{display:flex;flex-direction:column;gap:2px;width:26px}
+.scale i{height:3px;border-radius:1px;background:#20293A;display:block}
+.scale i.on{background:currentColor}
+.ladder{display:flex;gap:2px}
+.ladder i{width:6px;height:12px;border-radius:2px;background:#20293A}
+.ladder i.on{background:currentColor;box-shadow:0 0 6px currentColor}
+.arc{width:26px;height:26px;border-radius:50%;
+  background:conic-gradient(currentColor 0 62%,#20293A 62% 100%);
+  -webkit-mask:radial-gradient(circle,transparent 55%,#000 57%);mask:radial-gradient(circle,transparent 55%,#000 57%)}
+.dotled{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.dotled.off{background:#242D3C;box-shadow:none}
+/* notify */
+.notify{margin:6px 10px 0;height:32px;border-radius:11px;border:1px solid #1E2634;
+  background:#111721;display:flex;align-items:center;gap:8px;padding:0 11px}
+.notify .n1{width:7px;height:7px;border-radius:50%;background:#38E3AD;box-shadow:0 0 8px #38E3AD}
+.notify .t{font-size:10px;font-weight:800;letter-spacing:.06em;color:#C6CEDA}
+.notify .s{margin-left:auto;font-size:9px;font-weight:800;letter-spacing:.1em;color:#38E3AD}
+/* tabs */
+.tabs{display:flex;gap:6px;padding:10px 10px 0}
+.tab{flex:1;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:8.5px;font-weight:900;letter-spacing:.1em;color:#79839A;background:#131A24;
+  border:1px solid #1D2532;position:relative}
+.tab.on{color:#EAF0FA;background:#1A2432;border-color:#31405A}
+.tab.on:after{content:"";position:absolute;bottom:-1px;left:14%;right:14%;height:2px;border-radius:2px;background:#4D8CFF;
+  box-shadow:0 0 8px rgba(77,140,255,.8)}
+/* section */
+.sec{margin:9px 10px 0;border-radius:14px;border:1px solid #1C2430;background:
+  linear-gradient(180deg,#121924,#0E141D)}
+.sec .sh{display:flex;align-items:center;gap:7px;padding:11px 12px 0}
+.sec .sh b{font-family:CP;font-weight:700;font-size:11px;letter-spacing:.18em;color:#DFE6F1}
+.sec .sh em{margin-left:auto;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.1em;color:#6F7B8E}
+.sec .body{padding:10px 12px 12px}
+/* rail ladder */
+.rail{display:flex;gap:6px}
+.rail .r{flex:1;border-radius:9px;border:1px solid #222C3B;background:#0F151E;padding:8px 6px;text-align:center}
+.rail .r b{display:block;font-size:12px;font-weight:900;letter-spacing:.02em;color:#9AA6B8}
+.rail .r span{display:block;font-size:7px;font-weight:800;letter-spacing:.12em;color:#5E6A7C;margin-top:3px}
+.rail .r.on{border-color:rgba(77,140,255,.55);background:linear-gradient(180deg,rgba(77,140,255,.16),rgba(77,140,255,.04))}
+.rail .r.on b{color:#DCE9FF}.rail .r.on span{color:#8FB4FF}
+/* temp gauge */
+.gauge{display:flex;align-items:center;gap:12px}
+.gauge .big{font-size:30px;font-weight:900;letter-spacing:-.03em}
+.gauge .big small{font-size:12px;font-weight:800;opacity:.7;margin-left:1px}
+.bar{flex:1;height:8px;border-radius:4px;background:#1A2231;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:64%;border-radius:4px;
+  background:linear-gradient(90deg,#38E3AD,#E0A44A 74%,#FF4D5A)}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:#EAF0FA;opacity:.55;left:78%}
+.marks{display:flex;justify-content:space-between;margin-top:5px;font-size:7.5px;font-weight:800;
+  letter-spacing:.08em;color:#5E6A7C}
+</style>
+</head>
+<body>
+<div class="dev">
+  <div class="hdr">
+    <div class="side">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4D8CFF" stroke-width="2" stroke-linecap="round">
+        <path d="M8 6.5l8 11M16 6.5l-8 11M8 6.5V11l4 1.5M16 6.5V11l-4 1.5M8 17.5V13l4-1.5M16 17.5V13l-4-1.5" transform="translate(4,0) scale(.66)"/>
+      </svg>
+    </div>
+    <div class="brand"><b>JE COOLER</b><span>DEVELOPED BY HORIZON</span></div>
+    <div class="side">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#8A94A6" stroke-width="1.8">
+        <circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="col">
+      <div class="row" style="color:#E0A44A">
+        <div class="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="7" width="16" height="10" rx="2.4"/><path d="M21 10.5v3"/><path d="M5 10h7" stroke-width="3"/></svg></div>
+        <div class="txt"><div class="lab">BATT TEMP</div><div class="val">26.4<small>°C</small></div></div>
+        <div class="mi"><div class="scale"><i class="on"></i><i class="on"></i><i></i></div></div>
+      </div>
+
+      <div class="row" style="color:#38E3AD">
+        <div class="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3.2v11"/><circle cx="12" cy="17.6" r="3.4"/><path d="M14.8 6.2h3.4M14.8 9.4h3.4"/></svg></div>
+        <div class="txt">
+          <div class="lab">HOT SIDE</div>
+          <div style="display:flex;align-items:baseline;gap:6px"><div class="val">31.2<small>°C</small></div>
+            <span style="font-size:7.5px;font-weight:800;letter-spacing:.1em;color:#6F7B8E">LIMIT 45</span></div>
+          <div class="bar" style="margin-top:5px;height:5px"><i style="width:64%"></i><u style="left:78%"></u></div>
+        </div>
+      </div>
+
+      <div class="row" style="color:#4D8CFF">
+        <div class="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13.5 2.5L5 13.6h5.2L9.8 21.5 18.6 10h-5.3z"/></svg></div>
+        <div class="txt"><div class="lab">VOLTAGE</div><div class="val">12<small>V</small></div></div>
+        <div class="mi"><div class="ladder"><i></i><i></i><i class="on"></i></div></div>
+      </div>
+
+      <div class="row" style="color:#C05BFF">
+        <div class="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 8.5c-3 0-3 7 0 7s3-7 6-7 3 7 6 7 3-7 0-7"/></svg></div>
+        <div class="txt"><div class="lab">ADAPTIVE</div><div class="val" style="color:#C05BFF">OFF</div></div>
+        <div class="mi"><div class="dotled off"></div></div>
+      </div>
+
+      <div class="row" style="color:#18DFFF">
+        <div class="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.8v18.4M3.5 7.4l17 9.2M20.5 7.4l-17 9.2M12 2.8l2 2.6M12 2.8L10 5.4"/></svg></div>
+        <div class="txt"><div class="lab">PELTIER</div><div class="val" style="color:#18DFFF">ON</div></div>
+        <div class="mi"><div class="dotled"></div></div>
+      </div>
+
+      <div class="row" style="color:#38E3AD">
+        <div class="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-3 2-4 4-4 0 2-1.5 4-4 4zM12 14c0 3-2 4-4 4 0-2 1.5-4 4-4zM14 12c3 0 4 2 4 4-2 0-4-1.5-4-4zM10 12c-3 0-4-2-4-4 2 0 4 1.5 4 4z"/></svg></div>
+        <div class="txt"><div class="lab">Fan</div><div class="val" style="color:#38E3AD">ON</div></div>
+        <div class="mi"><div class="arc"></div></div>
+      </div>
+
+      <div class="row" style="color:#E0A44A">
+        <div class="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16.5a8 8 0 1116 0"/><path d="M12 16.5l4.2-4.4" stroke-width="2"/><circle cx="12" cy="16.5" r="1.3" fill="currentColor" stroke="none"/></svg></div>
+        <div class="txt"><div class="lab">FAN SPD</div><div class="val">60<small>%</small></div></div>
+        <div class="mi"><div class="arc" style="background:conic-gradient(currentColor 0 60%,#20293A 60% 100%)"></div></div>
+      </div>
+    </div>
+
+    <div class="art">
+      <img src="file:///workspace/je/app/assets/jexfyzcooler.png">
+    </div>
+  </div>
+
+  <div class="notify">
+    <div class="n1"></div>
+    <div class="t">P1 SESSION READY</div>
+    <div class="s">12V · 60%</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on">HOME</div><div class="tab">CTRL</div><div class="tab">ADAPT</div><div class="tab">LED</div><div class="tab">TEMP</div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><b>RAIL</b><em>HARDWARE SELECTOR</em></div>
+    <div class="body">
+      <div class="rail">
+        <div class="r"><b>5V</b><span>0.7A</span></div>
+        <div class="r"><b>9V</b><span>0.9A</span></div>
+        <div class="r on"><b>12V</b><span>ACTIVE</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><b>TREND</b><em>LAST 60 S</em></div>
+    <div class="body">
+      <div style="display:flex;align-items:flex-end;gap:10px">
+        <div style="flex:1">
+          <svg width="100%" height="52" viewBox="0 0 280 52" preserveAspectRatio="none">
+            <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#38E3AD" stop-opacity=".38"/><stop offset="1" stop-color="#38E3AD" stop-opacity="0"/>
+            </linearGradient></defs>
+            <path d="M0 40 L20 36 L40 38 L60 30 L80 33 L100 27 L120 29 L140 22 L160 25 L180 20 L200 23 L220 17 L240 19 L260 15 L280 16 L280 52 L0 52 Z" fill="url(#g)"/>
+            <path d="M0 40 L20 36 L40 38 L60 30 L80 33 L100 27 L120 29 L140 22 L160 25 L180 20 L200 23 L220 17 L240 19 L260 15 L280 16" fill="none" stroke="#38E3AD" stroke-width="1.6"/>
+            <line x1="0" y1="9" x2="280" y2="9" stroke="#E0A44A" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>
+          </svg>
+          <div class="marks"><span>0 S</span><span>LIMIT 45 °C</span><span>60 S</span></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:8px;font-weight:800;letter-spacing:.1em;color:#6F7B8E">Δ 60 S</div>
+          <div style="font-size:15px;font-weight:900;color:#38E3AD;margin-top:2px">−1.8 °C</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

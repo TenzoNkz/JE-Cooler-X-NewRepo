@@ -46,7 +46,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('FAN'), findsNothing);
-    expect(find.text('FAN SPEED'), findsOneWidget);
+    expect(find.text('FAN SPD'), findsOneWidget);
 
     final reloaded = await SettingsRepository(preferences: harness.preferences).load();
     expect(reloaded.hiddenHomeRows, contains('FAN'));

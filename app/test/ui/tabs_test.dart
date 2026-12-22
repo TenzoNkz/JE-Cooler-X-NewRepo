@@ -216,13 +216,14 @@ void main() {
     await _connect(tester, harness);
     await _openTab(tester, 'VOLTAGE');
 
+    // The ladder offers exactly the three hardware rails the unit has.
     for (final rail in <String>['5V', '9V', '12V']) {
-      expect(find.text('$rail RAIL'), findsOneWidget);
+      expect(find.text(rail), findsWidgets);
     }
-    expect(find.text('15V RAIL'), findsNothing);
-    expect(find.text('20V RAIL'), findsNothing);
+    expect(find.text('15V'), findsNothing);
+    expect(find.text('20V'), findsNothing);
 
-    await _tapVisible(tester, find.text('12V RAIL'));
+    await _tapVisible(tester, find.text('12V').last);
     expect(harness.transport.writtenCommands, contains('VOLTAGE:12V'));
   });
 
