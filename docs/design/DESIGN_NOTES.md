@@ -593,3 +593,14 @@ The latest published App package is Build #167 / Actions run `44510421466` / job
 **Visual contract.** The Settings renderer was moved without an approved composition, palette, typography, spacing, control-size or native overlay appearance change. The existing Size/Opacity Slider semantic labels and locale-formatted values are retained. The tested Flutter matrix covers 350/420-dp widths, EN/ID and Light/Dark; this is widget evidence only, not actual Android/OEM rendering. Whole-App visual acceptance remains **VISUAL NOT VERIFIED**.
 
 **Validation evidence.** Validation Only #327 / run 46113283625 / job 140881362489, exact source/test SHA 048c22ba4722848b962dc58d5b3e9dc7fe994961, terminal SUCCESS: locked dependencies PASS; formatter 62 files / 0 changed; analyzer 159 info diagnostics, zero warnings/errors; 359/359 Flutter tests PASS. No native service start is performed by the Flutter widget tests.
+
+
+## Home UI batch — thermal ramp, 30 dp audit, row typography, touch targets — 2026-12-22
+
+**Thermal ramp.** The battery and hotside palettes interpolate lightness, chroma and the shortest hue arc in Oklch, with stops `0/.14/.40/.72/1`. Amber must land on the middle of the band: with the amber stop later than 40 %, 35 °C sat inside the cyan → amber transit and rendered as khaki (`#E0D379`, Oklch hue 101) instead of amber (hue ≤ 86). 32–33 °C is the only cyan → amber transit left, and hue, chroma and lightness are guarded across 31–39 °C. Visual colour never replaces firmware-owned thermal protection.
+
+**Home row composition stays locked.** The 45 dp row, 42 dp tile, 30 dp glyph, 13 dp label line and 18 dp value line are the contract. The label line is the binding constraint: 19 characters at 11 px need ~130 dp and the column offers 59 dp, so the longest EN/ID label renders at scale 0.69 (360 dp) and 0.54 (320 dp). That is recorded as a limitation of the locked composition, not a licence to restructure the row. Telemetry values never ellipsise — they scale down inside their fixed line, so a value can never lose characters on a narrow canvas.
+
+**Touch floor.** Every independent interactive target is ≥ 48 dp. The compact list theme must set `minTileHeight` to `JexLayoutTokens.minimumTouchTarget`; `dense: true` with a -0.5 vertical density otherwise renders `RadioListTile` rows at 46 dp. `IconButton` defaults keep a 40 dp visual box but pad the hit area to 48 dp, which is compliant.
+
+**Non-text contrast.** A tile accent is resolved to 3.25:1 and its frame edge to 3:1 against the tile surface in light mode; dark mode keeps the raw accent. The unknown-voltage rail outline holds the same 3:1 floor so "no reading" stays distinguishable. The permanent guard `app/test/jex_home_glyph_guard_test.dart` re-measures all seven Home glyphs at 30 dp in both themes.
