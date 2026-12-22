@@ -72,7 +72,8 @@ void main() {
     // is what the neutral frames remove.
     final accents = frames.map((f) => f.accent).toSet();
     expect(accents.length, greaterThan(3));
-    expect(frames.every((f) => f.glyph is JeGlyph), isTrue);
+    // Every reading uses the same frame geometry; only the glyph differs.
+    expect(frames.map((f) => f.size).toSet(), <double>{42});
   });
 
   testWidgets('an unavailable reading is shown as unavailable, not as zero', (
