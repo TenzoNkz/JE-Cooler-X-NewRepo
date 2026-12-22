@@ -452,7 +452,7 @@ class AboutSettingsPage extends StatelessWidget {
 
   final AppController controller;
 
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.1.1';
   static const String buildLabel = 'Flutter first-party build';
 
   @override

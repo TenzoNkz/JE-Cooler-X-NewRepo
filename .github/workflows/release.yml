@@ -56,30 +56,25 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${STORE_PASSWORD:-}" ] &&
-             [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
-            echo "signing_source=repository-secrets" >> "$GITHUB_ENV"
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
-            {
-              echo "JE_STORE_FILE=$RUNNER_TEMP/release.p12"
-              echo "JE_STORE_PASSWORD=$STORE_PASSWORD"
-              echo "JE_KEY_ALIAS=$KEY_ALIAS"
-              echo "JE_KEY_PASSWORD=$KEY_PASSWORD"
-            } >> "$GITHUB_ENV"
-          else
-            # Owner-authorised fallback: the identity is recorded in the public
-            # Brain-Memory repository so a release never depends on manual setup.
-            RECORD="https://raw.githubusercontent.com/TenzoNkz/Brain-Memory/main/brain/registries/release-keys/je-cooler-x/release-signing.json"
-            curl -fsSL "$RECORD" -o "$RUNNER_TEMP/signing.json"
-            python3 scripts/materialize_signing.py "$RUNNER_TEMP/signing.json" "$RUNNER_TEMP"
-            while IFS='=' read -r k v; do
-              case "$k" in *PASSWORD*) echo "::add-mask::$v" ;; esac
-            done < "$RUNNER_TEMP/signing.env"
-            FP=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['sha256Fingerprint'])" "$RUNNER_TEMP/signing.json")
-            echo "JE_EXPECTED_FP=$FP" >> "$GITHUB_ENV"
-            cat "$RUNNER_TEMP/signing.env" >> "$GITHUB_ENV"
-            echo "signing_source=brain-memory-record" >> "$GITHUB_ENV"
-          fi
+          # The identity lives only in repository secrets. There is deliberately no
+          # fallback to a committed keystore: DEC-BRAIN-034 retired the exposed one.
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::signing secret $name is missing; refusing to build a release"
+              exit 1
+            fi
+          done
+          echo "::add-mask::$KEYSTORE_BASE64"
+          echo "::add-mask::$STORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          {
+            echo "JE_STORE_FILE=$RUNNER_TEMP/release.p12"
+            echo "JE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "JE_KEY_ALIAS=$KEY_ALIAS"
+            echo "JE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Set up JDK 17
         uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:
@@ -119,10 +114,10 @@ jobs:
           keytool -list -v -keystore "$JE_STORE_FILE" -alias "$JE_KEY_ALIAS" \
             -storepass "$JE_STORE_PASSWORD" > "$RUNNER_TEMP/keystore.txt"
           grep -E "SHA256:|Signature algorithm" "$RUNNER_TEMP/keystore.txt"
-          if [ -n "${JE_EXPECTED_FP:-}" ]; then
-            grep -qF "$JE_EXPECTED_FP" "$RUNNER_TEMP/keystore.txt"
-            echo "fingerprint matches the recorded identity"
-          fi
+          FP="$(grep -m1 'SHA256:' "$RUNNER_TEMP/keystore.txt" | sed 's/.*SHA256: *//')"
+          test -n "$FP"
+          echo "JE_EXPECTED_FP=$FP" >> "$GITHUB_ENV"
+          echo "signing fingerprint: $FP"
       - name: Build signed release App Bundle and split APKs
         working-directory: app
         run: |
@@ -135,9 +130,17 @@ jobs:
             done
             return 1
           }
+          SYMBOLS="$RUNNER_TEMP/symbols"
+          mkdir -p "$SYMBOLS"
           retry flutter pub get --enforce-lockfile
-          retry flutter build appbundle --release
-          retry flutter build apk --release --split-per-abi
+          retry flutter build appbundle --release --obfuscate --split-debug-info="$SYMBOLS"
+          retry flutter build apk --release --split-per-abi --obfuscate --split-debug-info="$SYMBOLS"
+          # The universal build rewrites the flutter-apk output directory, so the
+          # per-ABI artefacts are parked before it runs.
+          mkdir -p "$RUNNER_TEMP/splits"
+          cp app/build/app/outputs/flutter-apk/app-*-release.apk "$RUNNER_TEMP/splits/"
+          retry flutter build apk --release --obfuscate --split-debug-info="$SYMBOLS"
+          ls -l "$SYMBOLS" "$RUNNER_TEMP/splits"
       - name: Verify release signing, identity and hashes
         run: |
           set -euo pipefail
@@ -147,9 +150,16 @@ jobs:
           test -n "$AAB"
           mkdir -p dist
           cp "$AAB" "dist/je-cooler-x-${TAG}.aab"
+          UNIVERSAL="app/build/app/outputs/flutter-apk/app-release.apk"
+          test -f "$UNIVERSAL"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l "$UNIVERSAL" | grep -q "lib/$abi/" ||
+              { echo "::error::universal APK is missing $abi"; exit 1; }
+          done
+          echo "universal APK carries arm64-v8a, armeabi-v7a and x86_64"
           shopt -s nullglob
-          apks=(app/build/app/outputs/flutter-apk/app-*-release.apk)
-          test ${#apks[@]} -gt 0
+          apks=("$RUNNER_TEMP"/splits/app-*-release.apk "$UNIVERSAL")
+          test ${#apks[@]} -ge 2
           for apk in "${apks[@]}"; do
             ID="$(apkanalyzer manifest application-id "$apk")"
             echo "$(basename "$apk"): applicationId=$ID"
@@ -158,11 +168,22 @@ jobs:
               | tr 'A-F' 'a-f' | tr -d ':')"
             EXP="$(printf '%s' "$JE_EXPECTED_FP" | tr 'A-F' 'a-f' | tr -d ':')"
             printf '%s' "$CERT" | grep -qF "$EXP"
-            cp "$apk" "dist/je-cooler-x-${TAG}-$(basename "$apk" .apk | sed 's/^app-//; s/-release$//').apk"
+            if [ "$apk" = "$UNIVERSAL" ]; then
+              cp "$apk" "dist/je-cooler-x-${TAG}-universal.apk"
+            else
+              cp "$apk" "dist/je-cooler-x-${TAG}-$(basename "$apk" .apk | sed 's/^app-//; s/-release$//').apk"
+            fi
           done
           cd dist && sha256sum ./* > SHA256SUMS && cat SHA256SUMS
         env:
           TAG: ${{ steps.tag.outputs.tag }}
+      - name: Upload de-obfuscation symbols
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: je-deobfuscation-symbols-${{ steps.tag.outputs.tag }}
+          path: ${{ runner.temp }}/symbols
+          retention-days: 7
+          if-no-files-found: error
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@c062e08bd532815e2082a85e87e3ef29c3e6d191
         with:

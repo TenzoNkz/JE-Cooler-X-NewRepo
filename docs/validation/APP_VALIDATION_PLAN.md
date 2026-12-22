@@ -50,3 +50,33 @@ The `DeviceStateReducerTest` also verifies unknown P1 keys are ignored both as s
 - Kotlin Gradle Plugin 2.5.0 fully supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1. Retain this tested upper bound; do not raise AGP or Gradle independently of the Kotlin plugin compatibility matrix.
 - Official release and compatibility references: https://developer.android.com/jetpack/androidx/releases/core ; https://developer.android.com/jetpack/androidx/releases/activity ; https://developer.android.com/jetpack/androidx/releases/lifecycle ; https://github.com/Kotlin/kotlinx.coroutines/releases/tag/1.11.0 ; https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin ; https://developer.android.com/build/releases/gradle-plugin .
 - This dependency-only update does not alter the JE P1/BLE protocol, application identity, permissions, storage behavior, foreground service, overlay, notification or fail-closed official-App identity boundary.
+
+## Hardened release lane — 2026-12-22 (DEC-BRAIN-034)
+
+The release lane now produces an artefact that is deliberately harder to reverse
+engineer, and a single universal APK for private distribution.
+
+| Gate | How it is proven |
+|---|---|
+| R8 code and resource shrinking | `isMinifyEnabled` and `isShrinkResources` in the release build type, with `app/android/app/proguard-rules.pro` |
+| Dart AOT obfuscation | `--obfuscate --split-debug-info` on the bundle and both APK builds |
+| Universal APK covers every ABI | `unzip -l` asserts `lib/arm64-v8a`, `lib/armeabi-v7a` and `lib/x86_64` |
+| Signing identity | keystore decoded from repository secrets only; the workflow fails closed when a secret is missing; `apksigner verify --print-certs` must match the fingerprint derived from that keystore |
+| De-obfuscation symbols | uploaded as a 7-day workflow artefact, never attached to the release |
+
+Signing identity for `v1.1.1` and later: alias `je-cooler-x-2026`, RSA 4096,
+SHA256withRSA, valid 2026-12-22 to 2056-12-14, SHA-256 fingerprint
+`30:E8:65:19:E2:29:D7:80:D5:35:E6:8D:AE:83:72:3B:D1:AC:A8:D2:52:07:F9:4A:9F:5D:9C:28:9E:7F:4A:0A`.
+
+The previous identity (`je-cooler-x`) is retired: its keystore and passwords were
+exposed in a public repository and purged from history on 2026-12-22. Android
+refuses to update an install signed by a different key, so an existing `v1.0.0` or
+`v1.1.0` install must be removed before installing `v1.1.1`.
+
+Obfuscation raises the cost of reverse engineering; it does not make a delivered
+APK impossible to decompile or patch. No anti-debug, root-detection, tamper-check
+or licensing mechanism is implemented, and none is claimed.
+
+Still NOT RUN: install and run on a real device, and a BLE session against real
+hardware. CI proves compilation, static analysis, tests and artefact integrity on
+the exact source SHA only.
