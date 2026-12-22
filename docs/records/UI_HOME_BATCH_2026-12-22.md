@@ -125,7 +125,23 @@ overlays) and 3:1 (frame edge) against the tile surface. Asserted in
 | Goldens | PASS (regenerated) | `home_status_icons_{dark,light}.png`, `jex_signal_icon_atlas_{dark,light}.png` |
 | Repository inventory / layout / Markdown | PASS | 238 tracked files, 42 required files, 125 files linked |
 | Repository contract tests | PASS | 53 tests |
-| Android Source Validation | NOT RUN | no Android SDK in this environment (`flutter doctor`: "Unable to locate Android SDK"); the gate is the repository workflow and needs a push |
-| Non-publishing Debug APK | NOT RUN | `flutter build apk --debug` stops at "No Android SDK found" |
+| Android Source Validation | PASS after push | run `51162040134` SUCCESS on `bf86d42` |
+| Non-publishing Debug APK | PASS after push | run `51162617257` SUCCESS on `bf86d42` |
+| Documentation Validation | PASS after push | run `51162040206` SUCCESS on `bf86d42` |
+
+These two Android gates could not run inside the sandbox that produced the commits: it
+has no Android SDK, and `flutter build apk --debug` stopped at "No Android SDK found".
+They were proven by pushing `bf86d42` and letting the repository workflows run.
+
+## Debug artifact at `bf86d42`
+
+| Field | Value |
+|---|---|
+| Workflow run | `51162617257` — Non-publishing Debug APK, all 12 steps SUCCESS |
+| Artifact | `je-cooler-x-debug-apk` id `17589384971`, archive 87,658,063 bytes |
+| APK | `app-debug.apk`, 166,807,149 bytes |
+| APK SHA-256 | `524005c3ed0c8c09fc752173165f019abdd1f859bf232fd7685f68a09e9d78a7` |
+| Package | `com.horizontalzzz.jexfyz.debug`, versionCode 7, compileSdk 37, targetSdk 36 |
+| Label | `JE Cooler` |
 
 Release v1.4.1 was not requested and was not produced.
