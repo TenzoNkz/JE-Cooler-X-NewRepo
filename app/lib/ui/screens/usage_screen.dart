@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/storage/usage_stats_repository.dart';
 import '../../design/widgets/je_controls.dart';
@@ -46,11 +47,11 @@ class _UsageScreenState extends State<UsageScreen> {
   }
 
   UsageReport get _report => UsageAnalytics.build(
-        points: _points,
-        window: _window,
-        nowMillis: _nowMillis ?? 0,
-        hotLimitC: widget.controller.settings.hotLimitC.toDouble(),
-      );
+    points: _points,
+    window: _window,
+    nowMillis: _nowMillis ?? 0,
+    hotLimitC: widget.controller.settings.hotLimitC.toDouble(),
+  );
 
   Future<void> _clear() async {
     final confirmed = await showDialog<bool>(
@@ -90,7 +91,7 @@ class _UsageScreenState extends State<UsageScreen> {
           IconButton(
             tooltip: 'Clear history',
             onPressed: report.hasData ? _clear : null,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(PhosphorIconsRegular.trash),
           ),
         ],
       ),
@@ -132,7 +133,8 @@ class _UsageScreenState extends State<UsageScreen> {
                 const SizedBox(height: 10),
                 JeSectionTitle(
                   UsageMetrics.label(_metric),
-                  subtitle: '${metric.sampleCount} samples in ${report.window.label}',
+                  subtitle:
+                      '${metric.sampleCount} samples in ${report.window.label}',
                 ),
                 JeCard(
                   child: Column(
@@ -171,19 +173,25 @@ class _UsageScreenState extends State<UsageScreen> {
                           children: [
                             _Stat(
                               label: 'ON SHARE',
-                              value: metric.sampleCount == 0 ? null : metric.onShare * 100,
+                              value: metric.sampleCount == 0
+                                  ? null
+                                  : metric.onShare * 100,
                               suffix: '%',
                               decimals: 0,
                             ),
                             _Stat(
                               label: 'ON TIME',
-                              value: (metric.stateDurationsMillis['ON'] ?? 0) / 60000,
+                              value:
+                                  (metric.stateDurationsMillis['ON'] ?? 0) /
+                                  60000,
                               suffix: ' min',
                               decimals: 0,
                             ),
                             _Stat(
                               label: 'OFF TIME',
-                              value: (metric.stateDurationsMillis['OFF'] ?? 0) / 60000,
+                              value:
+                                  (metric.stateDurationsMillis['OFF'] ?? 0) /
+                                  60000,
                               suffix: ' min',
                               decimals: 0,
                             ),
@@ -253,14 +261,20 @@ class _UsageScreenState extends State<UsageScreen> {
                 JeCard(
                   child: Column(
                     children: [
-                      _CoverageRow(label: 'Sessions', value: '${report.sessionCount}'),
-                      _CoverageRow(label: 'Samples', value: '${report.sampleCount}'),
+                      _CoverageRow(
+                        label: 'Sessions',
+                        value: '${report.sessionCount}',
+                      ),
+                      _CoverageRow(
+                        label: 'Samples',
+                        value: '${report.sampleCount}',
+                      ),
                       _CoverageRow(
                         label: 'Sessions with HOT data',
                         value: report.coveragePercent == null
                             ? '--'
                             : '${report.coverageSessions} '
-                                '(${report.coveragePercent!.toStringAsFixed(0)}%)',
+                                  '(${report.coveragePercent!.toStringAsFixed(0)}%)',
                       ),
                     ],
                   ),
@@ -268,9 +282,10 @@ class _UsageScreenState extends State<UsageScreen> {
                 if (!report.hasData) ...[
                   const SizedBox(height: 10),
                   const JeInfoBanner(
-                    message: 'No samples in this window yet. History starts once a P1 '
+                    message:
+                        'No samples in this window yet. History starts once a P1 '
                         'session delivers firmware telemetry.',
-                    icon: Icons.info_outline,
+                    icon: PhosphorIconsRegular.info,
                   ),
                 ],
               ],
@@ -345,7 +360,10 @@ class _TemperatureRow extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           '${_format(latest)} · avg ${_format(average)} · max ${_format(maximum)}',
-          style: TextStyle(fontSize: 10.5, color: theme.colorScheme.onSurfaceVariant),
+          style: TextStyle(
+            fontSize: 10.5,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/je_metrics.dart';
@@ -89,6 +90,20 @@ class _DashboardShellState extends State<DashboardShell> {
                                       MediaQuery.disableAnimationsOf(context)
                                       ? JeMotion.reducedMotionTransition
                                       : JeMotion.stateTransition,
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeInCubic,
+                                  transitionBuilder: (child, animation) {
+                                    return FadeTransition(
+                                      opacity: animation,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: const Offset(0, 0.02),
+                                          end: Offset.zero,
+                                        ).animate(animation),
+                                        child: child,
+                                      ),
+                                    );
+                                  },
                                   child: SingleChildScrollView(
                                     key: ValueKey<int>(_tabIndex),
                                     padding: EdgeInsets.fromLTRB(
@@ -174,8 +189,10 @@ class _TabStrip extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelected;
 
-  /// Labels only, exactly as the predecessor rendered them: no icons, one
-  /// solid selected pill and a quieter unselected pill.
+  /// Labels only, as the predecessor rendered them. Selection reads from a
+  /// raised pill on an inset track instead of a near-invisible tint, which was
+  /// the predecessor's weakest affordance. The track keeps a 48 dp tap height
+  /// while the visible pill stays at the predecessor's 38 dp.
   static const List<String> tabs = [
     'VOLTAGE',
     'CONTROL',
@@ -188,69 +205,105 @@ class _TabStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final metrics = JeMetrics.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return SizedBox(
-      height: JeSpacing.tabStripHeight * metrics.scale,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: JeSpacing.tabStripHorizontalInset * metrics.scale,
-        ),
-        child: Row(
+    final trackColor = dark ? const Color(0xFF101319) : const Color(0xFFE7EAF0);
+    final selectedColor = dark
+        ? const Color(0xFF2B303A)
+        : const Color(0xFFFFFFFF);
+    final selectedBorder = dark
+        ? const Color(0xFF3E4450)
+        : const Color(0xFFD2D7E0);
+    final selectedText = dark ? Colors.white : const Color(0xFF16181D);
+    final unselectedText = dark
+        ? const Color(0xFF8B92A1)
+        : const Color(0xFF5C6370);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: JeSpacing.tabStripHorizontalInset * metrics.scale,
+      ),
+      child: SizedBox(
+        height: JeSpacing.tabStripHeight * metrics.scale,
+        child: Stack(
           children: [
-            for (var i = 0; i < tabs.length; i++)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2 * metrics.scale),
-                  child: Semantics(
-                    container: true,
-                    button: true,
-                    selected: i == index,
-                    inMutuallyExclusiveGroup: true,
-                    label: tabs[i],
-                    onTap: () => onSelected(i),
-                    child: ExcludeSemantics(
-                      child: InkWell(
-                        key: ValueKey<String>('je-tab-${tabs[i]}'),
-                        borderRadius: BorderRadius.circular(12 * metrics.scale),
-                        onTap: () => onSelected(i),
-                        child: Center(
-                          child: Container(
-                            width: double.infinity,
-                            height: JeLayout.tabPillHeight * metrics.scale,
-                            alignment: Alignment.center,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 3 * metrics.scale,
-                            ),
-                            decoration: BoxDecoration(
-                              color: i == index
-                                  ? const Color(0xFF17181C)
-                                  : (dark
-                                        ? const Color(0xFF22242A)
-                                        : const Color(0xFFE4E7EC)),
-                              borderRadius: BorderRadius.circular(
-                                12 * metrics.scale,
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: trackColor,
+                  borderRadius: BorderRadius.circular(13 * metrics.scale),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < tabs.length; i++)
+                  Expanded(
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      selected: i == index,
+                      inMutuallyExclusiveGroup: true,
+                      label: tabs[i],
+                      onTap: () => onSelected(i),
+                      child: ExcludeSemantics(
+                        child: GestureDetector(
+                          key: ValueKey<String>('je-tab-${tabs[i]}'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            if (i != index) HapticFeedback.selectionClick();
+                            onSelected(i);
+                          },
+                          child: Center(
+                            child: AnimatedContainer(
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 190),
+                              curve: Curves.easeOutCubic,
+                              height: JeLayout.tabPillHeight * metrics.scale,
+                              width: double.infinity,
+                              margin: EdgeInsets.symmetric(
+                                horizontal: 3 * metrics.scale,
                               ),
-                              border: Border.all(
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
                                 color: i == index
-                                    ? const Color(0xFF17181C)
-                                    : (dark
-                                          ? const Color(0xFF30323A)
-                                          : const Color(0xFFD6DAE1)),
-                              ),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                tabs[i],
-                                maxLines: 1,
-                                style: TextStyle(
+                                    ? selectedColor
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(
+                                  10 * metrics.scale,
+                                ),
+                                border: Border.all(
                                   color: i == index
-                                      ? Colors.white
-                                      : (dark
-                                            ? Colors.white70
-                                            : const Color(0xFF16181D)),
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: metrics.font(9),
-                                  letterSpacing: 0.05 * metrics.scale,
+                                      ? selectedBorder
+                                      : Colors.transparent,
+                                ),
+                                boxShadow: i == index && dark
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: .38,
+                                          ),
+                                          blurRadius: 6 * metrics.scale,
+                                          offset: Offset(0, 2 * metrics.scale),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  tabs[i],
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: i == index
+                                        ? selectedText
+                                        : unselectedText,
+                                    fontWeight: i == index
+                                        ? FontWeight.w900
+                                        : FontWeight.w700,
+                                    fontSize: metrics.font(9),
+                                    letterSpacing: 0.05 * metrics.scale,
+                                  ),
                                 ),
                               ),
                             ),
@@ -259,8 +312,8 @@ class _TabStrip extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
-              ),
+              ],
+            ),
           ],
         ),
       ),

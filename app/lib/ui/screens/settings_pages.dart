@@ -31,7 +31,10 @@ class JeSettingsHub extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
           children: [
-            JeSectionTitle('Appearance', subtitle: _appearanceLabel(settings.appearance)),
+            JeSectionTitle(
+              'Appearance',
+              subtitle: _appearanceLabel(settings.appearance),
+            ),
             JeCard(
               padding: EdgeInsets.zero,
               child: _SettingsTile(
@@ -39,10 +42,16 @@ class JeSettingsHub extends StatelessWidget {
                 key: const Key('settings-tile-appearance'),
                 title: 'Appearance',
                 subtitle: _appearanceLabel(settings.appearance),
-                onTap: () => _open(context, AppearanceSettingsPage(controller: controller)),
+                onTap: () => _open(
+                  context,
+                  AppearanceSettingsPage(controller: controller),
+                ),
               ),
             ),
-            JeSectionTitle('Language', subtitle: _languageLabel(settings.language)),
+            JeSectionTitle(
+              'Language',
+              subtitle: _languageLabel(settings.language),
+            ),
             JeCard(
               padding: EdgeInsets.zero,
               child: _SettingsTile(
@@ -50,7 +59,10 @@ class JeSettingsHub extends StatelessWidget {
                 key: const Key('settings-tile-language'),
                 title: 'Language',
                 subtitle: _languageLabel(settings.language),
-                onTap: () => _open(context, LanguageSettingsPage(controller: controller)),
+                onTap: () => _open(
+                  context,
+                  LanguageSettingsPage(controller: controller),
+                ),
               ),
             ),
             JeSectionTitle('Notifications'),
@@ -61,7 +73,10 @@ class JeSettingsHub extends StatelessWidget {
                 key: const Key('settings-tile-notifications'),
                 title: 'Notifications',
                 subtitle: _notificationSummary(settings),
-                onTap: () => _open(context, NotificationsSettingsPage(controller: controller)),
+                onTap: () => _open(
+                  context,
+                  NotificationsSettingsPage(controller: controller),
+                ),
               ),
             ),
             JeSectionTitle('Bluetooth'),
@@ -71,8 +86,13 @@ class JeSettingsHub extends StatelessWidget {
                 icon: PhosphorIconsRegular.bluetooth,
                 key: const Key('settings-tile-bluetooth'),
                 title: 'Bluetooth',
-                subtitle: settings.autoConnect ? 'Auto Connect is on (passive)' : 'Auto Connect is off',
-                onTap: () => _open(context, BluetoothSettingsPage(controller: controller)),
+                subtitle: settings.autoConnect
+                    ? 'Auto Connect is on (passive)'
+                    : 'Auto Connect is off',
+                onTap: () => _open(
+                  context,
+                  BluetoothSettingsPage(controller: controller),
+                ),
               ),
             ),
             JeSectionTitle('Dashboard and monitor'),
@@ -93,7 +113,9 @@ class JeSettingsHub extends StatelessWidget {
                     icon: PhosphorIconsRegular.deviceMobile,
                     key: const Key('settings-tile-floating-monitor'),
                     title: 'Floating monitor',
-                    subtitle: controller.overlayActive ? 'Overlay active' : 'Overlay off',
+                    subtitle: controller.overlayActive
+                        ? 'Overlay active'
+                        : 'Overlay off',
                     onTap: () => _open(
                       context,
                       FloatingMonitorScreen(controller: controller),
@@ -104,7 +126,8 @@ class JeSettingsHub extends StatelessWidget {
                     key: const Key('settings-tile-usage'),
                     title: 'Usage history',
                     subtitle: 'Local 30-day retention',
-                    onTap: () => _open(context, UsageScreen(controller: controller)),
+                    onTap: () =>
+                        _open(context, UsageScreen(controller: controller)),
                   ),
                 ],
               ),
@@ -117,7 +140,8 @@ class JeSettingsHub extends StatelessWidget {
                 key: const Key('settings-tile-about'),
                 title: 'About JE Cooler X',
                 subtitle: 'Version, identity status and licences',
-                onTap: () => _open(context, AboutSettingsPage(controller: controller)),
+                onTap: () =>
+                    _open(context, AboutSettingsPage(controller: controller)),
               ),
             ),
           ],
@@ -126,7 +150,8 @@ class JeSettingsHub extends StatelessWidget {
     );
   }
 
-  static String _appearanceLabel(JeAppearance appearance) => switch (appearance) {
+  static String _appearanceLabel(JeAppearance appearance) =>
+      switch (appearance) {
         JeAppearance.defaultAppearance => 'Default',
         JeAppearance.light => 'Light',
         JeAppearance.dark => 'Dark',
@@ -170,7 +195,9 @@ class _SettingsTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(JeRadius.card),
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: JeLayout.minimumTouchTarget + 8),
+          constraints: const BoxConstraints(
+            minHeight: JeLayout.minimumTouchTarget + 8,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
@@ -182,7 +209,10 @@ class _SettingsTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -196,7 +226,7 @@ class _SettingsTile extends StatelessWidget {
                 ),
               ),
               Icon(
-                Icons.chevron_right,
+                PhosphorIconsRegular.caretRight,
                 size: 20,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -215,7 +245,10 @@ class AppearanceSettingsPage extends StatelessWidget {
   final AppController controller;
 
   static const Map<JeAppearance, (String, String)> _options = {
-    JeAppearance.defaultAppearance: ('Default', 'Established dark graphite canvas'),
+    JeAppearance.defaultAppearance: (
+      'Default',
+      'Established dark graphite canvas',
+    ),
     JeAppearance.light: ('Light', 'Bright canvas with the same geometry'),
     JeAppearance.dark: ('Dark', 'Deepest canvas for night use'),
   };
@@ -229,7 +262,10 @@ class AppearanceSettingsPage extends StatelessWidget {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.all(12),
           children: [
-            JeSectionTitle('Theme', subtitle: 'Applies to the dashboard and every panel'),
+            JeSectionTitle(
+              'Theme',
+              subtitle: 'Applies to the dashboard and every panel',
+            ),
             for (final entry in _options.entries)
               JeCard(
                 padding: EdgeInsets.zero,
@@ -271,7 +307,9 @@ class LanguageSettingsPage extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 child: JeSelectRow(
                   badge: language == JeLanguage.english ? 'EN' : 'ID',
-                  title: language == JeLanguage.english ? 'English' : 'Indonesia',
+                  title: language == JeLanguage.english
+                      ? 'English'
+                      : 'Indonesia',
                   selected: controller.settings.language == language,
                   onTap: () => controller.updateSettings(
                     controller.settings.copyWith(language: language),
@@ -302,7 +340,10 @@ class NotificationsSettingsPage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              JeSectionTitle('Categories', subtitle: 'Alerts follow these switches'),
+              JeSectionTitle(
+                'Categories',
+                subtitle: 'Alerts follow these switches',
+              ),
               JeCard(
                 padding: EdgeInsets.zero,
                 child: Column(
@@ -339,14 +380,15 @@ class NotificationsSettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               JeInfoBanner(
-                message: 'The App never requests the notification permission on its own. '
+                message:
+                    'The App never requests the notification permission on its own. '
                     'Use the button below when you want alerts.',
                 icon: PhosphorIconsRegular.bellRinging,
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: controller.requestNotificationPermission,
-                icon: const Icon(Icons.notifications_active_outlined),
+                icon: const Icon(PhosphorIconsRegular.bellRinging),
                 label: const Text('Request notification permission'),
               ),
             ],
@@ -398,7 +440,8 @@ class _BluetoothSettingsPageState extends State<BluetoothSettingsPage> {
                 child: JeSwitchRow(
                   icon: PhosphorIconsRegular.plugsConnected,
                   label: 'Auto Connect',
-                  subtitle: 'Passive only: no prompt and no Bluetooth activation',
+                  subtitle:
+                      'Passive only: no prompt and no Bluetooth activation',
                   value: settings.autoConnect,
                   onChanged: (value) => widget.controller.updateSettings(
                     settings.copyWith(autoConnect: value),
@@ -406,14 +449,20 @@ class _BluetoothSettingsPageState extends State<BluetoothSettingsPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              JeSectionTitle('Known cooler', subtitle: 'Stored locally on this device'),
+              JeSectionTitle(
+                'Known cooler',
+                subtitle: 'Stored locally on this device',
+              ),
               JeCard(
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         _knownCooler ?? 'No cooler remembered yet',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -430,8 +479,9 @@ class _BluetoothSettingsPageState extends State<BluetoothSettingsPage> {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: () => showConnectionSheet(context, widget.controller),
-                icon: const Icon(Icons.bluetooth_searching),
+                onPressed: () =>
+                    showConnectionSheet(context, widget.controller),
+                icon: const Icon(PhosphorIconsRegular.bluetooth),
                 label: const Text('Open connection panel'),
               ),
               const SizedBox(height: 8),
@@ -493,7 +543,8 @@ class AboutSettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const JeInfoBanner(
-            message: 'Encrypted BLE and SYNC_READY do not prove official App identity. '
+            message:
+                'Encrypted BLE and SYNC_READY do not prove official App identity. '
                 'Trusted owner enrollment and Firmware-side signature verification are not deployed.',
           ),
           const SizedBox(height: 8),
@@ -512,7 +563,7 @@ class AboutSettingsPage extends StatelessWidget {
               applicationName: 'JE Cooler X',
               applicationVersion: appVersion,
             ),
-            icon: const Icon(Icons.description_outlined),
+            icon: const Icon(PhosphorIconsRegular.fileText),
             label: const Text('Open source licences'),
           ),
         ],
@@ -550,7 +601,10 @@ class _AboutRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

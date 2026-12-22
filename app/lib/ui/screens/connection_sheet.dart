@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../design/widgets/je_widgets.dart';
 import '../../domain/models.dart';
@@ -6,7 +7,10 @@ import '../state/app_controller.dart';
 
 /// Opens the connection panel as a modal sheet, matching the predecessor's
 /// connection sheet presentation.
-Future<void> showConnectionSheet(BuildContext context, AppController controller) {
+Future<void> showConnectionSheet(
+  BuildContext context,
+  AppController controller,
+) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -134,7 +138,10 @@ class _JeConnectionBodyState extends State<JeConnectionBody> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   _error!,
-                  style: TextStyle(fontSize: 11, color: theme.colorScheme.error),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.error,
+                  ),
                 ),
               ),
             const SizedBox(height: 8),
@@ -145,7 +152,7 @@ class _JeConnectionBodyState extends State<JeConnectionBody> {
               children: [
                 FilledButton.icon(
                   onPressed: _scanning ? null : _scan,
-                  icon: const Icon(Icons.bluetooth_searching),
+                  icon: const Icon(PhosphorIconsRegular.bluetooth),
                   label: Text(_scanning ? 'Scanning…' : 'Scan for JE Cooler'),
                 ),
                 OutlinedButton(
@@ -162,7 +169,10 @@ class _JeConnectionBodyState extends State<JeConnectionBody> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   'No devices yet. Start a scan to look for a JE Cooler advertising the P1 service.',
-                  style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             for (final device in _devices)
@@ -195,14 +205,20 @@ class _JeConnectionBodyState extends State<JeConnectionBody> {
                 ),
               ),
             const SizedBox(height: 8),
-            JeSectionTitle('Known cooler', subtitle: 'Stored locally on this device only'),
+            JeSectionTitle(
+              'Known cooler',
+              subtitle: 'Stored locally on this device only',
+            ),
             JeCard(
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       _knownCooler ?? 'No cooler remembered yet',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   TextButton(
@@ -215,7 +231,10 @@ class _JeConnectionBodyState extends State<JeConnectionBody> {
             const SizedBox(height: 4),
             Text(
               'Identity: ${state.identityAuthorization}',
-              style: TextStyle(fontSize: 10.5, color: theme.colorScheme.onSurfaceVariant),
+              style: TextStyle(
+                fontSize: 10.5,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         );

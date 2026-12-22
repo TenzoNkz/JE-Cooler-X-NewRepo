@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/storage/settings_repository.dart';
 import '../../domain/models.dart';
@@ -59,15 +60,31 @@ class JeSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final metrics = JeMetrics.of(context);
     return Padding(
-      padding: const EdgeInsets.only(
-        left: JeSpacing.sectionTitleHorizontalInset,
-        right: JeSpacing.sectionTitleHorizontalInset,
-        top: JeSpacing.sectionTitleTopInset,
-        bottom: JeSpacing.sectionTitleBottomInset,
+      padding: EdgeInsets.only(
+        left: JeSpacing.sectionTitleHorizontalInset * metrics.scale,
+        right: JeSpacing.sectionTitleHorizontalInset * metrics.scale,
+        top: JeSpacing.sectionTitleTopInset * metrics.scale,
+        bottom: JeSpacing.sectionTitleBottomInset * metrics.scale,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Accent tick: anchors each section without adding a second colour
+          // weight or a divider line.
+          Padding(
+            padding: EdgeInsets.only(top: metrics.dp(2)),
+            child: Container(
+              width: metrics.dp(3),
+              height: metrics.dp(13),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(metrics.dp(2)),
+              ),
+            ),
+          ),
+          SizedBox(width: metrics.dp(8)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,17 +92,20 @@ class JeSectionTitle extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: JeTypography.sectionTitle,
+                    fontSize: metrics.font(JeTypography.sectionTitle),
                     fontWeight: FontWeight.w800,
+                    letterSpacing: 0.1 * metrics.scale,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: JeSpacing.sectionSubtitleGap),
+                  SizedBox(
+                    height: JeSpacing.sectionSubtitleGap * metrics.scale,
+                  ),
                   Text(
                     subtitle!,
                     style: TextStyle(
-                      fontSize: JeTypography.sectionSubtitle,
+                      fontSize: metrics.font(JeTypography.sectionSubtitle),
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -559,7 +579,9 @@ class JeNotifyStrip extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            isError ? Icons.error_outline : Icons.circle,
+            isError
+                ? PhosphorIconsRegular.warningCircle
+                : PhosphorIconsRegular.circle,
             size: isError ? 13 : 7,
             color: tint,
           ),

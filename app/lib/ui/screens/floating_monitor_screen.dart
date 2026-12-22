@@ -44,7 +44,10 @@ class _FloatingMonitorScreenState extends State<FloatingMonitorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF111213).withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(999),
@@ -65,17 +68,23 @@ class _FloatingMonitorScreenState extends State<FloatingMonitorScreen> {
                         final enabled = await controller.enableOverlay();
                         if (!mounted) return;
                         setState(() {
-                          _status = enabled
-                              ? 'Floating monitor enabled.'
-                              : 'Allow display over other apps, then try again.';
+                          _status = enabled ? 'Floating monitor enabled.' : 'Allow display over other apps, then try again.';
                         });
                       },
-                      icon: Icon(active ? Icons.check_circle_outline : Icons.layers_outlined),
-                      label: Text(active ? 'Monitor running' : 'Enable floating monitor'),
+                      icon: Icon(
+                        active
+                            ? PhosphorIconsRegular.checkCircle
+                            : PhosphorIconsRegular.stackSimple,
+                      ),
+                      label: Text(
+                        active ? 'Monitor running' : 'Enable floating monitor',
+                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton(
-                      onPressed: active ? () => controller.disableOverlay() : null,
+                      onPressed: active
+                          ? () => controller.disableOverlay()
+                          : null,
                       child: const Text('Stop monitor'),
                     ),
                     if (_status != null) ...[
@@ -93,7 +102,8 @@ class _FloatingMonitorScreenState extends State<FloatingMonitorScreen> {
               ),
               JeSectionTitle(
                 'Fields',
-                subtitle: 'Choose the values the overlay and notification carry',
+                subtitle:
+                    'Choose the values the overlay and notification carry',
               ),
               JeCard(
                 padding: EdgeInsets.zero,

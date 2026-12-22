@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/storage/settings_repository.dart';
 import '../je_tokens.dart';
@@ -27,7 +28,8 @@ class JeStatusOrb extends StatefulWidget {
   State<JeStatusOrb> createState() => _JeStatusOrbState();
 }
 
-class _JeStatusOrbState extends State<JeStatusOrb> with SingleTickerProviderStateMixin {
+class _JeStatusOrbState extends State<JeStatusOrb>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2600),
@@ -68,13 +70,15 @@ class _JeStatusOrbState extends State<JeStatusOrb> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = JePalette.of(
-      theme.brightness == Brightness.dark ? JeAppearance.defaultAppearance : JeAppearance.light,
+      theme.brightness == Brightness.dark
+          ? JeAppearance.defaultAppearance
+          : JeAppearance.light,
     );
     final color = widget.failed
         ? palette.error
         : widget.active
-            ? palette.primary
-            : theme.colorScheme.onSurfaceVariant;
+        ? palette.primary
+        : theme.colorScheme.onSurfaceVariant;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return ExcludeSemantics(
@@ -86,17 +90,21 @@ class _JeStatusOrbState extends State<JeStatusOrb> with SingleTickerProviderStat
           builder: (context, child) {
             final t = reduceMotion ? 0.0 : _controller.value;
             return CustomPaint(
-              painter: _OrbPainter(color: color, progress: t, active: widget.active),
+              painter: _OrbPainter(
+                color: color,
+                progress: t,
+                active: widget.active,
+              ),
               child: child,
             );
           },
           child: Center(
             child: Icon(
               widget.failed
-                  ? Icons.link_off
+                  ? PhosphorIconsRegular.linkBreak
                   : widget.active
-                      ? Icons.ac_unit
-                      : Icons.bluetooth,
+                  ? PhosphorIconsRegular.snowflake
+                  : PhosphorIconsRegular.bluetooth,
               size: widget.size * 0.42,
               color: color,
             ),
@@ -108,7 +116,11 @@ class _JeStatusOrbState extends State<JeStatusOrb> with SingleTickerProviderStat
 }
 
 class _OrbPainter extends CustomPainter {
-  _OrbPainter({required this.color, required this.progress, required this.active});
+  _OrbPainter({
+    required this.color,
+    required this.progress,
+    required this.active,
+  });
 
   final Color color;
   final double progress;
