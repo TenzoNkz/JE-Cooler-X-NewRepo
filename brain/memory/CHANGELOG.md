@@ -2,6 +2,13 @@
 
 Newest first. Each entry names the exact commit and the gate evidence behind it. Earlier history is in Git.
 
+## 2026-12-22 — Release candidate `v1.2.0` (`e88fa8f`)
+
+- Version name restored to the owner identity `Telegram @horizontalzzz` in Gradle and in About; semantic version `1.2.0`, version code `4`.
+- Added `tests/repository/test_release_contract.py` (identity, packaging, signing, publication) and `.github/workflows/android-release-dry-run.yml`, a dispatch-only release compile check that asserts the debug certificate and cannot upload or publish.
+- Release run `51031106693` succeeded: signed AAB, three split APKs, universal APK and `SHA256SUMS`, all created as a draft. Verified by reading the downloaded artifacts back, not by trusting the log.
+- `docs/validation/RELEASE_READINESS.md` lists every public-release gate and its state. Publishing and Play Console work remain owner gates.
+
 ## 2026-12-22 — Structure, retry and rail-colour gaps closed (`676dcba`)
 
 - Structure: added `.agents/skills/` with a byte-identical `.github/skills/` mirror, `brain/integration/`, `brain/registries/`, ten `docs/` categories, `evidence/{app,firmware,hardware,repository}/`, `hardware/` with seven categories and `tests/{app,firmware,integration}/`, plus the six missing governance records and the legacy design, protocol and safety reference set with provenance.

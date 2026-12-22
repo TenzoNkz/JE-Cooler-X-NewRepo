@@ -11,6 +11,13 @@
 - Production Release/signing, firmware, OTA and physical operations: NOT AUTHORIZED by this package.
 - Parent package: BRAIN-JE-LOGOS-UNBLOCK-002; this is a recovery/resumption, not a new package.
 
+## Release candidate — 2026-12-22 (`e88fa8f`, tag `v1.2.0`)
+
+- Version name is the owner identity again: `Telegram @horizontalzzz`, pinned in `app/android/app/build.gradle.kts` rather than inherited from the pubspec, mirrored in About and guarded by `app/test/ui/settings_pages_test.dart` and `tests/repository/test_release_contract.py`. Semantic version `1.2.0`, version code `4`.
+- Release run `51031106693` on tag `v1.2.0` succeeded end to end and produced a **draft** with six verified assets. Read-back from the downloaded files: universal APK reports `com.horizontalzzz.jexfyz` / `Telegram @horizontalzzz` / code `4`; split APK reports code `2004` (Flutter ABI multiplier); the AAB passes `jarsigner -verify`.
+- `docs/validation/RELEASE_READINESS.md` records every gate with its state and separates repository-provable gates from the Play Console work only the owner can do.
+- Publishing the draft and every Play Console step remain owner gates. Nothing was made public.
+
 ## Structure, retry and rail colour — 2026-12-22 (`676dcba`)
 
 - The repository now satisfies the canonical path contract in `REPOSITORY_ARCHITECTURE_STANDARD.md`: 34 canonical directories and 9 canonical files are enforced by `scripts/check_repository_layout.py`, and `tests/repository/test_skill_mirror.py` fails if the two skill trees diverge.

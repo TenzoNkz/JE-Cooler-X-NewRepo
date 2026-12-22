@@ -75,3 +75,29 @@ from this repository, and none of it is claimed as done.
 - Official App identity remains fail-closed: `DeviceAuthorizationStatus.status` reports that trusted enrollment and Firmware-side signature verification are not deployed. Publishing does not change that, and the About page must keep saying it.
 - The App is offline/local: no account, backend, analytics or telemetry upload.
 - Firmware, flashing, bench and physical-safety claims are out of scope for an App release. This release ships an App, not firmware.
+
+## Release candidate v1.2.0 — verified artifact evidence
+
+Built by the tag-triggered release workflow from commit `e88fa8f`. Run
+`51031106693`, conclusion success, steps 9-14 all success (tagged source
+validation, keystore identity, signed bundle and APK build, signing and identity
+verification, symbol upload, draft release creation).
+
+| Artifact | Size (bytes) |
+|---|---|
+| `je-cooler-x-v1.2.0.aab` | 53,346,949 |
+| `je-cooler-x-v1.2.0-arm64-v8a.apk` | 22,641,751 |
+| `je-cooler-x-v1.2.0-armeabi-v7a.apk` | 20,097,955 |
+| `je-cooler-x-v1.2.0-x86_64.apk` | 23,943,035 |
+| `je-cooler-x-v1.2.0-universal.apk` | 52,992,481 |
+| `SHA256SUMS` | 494 |
+
+Independent read-back of the downloaded artifacts, not a copy of the workflow log:
+
+- `je-cooler-x-v1.2.0-universal.apk`: package `com.horizontalzzz.jexfyz`, version name `Telegram @horizontalzzz`, version code `4`, min SDK 26, target SDK 35.
+- `je-cooler-x-v1.2.0-arm64-v8a.apk`: same identity, version code `2004` because Flutter multiplies the base code by the ABI index for split APKs. Upload the bundle to Play, not a split APK.
+- `je-cooler-x-v1.2.0.aab`: `jarsigner -verify` reports `jar verified.` with a signer certificate valid to 2056-12-14. The workflow additionally matched every APK certificate to the keystore SHA-256 fingerprint.
+- APK signature schemes present: v2. v1 and v3 are absent, which is expected and accepted for `minSdk 26`; v3 only matters for key rotation.
+
+The release is a **draft**. It becomes public only when a human publishes it, which
+is the single remaining owner gate for a public GitHub release.

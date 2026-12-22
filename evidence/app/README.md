@@ -4,6 +4,8 @@ Each row cites a workflow run on this repository. Artifact identity, size, hash 
 
 | Date | Workflow | Source SHA | Result | Run |
 |---|---|---|---|---|
+| 2026-12-22 | Release (owner-triggered, draft) | `e88fa8f` / `v1.2.0` | success — signed AAB, 3 split APKs, universal APK, SHA256SUMS; draft | 51031106693 |
+| 2026-12-22 | Non-publishing Debug APK | `e88fa8f` | success | 51030970065 |
 | 2026-12-22 | Non-publishing Debug APK | `676dcba` | success (build, artifact identity, upload, round-trip) | 51027588358 |
 | 2026-12-22 | Android Source Validation | `676dcba` | success | 51027109048 |
 | 2026-12-22 | Documentation Validation | `676dcba` | success | 51027109266 |
