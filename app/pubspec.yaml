@@ -88,12 +88,6 @@ flutter:
           weight: 600
         - asset: assets/fonts/chakrapetch-ChakraPetch-Bold.ttf
           weight: 700
-    - family: Rajdhani
-      fonts:
-        - asset: assets/fonts/rajdhani-Rajdhani-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/rajdhani-Rajdhani-Bold.ttf
-          weight: 700
 
   assets:
     - assets/jexfyzcooler.png
