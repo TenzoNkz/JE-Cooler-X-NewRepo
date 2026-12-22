@@ -11,6 +11,19 @@
 - Production Release/signing, firmware, OTA and physical operations: NOT AUTHORIZED by this package.
 - Parent package: BRAIN-JE-LOGOS-UNBLOCK-002; this is a recovery/resumption, not a new package.
 
+## Firmware-truth control surface — 2026-12-22 (`b78ec91`)
+
+- The voltage tab offered 15 V and 20 V and sent `VOLTAGE_LOCK:<rail>`. The V7.3 selector has only 5 V, 9 V and 12 V (GPIO4 = 9 V, GPIO3 = 12 V), and `VOLTAGE_LOCK` is a boolean, so the whole rail section could never work: the firmware answered `INVALID`.
+- Rails now send `VOLTAGE:5V|9V|12V`; the lock is a separate `VOLTAGE_LOCK:ON|OFF` toggle. Both are disabled while the other owns the selector, matching the firmware's `VOLTAGE_LOCKED` and `ADAPTIVE_ACTIVE` rejections.
+- LED effects were sent as `MODE:STEADY|PULSE|SPECTRUM`. The firmware accepts IDs 1, 2, 4, 5, 6 and 7 only (ID 3 is retired), so the six real effects now send numeric IDs and the selection reads the `MODE`/`LED_SYNC` telemetry.
+- Adaptive profiles were sent as `QUIET|BALANCED|PERFORMANCE`; the firmware accepts `HOTSIDE` and `HOTSIDE_BATTERY` only. The tab also read the LED mode as the selected profile. Both fixed, and the reported `ADAPTIVE_CEILING` is shown.
+- Fan speed accepted 0–100 everywhere. The firmware accepts 50–100 in 10 % steps and only at 12 V with Adaptive off, so the slider now reflects that and explains why it is disabled.
+- Added the missing thermal limit controls: `HOTLIMIT:40–50`, `BATT5:20–30`, `BATT12:30–40`, disabled while Adaptive runs because the firmware rejects them there.
+- `lib/domain/p1_contract.dart` is now the single firmware-derived source of truth for rails, ranges, LED IDs and command strings, covered by `test/domain/p1_contract_test.dart`.
+- The fake transport now emits the deltas the firmware sends after a command instead of only an ACK, and its sync frame matches the real key set. Widget tests therefore exercise real state transitions.
+- Fixed a stray unit: `JeMetricTile` printed "12V" plus a separate "V" for firmware rail values; the suffix is now suppressed when the value already carries it. Limit sliders showed `%` and now show `°C`.
+- Gates on `b78ec91`: analyze clean, 107 Flutter tests pass, repository tests OK, Android Source Validation success, Non-publishing Debug APK success.
+
 ## UI improvement pass — 2026-12-22 (`d11e4745`)
 
 - Tab strip rebuilt as a segmented control: inset track `#101319` dark / `#E7EAF0` light, raised selected pill `#2B303A` with a 1 px `#3E4450` border and a soft black shadow, muted unselected labels. Selection was previously a near-invisible tint on the dark surface. Visible pill stays at the predecessor's 38 dp while the track keeps a 48 dp tap height.
