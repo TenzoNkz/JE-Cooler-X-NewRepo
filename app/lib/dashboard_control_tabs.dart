@@ -80,6 +80,14 @@ extension _DashboardControlTabsBuilder on _DashboardScreenState {
   Widget _voltageChoiceCustom(String target, String mode, bool locked) {
     final active = voltage == target;
     final scheme = Theme.of(context).colorScheme;
+    // The rail accent must stay legible as 16 dp text: amber on a light surface falls
+    // below 4.5:1, so light mode darkens only as far as the contrast target needs.
+    final railAccent = jexHomeHeaderUsesDarkPalette(appThemeNotifier.value)
+        ? jexVoltageIndicatorColor(target)
+        : lightThemeAccentText(
+            jexVoltageIndicatorColor(target),
+            background: scheme.jexElevatedSurface,
+          );
     return Semantics(
       container: true,
       label: '$target, $mode',
@@ -120,7 +128,7 @@ extension _DashboardControlTabsBuilder on _DashboardScreenState {
                   child: Text(
                     target,
                     style: TextStyle(
-                      color: jexVoltageIndicatorColor(target),
+                      color: railAccent,
                       fontSize: 16,
                       fontWeight: FontWeight.w900,
                     ),

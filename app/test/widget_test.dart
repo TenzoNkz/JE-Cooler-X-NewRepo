@@ -1455,7 +1455,7 @@ void main() {
         iconSource,
         contains('jexNormalizedFanProgress(fanPhaseController.value)'),
       );
-      expect(iconSource, contains('jexVoltageEnergyPulsePath('));
+      expect(iconSource, contains('jexVoltageEdgePulsePath('));
       expect(iconSource, contains('warningStrength'));
       expect(iconSource, contains('valueKnown'));
       expect(homeSource, contains('jexThermalBatteryLevel(batteryValue)'));
@@ -2181,10 +2181,10 @@ void main() {
   });
 
   test('Voltage colour and energy are consistent for 5V, 9V, 12V and disconnected fallback', () {
-    expect(jexVoltageIndicatorColor('5V'), const Color(0xFFFF4D5A));
+    expect(jexVoltageIndicatorColor('5V'), const Color(0xFFFFB020));
     expect(jexVoltageIndicatorColor('9V'), const Color(0xFF52E6A2));
     expect(jexVoltageIndicatorColor('12V'), const Color(0xFF4D8CFF));
-    expect(jexVoltageIndicatorColor('--'), const Color(0xFFFF4D5A));
+    expect(jexVoltageIndicatorColor('--'), jexVoltageUnknownColor);
     expect(jexVoltageEnergyLevel('5V'), lessThan(jexVoltageEnergyLevel('9V')));
     expect(jexVoltageEnergyLevel('9V'), lessThan(jexVoltageEnergyLevel('12V')));
     expect(jexVoltageEnergyLevel('--'), 0);
@@ -2875,7 +2875,12 @@ void main() {
     expect(choiceStart, isNonNegative);
     expect(choiceEnd, greaterThan(choiceStart));
     final choice = controlSource.substring(choiceStart, choiceEnd);
-    expect(choice, contains('color: jexVoltageIndicatorColor(target)'));
+    // The rail label keeps the voltage accent, darkened only as far as light-theme
+    // contrast requires; the toggle itself stays theme-coloured.
+    expect(choice, contains('final railAccent ='));
+    expect(choice, contains('jexVoltageIndicatorColor(target)'));
+    expect(choice, contains('lightThemeAccentText('));
+    expect(choice, contains('color: railAccent,'));
     expect(choice, contains('accent: scheme.jexAccent,'));
     expect(choice, contains('showCheck: false,'));
     expect(choice, contains('JexDashboardToggle('));
@@ -3387,7 +3392,7 @@ void main() {
         voltage,
         contains('final bolt = voltageBoltGeometry?.path ?? Path();'),
       );
-      expect(voltage, contains('final innerCore = _boltInnerCore(s);'));
+      expect(voltage, contains('ui.Gradient.linear('));
       expect(voltage, contains('canvas.clipPath(bolt)'));
       expect(voltage, contains('_drawVoltageEdgePulse('));
       expect(voltage, contains('voltageBoltGeometry?.metric'));
@@ -3412,8 +3417,8 @@ void main() {
     expect(geometryEnd, greaterThan(geometryStart));
     final geometry = source.substring(geometryStart, geometryEnd);
     expect(geometry, contains('path.computeMetrics().iterator'));
-    expect(geometry, contains('energyPath.computeMetrics().iterator'));
-    expect('computeMetrics()'.allMatches(geometry), hasLength(2));
+    expect(geometry, contains('usablePathMetric'));
+    expect('computeMetrics()'.allMatches(geometry), hasLength(1));
     final state = source.substring(stateStart, painterStart);
     expect(state, contains('_refreshVoltageBoltGeometry();'));
     final painter = source.substring(painterStart);
@@ -3671,7 +3676,7 @@ void main() {
       contains('final bolt = voltageBoltGeometry?.path ?? Path();'),
     );
     expect(voltage, contains('_drawVoltageEdgePulse('));
-    expect(voltage, contains('_boltInnerCore(s)'));
+    expect(voltage, contains('final energised = safeLevel > .001;'));
     expect(bluetooth, contains('final glyph = Path()'));
     expect(bluetooth, contains('canvas.drawPath('));
     expect(bluetooth, isNot(contains('drawArc')));

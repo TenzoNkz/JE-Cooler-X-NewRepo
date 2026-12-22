@@ -227,16 +227,17 @@ void main() {
     },
   );
 
-  test('Voltage bolt restores the tall legacy silhouette and inset relief', () {
+  test('Voltage bolt is a tall, centred silhouette with no stray relief geometry', () {
     const size = 26.0;
     final bolt = jexVoltageBoltPath(size);
     final bounds = bolt.getBounds();
-    expect(bounds.width / size, closeTo(.76, .0001));
-    expect(bounds.height / size, closeTo(.73905, .0001));
-    expect(bounds.width / bounds.height, closeTo(.76 / .73905, .0001));
+    // Taller than wide: the 26 dp Home glyph must read as a bolt, not a paper plane.
+    expect(bounds.width, lessThan(bounds.height));
+    expect(bounds.width / size, closeTo(.46, .0001));
+    expect(bounds.height / size, closeTo(.86, .0001));
+    expect(bounds.center.dx / size, closeTo(.5, .0005));
+    expect(bounds.center.dy / size, closeTo(.49, .0005));
 
-    final relief = jexVoltageBoltCorePath(size);
-    expect(relief.computeMetrics(), isNotEmpty);
     final source = File('lib/jex_animated_icon.dart').readAsStringSync();
     final painterStart = source.indexOf(
       'class _JexIconPainter extends CustomPainter {',
@@ -248,98 +249,33 @@ void main() {
       voltageStart,
     );
     final voltage = painter.substring(voltageStart, voltageEnd);
+    // The accent climbs the bolt with the selected rail, and an unknown reading stays
+    // hollow instead of borrowing the 5V look.
     expect(voltage, contains('canvas.clipPath(bolt)'));
-    expect(voltage, contains('canvas.drawPath(innerCore'));
-    expect(voltage, contains('_boltInnerCore(s)'));
+    expect(voltage, contains('ui.Gradient.linear('));
+    expect(voltage, contains('final energised = safeLevel > .001;'));
+    expect(voltage, contains('_drawVoltageEdgePulse('));
+    expect(source, isNot(contains('jexVoltageBoltCorePath')));
+    expect(source, isNot(contains('jexVoltageEnergyPulsePath')));
   });
 
-  test('Voltage internal energy pulse advances inside the bolt and wraps continuously', () {
-    const size = 26.0;
-    final bolt = jexVoltageBoltPath(size);
-    final energyPath = jexVoltageEnergyPath(size);
-    final sourceMetric = energyPath.computeMetrics().single;
-    expect(sourceMetric.isClosed, isFalse);
-
-    final metric = JexVoltageEnergyMetric(
-      length: sourceMetric.length,
-      extractPath: sourceMetric.extractPath,
-    );
-    expect(metric.length, greaterThan(0));
-
-    ui.PathMetric pulseMetric(double phase) {
-      final pulse = jexVoltageEnergyPulsePath(
-        metric: metric,
-        progress: phase,
-        strength: .8,
-      );
-      expect(pulse, isNotNull, reason: 'phase=$phase');
-      final contours = pulse!.computeMetrics().toList();
-      expect(contours, hasLength(1), reason: 'phase=$phase');
-      expect(contours.single.length, greaterThan(0), reason: 'phase=$phase');
-      for (var index = 0; index <= 8; index++) {
-        final offset = contours.single.length * index / 8;
-        final tangent = contours.single.getTangentForOffset(offset);
-        expect(tangent, isNotNull, reason: 'phase=$phase offset=$offset');
-        expect(
-          bolt.contains(tangent!.position),
-          isTrue,
-          reason:
-              'The energy filament must stay inside the bolt at phase=$phase',
-        );
-      }
-      return contours.single;
-    }
-
-    Offset pulseCenter(double phase) {
-      final pulse = pulseMetric(phase);
-      return pulse.getTangentForOffset(pulse.length / 2)!.position;
-    }
-
-    for (final phase in <double>[0.0, .000001, .25, .5, .75, .999999, 1.0]) {
-      pulseMetric(phase);
-    }
-
-    final start = pulseCenter(0.0);
-    final early = pulseCenter(.25);
-    final turnaround = pulseCenter(.5);
-    final beforeWrap = pulseCenter(.999999);
-    final afterWrap = pulseCenter(.000001);
-    final end = pulseCenter(1.0);
-    expect((start - early).distance, greaterThan(3));
-    expect((early - turnaround).distance, greaterThan(3));
-    expect((beforeWrap - afterWrap).distance, lessThan(.001));
-    expect((start - end).distance, lessThan(1e-6));
-
-    expect(
-      jexVoltageEnergyPulsePath(
-        metric: metric,
-        progress: double.nan,
-        strength: .8,
-      ),
-      isNull,
-    );
-    expect(
-      jexVoltageEnergyPulsePath(metric: metric, progress: .5, strength: 0),
-      isNull,
-    );
-    expect(
-      jexVoltageEnergyPulsePath(
-        metric: JexVoltageEnergyMetric(
-          length: 0,
-          extractPath: (_, _) => Path(),
-        ),
-        progress: .5,
-        strength: .8,
-      ),
-      isNull,
-    );
-  });
-
-  test('Voltage accent mapping and unknown-value level remain unchanged', () {
-    expect(jexVoltageIndicatorColor('5V'), const Color(0xFFFF4D5A));
+  test('Voltage accents ramp warm to cold and stay distinct from the alarm red', () {
+    expect(jexVoltageIndicatorColor('5V'), const Color(0xFFFFB020));
     expect(jexVoltageIndicatorColor('9V'), const Color(0xFF52E6A2));
     expect(jexVoltageIndicatorColor('12V'), const Color(0xFF4D8CFF));
+    expect(jexVoltageIndicatorColor('--'), jexVoltageUnknownColor);
     expect(jexVoltageEnergyLevel('--'), 0);
+    final rails = <String>['5V', '9V', '12V'];
+    expect(
+      rails.map(jexVoltageIndicatorColor).toSet(),
+      hasLength(3),
+      reason: 'each rail keeps its own accent',
+    );
+    expect(
+      jexVoltageIndicatorColor('--'),
+      isNot(anyOf(rails.map(jexVoltageIndicatorColor).toList())),
+      reason: 'an unknown reading must not look like a live rail',
+    );
   });
 
   testWidgets(

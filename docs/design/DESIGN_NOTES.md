@@ -1,3 +1,29 @@
+## Owner-directed Home Voltage indicator legibility correction — 2026-12-22
+
+**Status: IMPLEMENTED; source validation and Flutter goldens pass. Owner-device visual acceptance is pending a fresh capture from a signed build.** The owner asked for a UI review with the Voltage indicator as the priority, then said "perbaiki semuanya". This entry supersedes the Voltage-specific colour mapping, bolt silhouette, fill treatment and the inner-filament pulse language recorded on 2026-12-02 and 2026-12-09; the 30 dp glyph / 42 dp frame / 45 dp row geometry, connected-and-known-value motion gate, reduced-motion handling, controller lifecycle and every non-Voltage icon stay in force.
+
+Measured defects on the shipped 1.4.0 build:
+
+1. **A live 5V rail and an unknown reading were identical.** `jexVoltageIndicatorColor` returned the same red for `5V` and for `--`, and the painter filled the bolt at 70 % for both, so "not connected" looked exactly like "5V selected".
+2. **Red meant two opposite things.** 5V used the same red family as the fire and over-temperature warnings, so a normal low rail looked like an alarm.
+3. **Level was not readable.** 5V/9V/12V differed only by hue and by 70–88 % fill alpha, which is invisible at 30 dp and empty for colour-blind users.
+4. **The silhouette read as a paper plane.** The bolt was wider (0.76 size) than tall (0.74 size) with shallow diagonals, and the white relief path left a visible speck near the notch.
+5. **Two energy systems, one of them dead.** The painter drew white pulses on the outer contour while a second "internal filament" pulse, its metric and a duplicated relief path were computed, tested and never rendered.
+6. **Submenu rail labels were low-contrast in light mode.** The 16 dp `5V`/`9V`/`12V` label used the raw accent on an elevated light surface.
+
+Corrections:
+
+- **Palette ramps warm to cold with cooling strength:** `5V` amber `#FFB020`, `9V` green `#52E6A2`, `12V` blue `#4D8CFF`. Red is reserved for warnings. An unknown reading uses the neutral `jexVoltageUnknownColor` `#8A93A5`.
+- **The accent climbs the bolt with the selected rail** through a feathered bottom-up fill (`0.25`/`0.50`/`1.0`), mirroring the battery tube and thermometer in the same row. A zero level stays hollow, so "no reading" can never look like a live rail.
+- **The bolt is a tall, centred silhouette** (width `0.46 size`, height `0.86 size`, centre `(0.50, 0.49)`), so the two long edges read as a lightning bolt at 26–30 dp.
+- **One energy system.** The internal-filament API and the duplicated relief path were deleted; the surviving contour pulse is clipped to the bolt and tapered so it reads as a spark on the inner rim rather than a white outline.
+- **Light-mode submenu labels** pass through `lightThemeAccentText` against `jexElevatedSurface`, so the rail text keeps the accent but meets contrast.
+- Preserved: motion gate on connected-and-known, 1000 ms loop, reduced-motion stop, disconnect reset, cached geometry, light/dark theme separation, all non-Voltage icons and every telemetry semantic.
+
+Acceptance evidence is recorded in `docs/records/UI_VOLTAGE_INDICATOR_2026-12-22.md`.
+
+---
+
 ## Owner-approved Home status-icon size and alignment correction — 2026-12-09
 
 **Status: IMPLEMENTED; SOURCE VALIDATION AND SIGNED RELEASE VERIFIED.** The owner reported that the seven Home status icons looked too small and untidy. This correction supersedes only the earlier Home metric dimensions; screenshot-2 icon silhouettes, colours, layout hierarchy and runtime behavior remain in force. Installed Android/OEM optical acceptance is pending a fresh owner-device capture.

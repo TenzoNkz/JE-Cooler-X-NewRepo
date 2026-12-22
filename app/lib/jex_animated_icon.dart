@@ -9,6 +9,7 @@
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -329,16 +330,23 @@ Color jexHotsideTemperatureColor(String value, {required double hotLimit}) {
   );
 }
 
-/// Voltage colors and energy have one source of truth for Home and submenu glyphs.
+/// Voltage colors have one source of truth for Home and submenu glyphs.
+///
+/// The ramp reads warm-to-cold with the cooling strength: 5V is the mildest step,
+/// 12V the coldest. Red is deliberately excluded because the same dashboard uses it
+/// for fire and over-temperature warnings, and a normal 5V rail must not look like an
+/// alarm. An unknown reading is neutral so it can never be mistaken for a live step.
 Color jexVoltageIndicatorColor(String voltage) {
   return switch (voltage.trim().toUpperCase()) {
-    '5V' => const Color(0xFFFF4D5A),
+    '5V' => const Color(0xFFFFB020),
     '9V' => const Color(0xFF52E6A2),
     '12V' => const Color(0xFF4D8CFF),
-    // Unknown/disconnected voltage falls back to the lowest manual-voltage accent.
-    _ => const Color(0xFFFF4D5A),
+    _ => jexVoltageUnknownColor,
   };
 }
+
+/// Neutral accent for a voltage reading that is unavailable or not yet connected.
+const Color jexVoltageUnknownColor = Color(0xFF8A93A5);
 
 double jexVoltageEnergyLevel(String voltage) {
   return switch (voltage.trim().toUpperCase()) {
@@ -349,76 +357,17 @@ double jexVoltageEnergyLevel(String voltage) {
   };
 }
 
-/// Cached extraction of the internal electrical filament, never the outer bolt contour.
-class JexVoltageEnergyMetric {
-  const JexVoltageEnergyMetric({
-    required this.length,
-    required Path Function(double start, double end) extractPath,
-  }) : _extractPath = extractPath;
-
-  final double length;
-  final Path Function(double start, double end) _extractPath;
-
-  Path extractPath(double start, double end) => _extractPath(start, end);
-}
-
-/// Returns a short pulse travelling along the bolt's open internal filament.
-/// The cosine travel profile reflects smoothly at each endpoint so phase 1 and
-/// phase 0 show the same non-empty segment; no outline tracing or wrap teleport.
-Path? jexVoltageEnergyPulsePath({
-  required JexVoltageEnergyMetric metric,
-  required double progress,
-  required double strength,
-}) {
-  final length = metric.length;
-  if (!length.isFinite || length <= 0 || !progress.isFinite) return null;
-
-  final safeStrength = strength.isFinite
-      ? strength.clamp(0.0, 1.0).toDouble()
-      : 0.0;
-  if (safeStrength <= .005) return null;
-
-  final phase = progress.clamp(0.0, 1.0).toDouble();
-  final travel = .5 - .5 * math.cos(phase * math.pi * 2);
-  final pulseLength = length * (.20 + .04 * safeStrength);
-  final center = travel * length;
-  final start = (center - pulseLength * .5).clamp(0.0, length).toDouble();
-  final end = (center + pulseLength * .5).clamp(0.0, length).toDouble();
-  if (!start.isFinite || !end.isFinite || end - start <= 1e-6) return null;
-
-  return metric.extractPath(start, end);
-}
-
 /// One crisp, classic angular zig-zag silhouette, held stationary for every phase.
-/// Bounds remain tuned for the existing 26 dp glyph in its 38 dp Home tile.
+/// Taller than wide so the two long edges read as a bolt rather than a paper plane at
+/// the compact Home size, and centred on the glyph box in both axes.
 Path jexVoltageBoltPath(double size) => Path()
-  ..moveTo(size * .630625, size * .12855)
-  ..lineTo(size * .12, size * .5173)
-  ..lineTo(size * .4525, size * .5173)
-  ..lineTo(size * .3575, size * .8676)
-  ..lineTo(size * .88, size * .38755)
-  ..lineTo(size * .5534375, size * .38755)
+  ..moveTo(size * .270, size * .920)
+  ..lineTo(size * .673, size * .520)
+  ..lineTo(size * .327, size * .520)
+  ..lineTo(size * .730, size * .060)
+  ..lineTo(size * .270, size * .460)
+  ..lineTo(size * .615, size * .460)
   ..close();
-
-/// Inset highlight/relief from the classic Voltage glyph. All vertices remain
-/// inside the stationary outer bolt at the compact 26 dp Home size.
-Path jexVoltageBoltCorePath(double size) => Path()
-  ..moveTo(size * .525, size * .165)
-  ..lineTo(size * .365, size * .485)
-  ..lineTo(size * .495, size * .485)
-  ..lineTo(size * .445, size * .805)
-  ..lineTo(size * .685, size * .405)
-  ..lineTo(size * .555, size * .405)
-  ..lineTo(size * .535, size * .285)
-  ..close();
-
-/// A single open zig-zag filament inset within the bolt body; the painter clips
-/// both the quiet rail and moving pulse to the stationary outer silhouette.
-Path jexVoltageEnergyPath(double size) => Path()
-  ..moveTo(size * .565, size * .205)
-  ..lineTo(size * .425, size * .465)
-  ..lineTo(size * .55, size * .465)
-  ..lineTo(size * .435, size * .765);
 
 class JexVoltagePathMetric {
   const JexVoltagePathMetric({
@@ -468,19 +417,11 @@ Path? jexVoltageEdgePulsePath({
 }
 
 class _JexVoltageBoltGeometry {
-  const _JexVoltageBoltGeometry._(
-    this.size,
-    this.path,
-    this.metric,
-    this.energyPath,
-    this.energyMetric,
-  );
+  const _JexVoltageBoltGeometry._(this.size, this.path, this.metric);
 
   final double size;
   final Path path;
   final JexVoltagePathMetric? metric;
-  final Path energyPath;
-  final JexVoltageEnergyMetric? energyMetric;
 
   factory _JexVoltageBoltGeometry.forSize(double size) {
     final path = jexVoltageBoltPath(size);
@@ -497,27 +438,7 @@ class _JexVoltageBoltGeometry {
             extractPath: sourcePathMetric.extractPath,
           )
         : null;
-    final energyPath = jexVoltageEnergyPath(size);
-    final energyMetrics = energyPath.computeMetrics().iterator;
-    final sourceEnergyMetric = energyMetrics.moveNext()
-        ? energyMetrics.current
-        : null;
-    final usableEnergyMetric =
-        sourceEnergyMetric != null &&
-            sourceEnergyMetric.length.isFinite &&
-            sourceEnergyMetric.length > 0
-        ? JexVoltageEnergyMetric(
-            length: sourceEnergyMetric.length,
-            extractPath: sourceEnergyMetric.extractPath,
-          )
-        : null;
-    return _JexVoltageBoltGeometry._(
-      size,
-      path,
-      usablePathMetric,
-      energyPath,
-      usableEnergyMetric,
-    );
+    return _JexVoltageBoltGeometry._(size, path, usablePathMetric);
   }
 }
 
@@ -1360,6 +1281,7 @@ class _JexIconPainter extends CustomPainter {
   /// The bolt face/core remain static; only short pulse paths are rebuilt per frame.
   void _drawVoltageEdgePulse(
     Canvas canvas,
+    Path bolt,
     JexVoltagePathMetric? metric,
     double s,
     double progress,
@@ -1369,6 +1291,10 @@ class _JexIconPainter extends CustomPainter {
     final strength = intensity.clamp(0.0, 1.0).toDouble();
     if (strength <= .005 || metric == null) return;
 
+    // The spark runs on the inner rim of the silhouette. Clipping and tapering it keeps
+    // the thin bolt from reading as if its whole outline had turned white.
+    canvas.save();
+    canvas.clipPath(bolt);
     for (var i = 0; i < 2; i++) {
       final segment = jexVoltageEdgePulsePath(
         metric: metric,
@@ -1378,14 +1304,18 @@ class _JexIconPainter extends CustomPainter {
       );
       if (segment == null) continue;
 
-      final pulseStrength = i == 0 ? 1.0 : .58;
-      final alpha = pulseStrength * (.55 + .45 * strength);
-      // Keep the phase-driven contour accent crisp; avoid a second blurred edge.
+      final pulseStrength = i == 0 ? 1.0 : .55;
+      final alpha = pulseStrength * (.30 + .34 * strength);
       canvas.drawPath(
         segment,
-        _stroke(s * .026, Colors.white.withValues(alpha: .72 * alpha)),
+        _stroke(s * .020, edgeColor.withValues(alpha: .18 * alpha)),
+      );
+      canvas.drawPath(
+        segment,
+        _stroke(s * .008, Colors.white.withValues(alpha: .64 * alpha)),
       );
     }
+    canvas.restore();
   }
 
   Path _batterySilhouette(double s) => Path()
@@ -1413,18 +1343,6 @@ class _JexIconPainter extends CustomPainter {
     ..cubicTo(s * .515, s * .91, s * .485, s * .91, s * .455, s * .90)
     ..cubicTo(s * .385, s * .875, s * .33, s * .785, s * .375, s * .705)
     ..cubicTo(s * .393, s * .67, s * .425, s * .645, s * .425, s * .605)
-    ..close();
-
-  // Every vertex is inset within the bolt; the drawing code also clips the core
-  // to the outer silhouette to prevent any antialiased white pixels escaping.
-  Path _boltInnerCore(double s) => Path()
-    ..moveTo(s * .525, s * .165)
-    ..lineTo(s * .365, s * .485)
-    ..lineTo(s * .495, s * .485)
-    ..lineTo(s * .445, s * .805)
-    ..lineTo(s * .685, s * .405)
-    ..lineTo(s * .555, s * .405)
-    ..lineTo(s * .535, s * .285)
     ..close();
 
   void _drawAdaptiveArrowHead(
@@ -2147,6 +2065,9 @@ class _JexIconPainter extends CustomPainter {
 
       case JexAnimatedIconKind.voltage:
         final bolt = voltageBoltGeometry?.path ?? Path();
+        // A zero level means "no reading" or "not connected", never a live 5V step.
+        final energised = safeLevel > .001;
+        final boltBounds = bolt.getBounds();
         // Keep the dark inset edge static and aligned with the adjusted bolt contour;
         // unlike the former translated shadow, it cannot create a doubled silhouette.
         canvas.drawPath(
@@ -2160,25 +2081,53 @@ class _JexIconPainter extends CustomPainter {
             ),
           ),
         );
+        // An unselected rail stays hollow: the tile cavity shows through, so it cannot
+        // be mistaken for an energised bolt.
+        if (energised) {
+          // The accent climbs the bolt with the selected rail, mirroring the battery
+          // tube in the same row: 5V is one quarter, 9V a half, 12V the whole glyph.
+          // The leading edge is feathered so a short column reads as rising energy
+          // instead of a hard slice across the lower tip.
+          final levelTop =
+              boltBounds.bottom - boltBounds.height * safeLevel;
+          final feather = boltBounds.height * .10;
+          final fillRect = Rect.fromLTRB(
+            boltBounds.left,
+            levelTop - feather,
+            boltBounds.right,
+            boltBounds.bottom,
+          );
+          final fillPaint = _fill(mainColor)
+            ..shader = ui.Gradient.linear(
+              Offset(boltBounds.left, fillRect.top),
+              Offset(boltBounds.left, levelTop),
+              <Color>[
+                mainColor.withValues(alpha: .14),
+                mainColor.withValues(alpha: .94),
+              ],
+              <double>[0, 1],
+            );
+          canvas.save();
+          canvas.clipPath(bolt);
+          canvas.drawRect(fillRect, fillPaint);
+          canvas.restore();
+        }
         canvas.drawPath(
           bolt,
-          _fill(mainColor.withValues(alpha: .64 + .24 * safeLevel)),
+          _stroke(
+            s * .020,
+            mainColor.withValues(
+              alpha: energised ? opacity * (.72 + .28 * safeLevel) : opacity * .60,
+            ),
+          ),
         );
-        canvas.drawPath(
-          bolt,
-          _stroke(s * .020, mainColor.withValues(alpha: opacity)),
-        );
-        final innerCore = _boltInnerCore(s);
-        canvas.save();
-        canvas.clipPath(bolt);
-        canvas.drawPath(innerCore, _fill(Colors.white.withValues(alpha: .14)));
-        canvas.restore();
-        if (active) {
+        if (active && energised) {
           // A restrained luminous core preserves the icon family's shared finish
           // without the previous wide blurred halo at compact size.
           _drawGlow(canvas, bolt, mainColor, s * .035, s * .009, .035);
           _drawVoltageEdgePulse(
             canvas,
+            bolt,
             voltageBoltGeometry?.metric,
             s,
             p,
