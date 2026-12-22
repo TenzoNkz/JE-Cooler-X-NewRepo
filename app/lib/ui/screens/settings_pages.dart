@@ -502,7 +502,7 @@ class AboutSettingsPage extends StatelessWidget {
 
   final AppController controller;
 
-  static const String appVersion = '1.2.0';
+  static const String appVersion = '1.2.1';
   static const String versionName = 'Telegram @horizontalzzz';
   static const String buildLabel = 'Flutter first-party build';
 

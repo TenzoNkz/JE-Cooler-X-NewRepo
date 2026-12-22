@@ -10,8 +10,8 @@ run on the exact commit named here; nothing in this file is a prediction.
 | Application ID | `com.horizontalzzz.jexfyz` | PASS — asserted by the release workflow |
 | Debug application ID | `com.horizontalzzz.jexfyz.debug` | PASS — never shipped |
 | Android version name | `Telegram @horizontalzzz` | PASS — owner contract, fixed in `app/android/app/build.gradle.kts` |
-| Semantic version | `1.2.0` | PASS — `app/pubspec.yaml`, shown in About |
-| Version code | `4` | PASS — monotonic, required by Play for every upload |
+| Semantic version | `1.2.1` | PASS — `app/pubspec.yaml`, shown in About |
+| Version code | `5` | PASS — monotonic, required by Play for every upload |
 | min / target SDK | 26 / 35 | PASS — target 35 meets the Play requirement for new uploads |
 
 The version name is deliberately the creator identity, not the semantic version.
@@ -37,8 +37,8 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Gate | State |
 |---|---|
 | `flutter analyze` clean | PASS |
-| Flutter test suite | PASS — 114 tests |
-| Repository contract tests | PASS — 48 tests, covering layout, inventory, links, workflows, release identity |
+| Flutter test suite | PASS — 122 tests |
+| Repository contract tests | PASS — 61 tests plus 20 subtests, covering layout, inventory, links, workflows, release identity and the UI type contract |
 | Documentation Validation workflow | PASS |
 | Android Source Validation workflow | PASS |
 | Non-publishing Debug APK with artifact round-trip | PASS |
