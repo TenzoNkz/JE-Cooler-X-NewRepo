@@ -80,3 +80,28 @@ or licensing mechanism is implemented, and none is claimed.
 Still NOT RUN: install and run on a real device, and a BLE session against real
 hardware. CI proves compilation, static analysis, tests and artefact integrity on
 the exact source SHA only.
+
+## Flutter UI validation (current app)
+
+The shipped app is Flutter. The Kotlin/Compose section above describes the
+predecessor and is scheduled for rewrite; it is not evidence for this app.
+
+Local UI gates, run on the exact commit before any build:
+
+- `flutter analyze` with zero issues.
+- `flutter test`: the full widget and unit suite.
+- Golden surfaces in `app/test/ui/golden/goldens/` rendered through
+  `pumpJeApp`, whose default is a 1080p phone surface: 1080 x 2400 physical
+  pixels at device pixel ratio 3, that is a 360 x 800 dp logical canvas. A view
+  sized in physical pixels with a ratio of 1 would render a 1080 dp canvas and
+  misrepresent the layout.
+- `app/test/ui/metrics_test.dart` proves the design is not pinned to 360 dp: at
+  320, 360, 412 and 430 dp the telemetry row stays 45 dp and the icon frame
+  42 dp multiplied by the clamped `JeMetrics` factor, so proportions are
+  identical on every phone width.
+- The bundled Roboto static instances are loaded once through
+  `app/test/flutter_test_config.dart`, so goldens draw real text.
+
+A layout that overflows at 320 dp with 200% text is a failure, not a cosmetic
+issue. Rows use a minimum height instead of a fixed height so the user's font
+scale is never clipped.

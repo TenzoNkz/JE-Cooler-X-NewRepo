@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/storage/settings_repository.dart';
 import '../../domain/models.dart';
+import '../je_metrics.dart';
 import '../je_tokens.dart';
 
 /// Rounded dashboard card used by every tab section.
@@ -10,7 +11,9 @@ class JeCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(JeSpacing.cardPadding),
-    this.margin = const EdgeInsets.symmetric(vertical: JeSpacing.cardVerticalMargin),
+    this.margin = const EdgeInsets.symmetric(
+      vertical: JeSpacing.cardVerticalMargin,
+    ),
   });
 
   final Widget child;
@@ -25,12 +28,15 @@ class JeCard extends StatelessWidget {
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(JeRadius.card),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .78),
+          color: Theme.of(context).colorScheme.outlineVariant
+              .withValues(alpha: .78),
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(
-              alpha: Theme.of(context).brightness == Brightness.dark ? .24 : .07,
+              alpha: Theme.of(context).brightness == Brightness.dark
+                  ? .24
+                  : .07,
             ),
             blurRadius: 16,
             offset: const Offset(0, 6),
@@ -119,7 +125,9 @@ class JeSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = JePalette.of(
-      theme.brightness == Brightness.dark ? JeAppearance.defaultAppearance : JeAppearance.light,
+      theme.brightness == Brightness.dark
+          ? JeAppearance.defaultAppearance
+          : JeAppearance.light,
     );
     return Semantics(
       toggled: value,
@@ -129,7 +137,9 @@ class JeSwitchRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(JeRadius.switchRow),
         onTap: enabled ? () => onChanged(!value) : null,
         child: Container(
-          constraints: const BoxConstraints(minHeight: JeLayout.minimumTouchTarget),
+          constraints: const BoxConstraints(
+            minHeight: JeLayout.minimumTouchTarget,
+          ),
           padding: const EdgeInsets.symmetric(
             horizontal: JeSpacing.switchRowHorizontalInset,
             vertical: JeSpacing.switchRowVerticalInset,
@@ -140,13 +150,17 @@ class JeSwitchRow extends StatelessWidget {
                 width: JeLayout.dashboardSwitchRowIconSize,
                 height: JeLayout.dashboardSwitchRowIconSize,
                 decoration: BoxDecoration(
-                  color: value ? palette.primary.withValues(alpha: 0.16) : palette.raised,
+                  color: value
+                      ? palette.primary.withValues(alpha: 0.16)
+                      : palette.raised,
                   borderRadius: BorderRadius.circular(JeRadius.compactControl),
                 ),
                 child: Icon(
                   icon,
                   size: 22,
-                  color: value ? palette.primary : theme.colorScheme.onSurfaceVariant,
+                  color: value
+                      ? palette.primary
+                      : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: JeSpacing.switchRowIconLabelGap),
@@ -186,13 +200,18 @@ class JeSwitchRow extends StatelessWidget {
                     fontSize: JeTypography.metricLabel,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
-                    color: value ? palette.primary : theme.colorScheme.onSurfaceVariant,
+                    color: value
+                        ? palette.primary
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
               const SizedBox(width: JeSpacing.switchRowStateGap),
               ExcludeSemantics(
-                child: Switch(value: value, onChanged: enabled ? onChanged : null),
+                child: Switch(
+                  value: value,
+                  onChanged: enabled ? onChanged : null,
+                ),
               ),
             ],
           ),
@@ -218,7 +237,9 @@ class JeStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = JePalette.of(
-      theme.brightness == Brightness.dark ? JeAppearance.defaultAppearance : JeAppearance.light,
+      theme.brightness == Brightness.dark
+          ? JeAppearance.defaultAppearance
+          : JeAppearance.light,
     );
     final color = switch (tone) {
       JeStatusTone.positive => palette.primary,
@@ -269,7 +290,8 @@ class JeMetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
-      label: '$label ${unavailable ? 'unavailable' : value}${unit == null ? '' : ' $unit'}',
+      label:
+          '$label ${unavailable ? 'unavailable' : value}${unit == null ? '' : ' $unit'}',
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(
@@ -335,53 +357,80 @@ class JeMetricTile extends StatelessWidget {
   }
 }
 
-
-/// 42 dp rounded icon frame with an accent glow, matching the predecessor tile.
+/// Status icon frame ported from the predecessor's `JexStatusIconTile`.
+///
+/// The frame is a top-left gradient of the accent over a dark base surface, a
+/// 1 px accent border and a soft near-black shadow. The accent is kept even when
+/// the value is unavailable, so a row never loses its identity.
 class JeStatusIconTile extends StatelessWidget {
   const JeStatusIconTile({
     super.key,
     required this.icon,
     required this.accent,
-    required this.active,
     this.warning = false,
     this.size = 42,
   });
 
   final IconData icon;
   final Color accent;
-  final bool active;
   final bool warning;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tint = active ? accent : theme.colorScheme.onSurfaceVariant;
+    final metrics = JeMetrics.of(context);
+    final light = Theme.of(context).brightness == Brightness.light;
+    final frame = metrics.dp(size);
+    final baseSurface = light
+        ? const Color(0xFFF3F6FA)
+        : const Color(0xFF161E2A);
+    final background = Color.alphaBlend(
+      accent.withValues(alpha: light ? .045 : .075),
+      baseSurface,
+    );
+    final highlight = Color.alphaBlend(
+      accent.withValues(alpha: light ? .018 : .032),
+      baseSurface,
+    );
+    final borderColor = accent.withValues(
+      alpha: warning ? .55 : (light ? .26 : .34),
+    );
+
     return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
+      child: AnimatedContainer(
+        width: frame,
+        height: frame,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: tint.withValues(alpha: active ? .13 : .06),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: tint.withValues(alpha: active ? .42 : .18)),
-          boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: tint.withValues(alpha: .28),
-                    blurRadius: warning ? 16 : 10,
-                    spreadRadius: warning ? 1.5 : 0,
-                  ),
-                ]
-              : null,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[highlight, background],
+          ),
+          borderRadius: BorderRadius.circular(frame * .28),
+          border: Border.all(color: borderColor, width: 1),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: const Color(0xFF07111D)
+                  .withValues(alpha: light ? .055 : .24),
+              blurRadius: frame * .13,
+              offset: Offset(0, frame * .045),
+            ),
+          ],
         ),
-        child: Icon(icon, size: size * 0.58, color: tint),
+        child: Center(
+          child: Icon(icon, size: frame * .714, color: accent),
+        ),
       ),
     );
   }
 }
 
-/// One 45 dp telemetry row: icon tile, uppercase label, emphasized value.
+/// One telemetry row: 45 dp frame column, uppercase label, emphasized value.
+///
+/// Geometry, typography and the 210 ms accent tween follow the predecessor's
+/// `_homeMetric` so the home panel reads as the same product.
 class JeMetricRow extends StatelessWidget {
   const JeMetricRow({
     super.key,
@@ -402,72 +451,87 @@ class JeMetricRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final metrics = JeMetrics.of(context);
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final muted = dark ? const Color(0xFFD4D7E0) : const Color(0xFF25282E);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final display = value;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? const Duration(milliseconds: 90)
+        : const Duration(milliseconds: 210);
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minHeight: JeLayout.homeMetricRowHeight,
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: JeLayout.homeMetricIconColumnWidth,
-            child: Center(
-              child: JeStatusIconTile(
-                icon: icon,
-                accent: accent,
-                active: active,
-                warning: warning,
+    return TweenAnimationBuilder<Color?>(
+      tween: ColorTween(end: accent),
+      duration: duration,
+      curve: Curves.easeInOutCubic,
+      builder: (context, animatedColor, _) {
+        final tint = animatedColor ?? accent;
+        // Minimum, not fixed: the predecessor locked 45 dp and disabled text
+        // scaling. Growing with the user's font size keeps the row readable at
+        // 200% without changing the default rhythm.
+        return ConstrainedBox(
+          constraints: BoxConstraints(minHeight: metrics.dp(45)),
+          child: Row(
+            children: [
+              SizedBox(
+                width: metrics.dp(45),
+                height: metrics.dp(45),
+                child: Center(
+                  child: JeStatusIconTile(
+                    icon: icon,
+                    accent: tint,
+                    warning: warning,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 13,
-                  child: FittedBox(
-                    alignment: Alignment.centerLeft,
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.45,
-                        height: 1,
+              SizedBox(width: metrics.dp(6)),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // One line, shrunk to fit exactly like the predecessor's
+                    // fixed 13 dp label band. The value below carries the data
+                    // and does honour the user's text scale.
+                    SizedBox(
+                      height: metrics.font(10.5) * 1.2,
+                      child: FittedBox(
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: metrics.font(10.5),
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.45 * metrics.scale,
+                            height: 1.15,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    SizedBox(height: metrics.dp(2)),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: active ? tint : tint.withValues(alpha: .82),
+                        fontSize: metrics.font(18.5),
+                        fontWeight: FontWeight.w900,
+                        height: .95,
+                        letterSpacing: -.15 * metrics.scale,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                AnimatedDefaultTextStyle(
-                  duration: reduceMotion
-                      ? const Duration(milliseconds: 90)
-                      : const Duration(milliseconds: 210),
-                  style: TextStyle(
-                    color: active ? accent : accent.withValues(alpha: .82),
-                    fontSize: 18.5,
-                    fontWeight: FontWeight.w900,
-                    height: .95,
-                    letterSpacing: -.15,
-                  ),
-                  child: Text(display, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -481,12 +545,15 @@ class JeNotifyStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final message = state.lastError ??
+    final message =
+        state.lastError ??
         state.lastCommandResult ??
         state.notification ??
         (state.sessionReady ? 'P1 session ready' : 'Not connected');
     final isError = state.lastError != null;
-    final tint = isError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
+    final tint = isError
+        ? theme.colorScheme.error
+        : theme.colorScheme.onSurfaceVariant;
     return SizedBox(
       height: 26,
       child: Row(

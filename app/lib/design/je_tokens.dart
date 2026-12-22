@@ -10,6 +10,11 @@ import '../data/storage/settings_repository.dart';
 abstract final class JeLayout {
   static const double masterCanvasWidth = 360;
   static const double homeRegionMaxHeight = 420;
+
+  /// Height that fits the 48 dp header, seven 45 dp telemetry rows and the
+  /// notification strip without clipping.
+  /// predates the two-line notify card.
+  static const double homeRegionHeight = 420;
   static const double homeMetricRowHeight = 45;
   static const double homeMetricIconColumnWidth = 45;
   static const double homeMetricIconFrameSize = 42;

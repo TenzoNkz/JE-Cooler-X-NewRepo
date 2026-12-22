@@ -134,7 +134,7 @@ class JeNotifyCard extends StatelessWidget {
                   ),
                   Text(
                     message,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: foreground.withValues(alpha: 0.72),

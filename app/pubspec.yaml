@@ -64,6 +64,21 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Roboto static instances (Apache 2.0), identical to the Android system face.
+  # Bundling them keeps rendering deterministic and lets the widget tests draw
+  # real text instead of the placeholder test font.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Roboto-Black.ttf
+          weight: 900
+
   assets:
     - assets/jexfyzcooler.png
     - assets/jexfyzicon.png

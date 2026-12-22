@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/storage/settings_repository.dart';
+import '../../design/je_metrics.dart';
 import '../../design/je_tokens.dart';
 import '../../design/widgets/je_notify_card.dart';
 import '../../design/widgets/je_widgets.dart';
@@ -32,6 +33,7 @@ class JeHomePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final metrics = JeMetrics.of(context);
     final palette = JePalette.of(
       theme.brightness == Brightness.dark
           ? JeAppearance.defaultAppearance
@@ -66,25 +68,30 @@ class JeHomePanel extends StatelessWidget {
         : (live ? 'OFF' : '--');
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 5),
+      padding: EdgeInsets.fromLTRB(
+        metrics.dp(12),
+        metrics.dp(4),
+        metrics.dp(12),
+        metrics.dp(5),
+      ),
       child: Column(
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: BoxConstraints(minHeight: metrics.dp(48)),
             child: Row(
               children: [
                 SizedBox(
-                  width: 48,
+                  width: metrics.dp(48),
                   child: IconButton(
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 48,
-                      height: 48,
+                    constraints: BoxConstraints.tightFor(
+                      width: metrics.dp(48),
+                      height: metrics.dp(48),
                     ),
                     tooltip: connected ? 'Disconnect' : 'Bluetooth',
                     icon: Icon(
                       PhosphorIconsRegular.bluetooth,
-                      size: 25,
+                      size: metrics.dp(25),
                       color: connected
                           ? const Color(0xFF4D8CFF)
                           : headerForeground,
@@ -104,36 +111,36 @@ class JeHomePanel extends StatelessWidget {
                         style: TextStyle(
                           color: headerForeground,
                           fontWeight: FontWeight.w900,
-                          fontSize: 19,
-                          letterSpacing: 0.2,
+                          fontSize: metrics.font(19),
+                          letterSpacing: 0.2 * metrics.scale,
                         ),
                       ),
-                      const SizedBox(height: 1),
+                      SizedBox(height: metrics.dp(1)),
                       Text(
                         'DEVELOPED BY HORIZON',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: mutedSubtitle,
                           fontWeight: FontWeight.w700,
-                          fontSize: 6.8,
-                          letterSpacing: 1.25,
+                          fontSize: metrics.font(6.8),
+                          letterSpacing: 1.25 * metrics.scale,
                         ),
                       ),
                     ],
                   ),
                 ),
                 SizedBox(
-                  width: 48,
+                  width: metrics.dp(48),
                   child: IconButton(
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 48,
-                      height: 48,
+                    constraints: BoxConstraints.tightFor(
+                      width: metrics.dp(48),
+                      height: metrics.dp(48),
                     ),
                     tooltip: 'Settings',
                     icon: Icon(
                       PhosphorIconsRegular.gear,
-                      size: 25,
+                      size: metrics.dp(25),
                       color: headerForeground,
                     ),
                     onPressed: onOpenSettings,
@@ -142,7 +149,7 @@ class JeHomePanel extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: metrics.dp(2)),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,7 +183,8 @@ class JeHomePanel extends StatelessWidget {
                             icon: PhosphorIconsRegular.thermometer,
                             active: live,
                             warning:
-                                live && _hotWarning(telemetry.hotSideC, hotLimit),
+                                live &&
+                                _hotWarning(telemetry.hotSideC, hotLimit),
                           ),
                         if (controller.settings.showsHomeRow('VOLTAGE'))
                           JeMetricRow(
@@ -222,25 +230,50 @@ class JeHomePanel extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                SizedBox(width: metrics.dp(6)),
                 Expanded(
                   flex: 14,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final imageHeight = (constraints.maxHeight * 0.99)
-                          .clamp(200.0, 430.0)
+                          .clamp(200.0 * metrics.scale, 430.0 * metrics.scale)
                           .toDouble();
-                      return Transform.scale(
-                        scale: 1.08,
+                      return Stack(
                         alignment: Alignment.centerRight,
-                        child: Image.asset(
-                          'assets/jexfyzcooler.png',
-                          width: double.infinity,
-                          height: imageHeight,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.centerRight,
-                          semanticLabel: 'JE Cooler X device',
-                        ),
+                        children: [
+                          // The product render is mostly dark, so on the dark
+                          // canvas it needs a faint studio backdrop to read as a
+                          // product shot instead of an empty area.
+                          if (theme.brightness == Brightness.dark)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: RadialGradient(
+                                      center: const Alignment(0.25, 0),
+                                      radius: 0.72,
+                                      colors: [
+                                        Colors.white.withValues(alpha: 0.055),
+                                        Colors.white.withValues(alpha: 0.0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Transform.scale(
+                            scale: 1.08,
+                            alignment: Alignment.centerRight,
+                            child: Image.asset(
+                              'assets/jexfyzcooler.png',
+                              width: double.infinity,
+                              height: imageHeight,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.centerRight,
+                              semanticLabel: 'JE Cooler X device',
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),
@@ -248,7 +281,7 @@ class JeHomePanel extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: metrics.dp(2)),
           JeNotifyCard.fromState(state),
         ],
       ),

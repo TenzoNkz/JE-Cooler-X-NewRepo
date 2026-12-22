@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
+import '../design/je_metrics.dart';
 import '../design/je_tokens.dart';
 import 'home/home_panel.dart';
 import '../domain/models.dart';
@@ -36,65 +39,86 @@ class _DashboardShellState extends State<DashboardShell> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
-                return Column(
-                  children: [
-                    SizedBox(
-                      width: width,
-                      height: (constraints.maxHeight * 0.48)
-                          .clamp(240.0, JeLayout.homeRegionMaxHeight),
-                      child: _HomeRegion(
-                        state: state,
-                        controller: controller,
-                        onOpenConnection: () => _open(
-                          context,
-                          ConnectionScreen(controller: controller),
-                        ),
-                        onOpenSettings: () => _open(
-                          context,
-                          SettingsScreen(controller: controller),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Container(
+                final metrics = JeMetrics.scaleFor(width);
+                return JeMetricsScope(
+                  child: Column(
+                    children: [
+                      SizedBox(
                         width: width,
-                        decoration: BoxDecoration(
-                          color: palette.contentSurface,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(JeLayout.contentSurfaceTopRadius),
+                        height: math.min(
+                          JeLayout.homeRegionHeight * metrics,
+                          constraints.maxHeight * 0.62,
+                        ),
+                        child: _HomeRegion(
+                          state: state,
+                          controller: controller,
+                          onOpenConnection: () => _open(
+                            context,
+                            ConnectionScreen(controller: controller),
+                          ),
+                          onOpenSettings: () => _open(
+                            context,
+                            SettingsScreen(controller: controller),
                           ),
                         ),
-                        child: Column(
-                          children: [
-                            const SizedBox(height: JeSpacing.tabStripTopGap),
-                            _TabStrip(
-                              index: _tabIndex,
-                              onSelected: (index) => setState(() => _tabIndex = index),
+                      ),
+                      Expanded(
+                        child: Container(
+                          width: width,
+                          decoration: BoxDecoration(
+                            color: palette.contentSurface,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(
+                                JeLayout.contentSurfaceTopRadius * metrics,
+                              ),
                             ),
-                            Expanded(
-                              child: AnimatedSwitcher(
-                                duration: MediaQuery.disableAnimationsOf(context)
-                                    ? JeMotion.reducedMotionTransition
-                                    : JeMotion.stateTransition,
-                                child: SingleChildScrollView(
-                                  key: ValueKey<int>(_tabIndex),
-                                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: JeLayout.wideContentMaxWidth,
+                          ),
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                height: JeSpacing.tabStripTopGap * metrics,
+                              ),
+                              _TabStrip(
+                                index: _tabIndex,
+                                onSelected: (index) =>
+                                    setState(() => _tabIndex = index),
+                              ),
+                              Expanded(
+                                child: AnimatedSwitcher(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? JeMotion.reducedMotionTransition
+                                      : JeMotion.stateTransition,
+                                  child: SingleChildScrollView(
+                                    key: ValueKey<int>(_tabIndex),
+                                    padding: EdgeInsets.fromLTRB(
+                                      10 * metrics,
+                                      4 * metrics,
+                                      10 * metrics,
+                                      24 * metrics,
+                                    ),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth:
+                                              JeLayout.wideContentMaxWidth,
+                                        ),
+                                        child: _tabBody(
+                                          controller,
+                                          state,
+                                          _tabIndex,
+                                        ),
                                       ),
-                                      child: _tabBody(controller, state, _tabIndex),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
@@ -115,9 +139,8 @@ class _DashboardShellState extends State<DashboardShell> {
   }
 
   Future<void> _open(BuildContext context, Widget screen) {
-    return Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => screen),
-    );
+    return Navigator.of(context)
+        .push<void>(MaterialPageRoute<void>(builder: (_) => screen));
   }
 }
 
@@ -151,74 +174,88 @@ class _TabStrip extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelected;
 
-  static const List<(String, IconData)> tabs = [
-    ('VOLTAGE', Icons.bolt),
-    ('CONTROL', Icons.tune),
-    ('ADAPTIVE', Icons.auto_awesome),
-    ('LED', Icons.lightbulb_outline),
-    ('TEMP', Icons.thermostat),
+  /// Labels only, exactly as the predecessor rendered them: no icons, one
+  /// solid selected pill and a quieter unselected pill.
+  static const List<String> tabs = [
+    'VOLTAGE',
+    'CONTROL',
+    'ADAPTIVE',
+    'LED',
+    'TEMP',
   ];
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: JeSpacing.tabStripHeight),
+    final metrics = JeMetrics.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      height: JeSpacing.tabStripHeight * metrics.scale,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: JeSpacing.tabStripHorizontalInset),
+        padding: EdgeInsets.symmetric(
+          horizontal: JeSpacing.tabStripHorizontalInset * metrics.scale,
+        ),
         child: Row(
           children: [
             for (var i = 0; i < tabs.length; i++)
               Expanded(
-                child: Semantics(
-                  selected: i == index,
-                  button: true,
-                  label: tabs[i].$1,
-                  child: InkWell(
-                    key: ValueKey<String>('je-tab-${tabs[i].$1}'),
-                    borderRadius: BorderRadius.circular(JeRadius.compactControl),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2 * metrics.scale),
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    selected: i == index,
+                    inMutuallyExclusiveGroup: true,
+                    label: tabs[i],
                     onTap: () => onSelected(i),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minHeight: JeLayout.minimumTouchTarget,
-                      ),
-                      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: i == index
-                            ? theme.colorScheme.primary.withValues(alpha: 0.14)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(JeRadius.compactControl),
-                        border: Border.all(
-                          color: i == index
-                              ? theme.colorScheme.primary.withValues(alpha: 0.5)
-                              : Colors.transparent,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            tabs[i].$2,
-                            size: 16,
-                            color: i == index
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            tabs[i].$1,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: JeTypography.tabLabel,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.2,
+                    child: ExcludeSemantics(
+                      child: InkWell(
+                        key: ValueKey<String>('je-tab-${tabs[i]}'),
+                        borderRadius: BorderRadius.circular(12 * metrics.scale),
+                        onTap: () => onSelected(i),
+                        child: Center(
+                          child: Container(
+                            width: double.infinity,
+                            height: JeLayout.tabPillHeight * metrics.scale,
+                            alignment: Alignment.center,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 3 * metrics.scale,
+                            ),
+                            decoration: BoxDecoration(
                               color: i == index
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
+                                  ? const Color(0xFF17181C)
+                                  : (dark
+                                        ? const Color(0xFF22242A)
+                                        : const Color(0xFFE4E7EC)),
+                              borderRadius: BorderRadius.circular(
+                                12 * metrics.scale,
+                              ),
+                              border: Border.all(
+                                color: i == index
+                                    ? const Color(0xFF17181C)
+                                    : (dark
+                                          ? const Color(0xFF30323A)
+                                          : const Color(0xFFD6DAE1)),
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                tabs[i],
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: i == index
+                                      ? Colors.white
+                                      : (dark
+                                            ? Colors.white70
+                                            : const Color(0xFF16181D)),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: metrics.font(9),
+                                  letterSpacing: 0.05 * metrics.scale,
+                                ),
+                              ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -230,7 +267,3 @@ class _TabStrip extends StatelessWidget {
     );
   }
 }
-
-
-/// 40dp icon button that keeps three header actions inside a 360dp canvas while
-/// still meeting the accessible target through its surrounding padding.

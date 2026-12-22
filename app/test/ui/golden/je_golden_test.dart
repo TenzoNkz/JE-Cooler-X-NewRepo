@@ -7,14 +7,14 @@ import '../../support/harness.dart';
 /// Layout goldens for the master canvas.
 ///
 /// They pin geometry, spacing and the shell chrome across themes and tabs.
-/// Text renders with the test font, so these catch layout drift rather than
-/// typography.
+/// Surfaces are 1080p phone renders (1080 x 2400 at DPR 3 = 360 x 800 dp) with
+/// the bundled Roboto loaded, so these catch both layout drift and typography.
 void main() {
   for (final appearance in JeAppearance.values) {
     testWidgets('golden: dashboard in ${appearance.name} appearance', (tester) async {
       await pumpJeApp(
         tester,
-        devicePixelRatio: 1,
+        devicePixelRatio: 3,
         initialValues: {'flutter.appearance': appearance.name},
       );
       await expectLater(
@@ -26,7 +26,7 @@ void main() {
 
   for (final tab in const ['CONTROL', 'ADAPTIVE', 'LED', 'TEMP', 'VOLTAGE']) {
     testWidgets('golden: $tab tab', (tester) async {
-      await pumpJeApp(tester, devicePixelRatio: 1);
+      await pumpJeApp(tester, devicePixelRatio: 3);
       await tester.tap(find.byKey(ValueKey<String>('je-tab-$tab')));
       await tester.pumpAndSettle();
       await expectLater(
@@ -36,8 +36,22 @@ void main() {
     });
   }
 
+  testWidgets('golden: 412 dp phone keeps the same proportions', (
+    tester,
+  ) async {
+    await pumpJeApp(
+      tester,
+      size: const Size(1236, 2676),
+      devicePixelRatio: 3,
+    );
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/dashboard_412dp.png'),
+    );
+  });
+
   testWidgets('golden: ready session shell', (tester) async {
-    final harness = await pumpJeApp(tester, devicePixelRatio: 1);
+    final harness = await pumpJeApp(tester, devicePixelRatio: 3);
     await connectCooler(tester, harness);
     await expectLater(
       find.byType(MaterialApp),
@@ -46,7 +60,11 @@ void main() {
   });
 
   testWidgets('golden: settings hub', (tester) async {
-    await pumpJeApp(tester, size: const Size(360, 1400), devicePixelRatio: 1);
+    await pumpJeApp(
+      tester,
+      size: const Size(1080, 4200),
+      devicePixelRatio: 3,
+    );
     await openSettings(tester);
     await expectLater(
       find.byType(MaterialApp),

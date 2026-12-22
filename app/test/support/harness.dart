@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:je_cooler_x/app.dart';
 import 'package:je_cooler_x/data/ble/fake_ble_transport.dart';
@@ -6,7 +9,6 @@ import 'package:je_cooler_x/data/storage/settings_repository.dart';
 import 'package:je_cooler_x/data/storage/usage_stats_repository.dart';
 import 'package:je_cooler_x/domain/models.dart';
 import 'package:je_cooler_x/ui/state/app_controller.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const BleDeviceInfo testCooler = BleDeviceInfo(
@@ -27,14 +29,38 @@ class JeHarness {
   final SharedPreferences preferences;
 }
 
+bool _fontsLoaded = false;
+
+/// Loads the bundled Roboto instances so widget tests and goldens draw real
+/// text instead of the placeholder test font.
+Future<void> loadJeFonts() async {
+  if (_fontsLoaded) return;
+  final manifest = await rootBundle.loadString('FontManifest.json');
+  for (final entry in (json.decode(manifest) as List<dynamic>)) {
+    final family = entry['family'] as String;
+    final loader = FontLoader(family);
+    for (final font in (entry['fonts'] as List<dynamic>)) {
+      loader.addFont(rootBundle.load(font['asset'] as String));
+    }
+    await loader.load();
+  }
+  _fontsLoaded = true;
+}
+
 /// Boots the real app with the fake transport and in-memory preferences.
+///
+/// The default is a 1080p phone surface: 1080 x 2400 physical pixels at a
+/// device pixel ratio of 3, which is a 360 x 800 dp logical canvas. Sizing the
+/// view in physical pixels without dividing by the ratio would render a
+/// 1080 dp canvas and misrepresent every layout.
 Future<JeHarness> pumpJeApp(
   WidgetTester tester, {
-  Size size = const Size(1080, 2160),
+  Size size = const Size(1080, 2400),
   double devicePixelRatio = 3,
   Map<String, Object> initialValues = const <String, Object>{},
   List<BleDeviceInfo> devices = const <BleDeviceInfo>[testCooler],
 }) async {
+  await loadJeFonts();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = devicePixelRatio;
   addTearDown(tester.view.reset);
