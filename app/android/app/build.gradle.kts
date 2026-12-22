@@ -74,6 +74,16 @@ kotlin {
     }
 }
 
+// The Firebase client configuration describes the production package only. The
+// Debug variant carries a `.debug` suffix that has no registered client, and the
+// app treats Firebase/App Check initialisation as best effort, so Google Services
+// processing is skipped for Debug builds instead of failing them.
+tasks.configureEach {
+    if (name.contains("GoogleServices") && name.contains("Debug")) {
+        enabled = false
+    }
+}
+
 flutter {
     source = "../.."
 }
