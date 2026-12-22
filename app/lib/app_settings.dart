@@ -1910,6 +1910,8 @@ ThemeData buildJexCompactUiTheme(
       dense: true,
       visualDensity: const VisualDensity(horizontal: -0.5, vertical: -0.5),
       minVerticalPadding: 6,
+      // Compact density alone yields 46-dp rows; keep the 48-dp touch floor.
+      minTileHeight: JexLayoutTokens.minimumTouchTarget,
       titleTextStyle: text.titleMedium?.copyWith(
         color: foreground,
         fontSize: JexTypographyTokens.compactListTileTitle,
