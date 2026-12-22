@@ -2,6 +2,14 @@
 
 Newest first. Each entry names the exact commit and the gate evidence behind it. Earlier history is in Git.
 
+## 2026-12-22 — Dashboard type and depth pass (`9e6bbc0`)
+
+- Restored predecessor typography across the shared primitives: uppercase w900 tracked section titles, uppercase metric labels and units, uppercase row and choice titles.
+- Added depth and state cues: top-lit card gradient with a deeper shadow, haloed active glyph tiles, readable off-state toggle edges, filled accent check badge, accent-tinted selected tab pill.
+- LED effects now show a painted eight-dot pattern swatch instead of one shared icon.
+- Disabled sliders keep a ghost track so the card reads as intentional.
+- New `tests/repository/test_ui_contract.py`; goldens regenerated for all tabs, appearances and both widths. Golden failure artifacts are now ignored.
+
 ## 2026-12-22 — `v1.2.0` published as the first public release
 
 - Owner instruction `Eksekusi!` published the verified draft. `releases/latest` now returns `v1.2.0` with `draft: false`.

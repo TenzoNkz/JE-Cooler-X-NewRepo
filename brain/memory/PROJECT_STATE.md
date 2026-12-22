@@ -11,6 +11,14 @@
 - Production Release/signing, firmware, OTA and physical operations: NOT AUTHORIZED by this package.
 - Parent package: BRAIN-JE-LOGOS-UNBLOCK-002; this is a recovery/resumption, not a new package.
 
+## Dashboard type and depth pass — 2026-12-22 (`9e6bbc0`)
+
+- The tab area was rebuilt against the predecessor's treatment at the shared-primitive level, so all five tabs inherit it: uppercase w900 tracked section titles with a lit accent tick, uppercase metric labels and units, cards with a top-lit gradient and deeper shadow, haloed glyph tiles on active rows, readable off-state toggle edges, a filled accent check badge for the selected option, and an accent-tinted selected tab pill.
+- LED effects no longer use one generic lightning icon. `je_led_pattern_swatch.dart` paints the eight-dot strip for static, breath, comet, dual chase, left-right and rainbow, so the list shows what each effect does while disconnected. It is presentation only: no state, no commands.
+- A disabled slider keeps a ghost track instead of collapsing, which removes the empty-looking brightness card.
+- `tests/repository/test_ui_contract.py` pins the type treatment, the depth cues and the swatch wiring. Goldens regenerated for every tab, all three appearances, 360 dp and 412 dp.
+- Golden failure images are no longer tracked; they are regenerated on every mismatch.
+
 ## Public release — 2026-12-22 (`v1.2.0`, published 10:25:04Z)
 
 - The owner instructed `Eksekusi!` and the `v1.2.0` draft was published. It is now the repository's latest public release at `releases/tag/v1.2.0`.
