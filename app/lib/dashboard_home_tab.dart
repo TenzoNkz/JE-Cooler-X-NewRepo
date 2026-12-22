@@ -298,10 +298,16 @@ extension _DashboardHomeTabBuilder on _DashboardScreenState {
       curve: Curves.easeInOutCubic,
       builder: (context, animatedColor, child) {
         final indicatorColor = animatedColor ?? color;
+        // Light mode resolves one accent family per metric: the tile and glyph reach
+        // 3:1 against the tile surface, and the numeric value stays at 4.5:1.
+        final tileAccent = JexStatusIconTile.resolvedAccent(
+          accent: indicatorColor,
+          lightTheme: !homeDark,
+        );
         final lightTextAccent = homeDark
             ? indicatorColor
             : lightThemeAccentText(
-                indicatorColor,
+                tileAccent,
                 background: theme.colorScheme.jexSurface,
               );
 
@@ -322,14 +328,17 @@ extension _DashboardHomeTabBuilder on _DashboardScreenState {
                     child: Center(
                       child: JexStatusIconTile(
                         size: JexLayoutTokens.homeMetricIconFrameSize,
-                        accent: indicatorColor,
+                        accent: tileAccent,
                         lightTheme: !homeDark,
                         child: JexAnimatedIcon(
                           kind: animatedKind,
                           size: iconSize,
-                          color: indicatorColor,
+                          color: tileAccent,
                           lightTheme: !homeDark,
-                          lightSurfaceColor: theme.colorScheme.jexSurface,
+                          lightSurfaceColor: JexStatusIconTile.surfaceFor(
+                            accent: tileAccent,
+                            lightTheme: true,
+                          ),
                           lightOutlineColor:
                               theme.colorScheme.jexMutedForeground,
                           connected: connected,
@@ -352,7 +361,7 @@ extension _DashboardHomeTabBuilder on _DashboardScreenState {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(
-                          height: 13,
+                          height: JexLayoutTokens.homeMetricLabelHeight,
                           child: FittedBox(
                             alignment: Alignment.centerLeft,
                             fit: BoxFit.scaleDown,
@@ -370,21 +379,29 @@ extension _DashboardHomeTabBuilder on _DashboardScreenState {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          display,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            // Preserve semantic accents while disconnected; unavailable data is --.
-                            color: homeDark
-                                ? (active
-                                      ? indicatorColor
-                                      : indicatorColor.withValues(alpha: .82))
-                                : lightTextAccent,
-                            fontSize: 18.5,
-                            fontWeight: FontWeight.w900,
-                            height: 0.95,
-                            letterSpacing: -0.15,
+                        // Telemetry must never lose characters on a narrow canvas:
+                        // the value shrinks instead of ellipsizing.
+                        SizedBox(
+                          height: JexLayoutTokens.homeMetricValueHeight,
+                          child: FittedBox(
+                            alignment: Alignment.centerLeft,
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              display,
+                              maxLines: 1,
+                              style: TextStyle(
+                                // Preserve semantic accents while disconnected; unavailable data is --.
+                                color: homeDark
+                                    ? (active
+                                          ? indicatorColor
+                                          : indicatorColor.withValues(alpha: .82))
+                                    : lightTextAccent,
+                                fontSize: 18.5,
+                                fontWeight: FontWeight.w900,
+                                height: 0.95,
+                                letterSpacing: -0.15,
+                              ),
+                            ),
                           ),
                         ),
                       ],

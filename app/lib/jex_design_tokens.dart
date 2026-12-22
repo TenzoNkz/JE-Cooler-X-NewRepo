@@ -13,6 +13,8 @@ abstract final class JexLayoutTokens {
   static const double homeMetricIconColumnWidth = 45.0;
   static const double homeMetricIconFrameSize = 42.0;
   static const double homeMetricIconGlyphSize = 30.0;
+  static const double homeMetricLabelHeight = 13.0;
+  static const double homeMetricValueHeight = 18.0;
   static const double dashboardSwitchRowIconSize = 42.0;
   static const double homeTabPillHeight = 38.0;
   static const double minimumTouchTarget = 48.0;
