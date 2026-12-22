@@ -2,7 +2,15 @@
 ///
 /// Firmware-origin P1 telemetry is the only authoritative measurement source;
 /// absent values stay unavailable rather than being guessed.
-enum LinkState { disconnected, scanning, connecting, discovering, syncing, ready, error }
+enum LinkState {
+  disconnected,
+  scanning,
+  connecting,
+  discovering,
+  syncing,
+  ready,
+  error,
+}
 
 class Telemetry {
   const Telemetry({
@@ -18,6 +26,11 @@ class Telemetry {
     this.mode = '--',
     this.firmwareVersion = '--',
     this.voltageLock = '--',
+    this.adaptiveProfile = '--',
+    this.adaptiveCeiling = '--',
+    this.hotLimit = '--',
+    this.battery5Limit = '--',
+    this.battery12Limit = '--',
     this.updatedAtMillis,
     this.raw = const <String, String>{},
   });
@@ -34,6 +47,11 @@ class Telemetry {
   final String mode;
   final String firmwareVersion;
   final String voltageLock;
+  final String adaptiveProfile;
+  final String adaptiveCeiling;
+  final String hotLimit;
+  final String battery5Limit;
+  final String battery12Limit;
   final int? updatedAtMillis;
   final Map<String, String> raw;
 
@@ -50,6 +68,11 @@ class Telemetry {
     String? mode,
     String? firmwareVersion,
     String? voltageLock,
+    String? adaptiveProfile,
+    String? adaptiveCeiling,
+    String? hotLimit,
+    String? battery5Limit,
+    String? battery12Limit,
     int? updatedAtMillis,
     Map<String, String>? raw,
   }) {
@@ -66,6 +89,11 @@ class Telemetry {
       mode: mode ?? this.mode,
       firmwareVersion: firmwareVersion ?? this.firmwareVersion,
       voltageLock: voltageLock ?? this.voltageLock,
+      adaptiveProfile: adaptiveProfile ?? this.adaptiveProfile,
+      adaptiveCeiling: adaptiveCeiling ?? this.adaptiveCeiling,
+      hotLimit: hotLimit ?? this.hotLimit,
+      battery5Limit: battery5Limit ?? this.battery5Limit,
+      battery12Limit: battery12Limit ?? this.battery12Limit,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
       raw: raw ?? this.raw,
     );
@@ -101,12 +129,17 @@ class DeviceState {
   final String? notification;
   final String identityAuthorization;
 
-  bool get isConnected => linkState == LinkState.ready || linkState == LinkState.syncing;
+  bool get isConnected =>
+      linkState == LinkState.ready || linkState == LinkState.syncing;
 
   bool get sessionReady =>
-      linkState == LinkState.ready && syncFrameReceived && syncReadyAck && protocolValid;
+      linkState == LinkState.ready &&
+      syncFrameReceived &&
+      syncReadyAck &&
+      protocolValid;
 
-  bool get runtimeOutputsKnown => telemetry.fan != 'UNKNOWN' && telemetry.peltier != 'UNKNOWN';
+  bool get runtimeOutputsKnown =>
+      telemetry.fan != 'UNKNOWN' && telemetry.peltier != 'UNKNOWN';
 
   DeviceState copyWith({
     LinkState? linkState,
@@ -134,12 +167,16 @@ class DeviceState {
       syncReadyAck: syncReadyAck ?? this.syncReadyAck,
       protocolValid: protocolValid ?? this.protocolValid,
       telemetry: telemetry ?? this.telemetry,
-      pendingCommand: clearPendingCommand ? null : (pendingCommand ?? this.pendingCommand),
-      lastCommandResult:
-          clearLastCommandResult ? null : (lastCommandResult ?? this.lastCommandResult),
+      pendingCommand: clearPendingCommand
+          ? null
+          : (pendingCommand ?? this.pendingCommand),
+      lastCommandResult: clearLastCommandResult
+          ? null
+          : (lastCommandResult ?? this.lastCommandResult),
       lastError: clearLastError ? null : (lastError ?? this.lastError),
       notification: notification ?? this.notification,
-      identityAuthorization: identityAuthorization ?? this.identityAuthorization,
+      identityAuthorization:
+          identityAuthorization ?? this.identityAuthorization,
     );
   }
 }
@@ -158,7 +195,11 @@ abstract final class DeviceAuthorizationStatus {
 }
 
 class BleDeviceInfo {
-  const BleDeviceInfo({required this.name, required this.address, required this.rssi});
+  const BleDeviceInfo({
+    required this.name,
+    required this.address,
+    required this.rssi,
+  });
 
   final String name;
   final String address;

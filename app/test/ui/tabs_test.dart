@@ -62,13 +62,15 @@ Finder _rowTitle(String title) =>
 
 /// Scrolls the target into the tab viewport and taps it, then drains the P1 ACK
 /// timeout timer so the test cannot finish with a pending timer.
+/// Live output rows pulse forever, so this helper pumps fixed durations instead
+/// of waiting for the tree to settle.
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 260));
   await tester.tap(finder);
-  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 260));
   await tester.pump(const Duration(seconds: 4));
-  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 260));
 }
 
 void main() {
@@ -207,19 +209,30 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('voltage tab lists every rail and sends the exact lock command', (
+  testWidgets('voltage tab offers only the three hardware rails', (
     tester,
   ) async {
     final harness = await _pumpApp(tester);
     await _connect(tester, harness);
     await _openTab(tester, 'VOLTAGE');
 
-    for (final rail in <String>['5V', '9V', '12V', '15V', '20V']) {
+    for (final rail in <String>['5V', '9V', '12V']) {
       expect(find.text('$rail RAIL'), findsOneWidget);
     }
+    expect(find.text('15V RAIL'), findsNothing);
+    expect(find.text('20V RAIL'), findsNothing);
 
-    await _tapVisible(tester, find.text('15V RAIL'));
-    expect(harness.transport.writtenCommands, contains('VOLTAGE_LOCK:15V'));
+    await _tapVisible(tester, find.text('12V RAIL'));
+    expect(harness.transport.writtenCommands, contains('VOLTAGE:12V'));
+  });
+
+  testWidgets('the rail lock is a separate boolean command', (tester) async {
+    final harness = await _pumpApp(tester);
+    await _connect(tester, harness);
+    await _openTab(tester, 'VOLTAGE');
+
+    await _tapVisible(tester, _rowTitle('5 V LOCK'));
+    expect(harness.transport.writtenCommands, contains('VOLTAGE_LOCK:ON'));
   });
 
   testWidgets(
@@ -238,15 +251,19 @@ void main() {
       await _tapVisible(tester, _rowTitle('PELTIER'));
       expect(harness.transport.writtenCommands, contains('PELTIER:ON'));
 
-      await _tapVisible(tester, find.byType(Slider));
+      // Firmware accepts fan speed only at 12 V with Fan on and Adaptive off.
+      expect(find.byType(Slider), findsOneWidget);
       await tester.drag(find.byType(Slider), const Offset(60, 0));
-      await tester.pumpAndSettle();
-      expect(
-        harness.transport.writtenCommands
-            .where((command) => command.startsWith('FANSPEED:'))
-            .length,
-        greaterThan(0),
-      );
+      await tester.pump(const Duration(milliseconds: 260));
+      final speeds = harness.transport.writtenCommands
+          .where((command) => command.startsWith('FANSPEED:'))
+          .toList();
+      expect(speeds, isNotEmpty);
+      for (final command in speeds) {
+        final value = int.parse(command.split(':').last);
+        expect(value, inInclusiveRange(50, 100));
+        expect(value % 10, 0);
+      }
     },
   );
 
@@ -257,21 +274,33 @@ void main() {
       await _connect(tester, harness);
 
       await _openTab(tester, 'ADAPTIVE');
+
+      // Firmware rejects a profile change while Adaptive runs, so the profile
+      // is chosen first and the cards lock afterwards.
+      await _tapVisible(tester, find.text('Hotside + battery'));
+      expect(
+        harness.transport.writtenCommands,
+        contains('ADAPTIVE_PROFILE:HOTSIDE_BATTERY'),
+      );
+
       await _tapVisible(tester, _rowTitle('ADAPTIVE MODE'));
       expect(harness.transport.writtenCommands, contains('ADAPTIVE:ON'));
 
-      await _tapVisible(tester, find.text('PERFORMANCE'));
+      await tester.tap(find.text('Hotside'));
+      await tester.pump(const Duration(milliseconds: 260));
       expect(
-        harness.transport.writtenCommands,
-        contains('ADAPTIVE_PROFILE:PERFORMANCE'),
+        harness.transport.writtenCommands.where(
+          (command) => command == 'ADAPTIVE_PROFILE:HOTSIDE',
+        ),
+        isEmpty,
       );
 
       await _openTab(tester, 'LED');
       await _tapVisible(tester, _rowTitle('RGB LIGHTING'));
       expect(harness.transport.writtenCommands, contains('RGB:ON'));
 
-      await _tapVisible(tester, find.text('PULSE'));
-      expect(harness.transport.writtenCommands, contains('MODE:PULSE'));
+      await _tapVisible(tester, find.text('Comet'));
+      expect(harness.transport.writtenCommands, contains('MODE:4'));
     },
   );
 
@@ -285,6 +314,9 @@ void main() {
     expect(find.text('HOT SIDE'), findsWidgets);
     expect(find.text('BATTERY'), findsWidgets);
     expect(find.textContaining('Official'), findsWidgets);
+    expect(find.text('Hotside limit'), findsOneWidget);
+    expect(find.text('Battery limit at 5 V'), findsOneWidget);
+    expect(find.text('Battery limit at 12 V'), findsOneWidget);
   });
 
   testWidgets('rows expose their state to screen readers', (tester) async {

@@ -58,20 +58,46 @@ class Notice extends DeviceEvent {
 
 abstract final class DeviceStateReducer {
   static const Set<String> supportedTelemetryKeys = {
-    'VOLTAGE', 'HOT', 'BATTERY', 'FAN', 'PELTIER', 'ADAPTIVE', 'FAN_SPEED',
-    'BRIGHTNESS', 'RGB', 'MODE', 'LED_SYNC', 'VERSION', 'VOLTAGE_LOCK',
-    'PROTOCOL', 'BLE_SESSION',
+    'VOLTAGE',
+    'HOT',
+    'BATTERY',
+    'FAN',
+    'PELTIER',
+    'ADAPTIVE',
+    'FAN_SPEED',
+    'BRIGHTNESS',
+    'RGB',
+    'MODE',
+    'LED_SYNC',
+    'VERSION',
+    'VOLTAGE_LOCK',
+    'ADAPTIVE_PROFILE',
+    'ADAPTIVE_CEILING',
+    'TEMP_HOT_LIMIT',
+    'BATT_5',
+    'BATT_12',
+    'RGB_COLOR',
+    'VOLTAGE_LOCK_SAVED',
+    'PROTOCOL',
+    'BLE_SESSION',
   };
 
   static const Set<String> protocolControlKeys = {'PROTOCOL', 'BLE_SESSION'};
 
   static const Set<String> acceptedAckReasons = {
-    'OK', 'ACCEPTED', 'READY', 'STARTING', 'ON', 'OFF',
+    'OK',
+    'ACCEPTED',
+    'READY',
+    'STARTING',
+    'ON',
+    'OFF',
   };
 
   static DeviceState reduce(DeviceState state, DeviceEvent event) {
     if (event is LinkChanged) return _linkChanged(state, event);
-    if (event is LineReceived) return _applyLine(state, event.line, event.nowMillis);
+    if (event is LineReceived) {
+      return _applyLine(state, event.line, event.nowMillis);
+    }
     if (event is SyncFrameReceived) return _syncFrame(state, event);
     if (event is AckReceived) return _ack(state, event);
     if (event is CommandStarted) {
@@ -93,7 +119,8 @@ abstract final class DeviceStateReducer {
 
   static DeviceState _linkChanged(DeviceState state, LinkChanged event) {
     final resetsTelemetry =
-        event.state == LinkState.disconnected || event.state == LinkState.connecting;
+        event.state == LinkState.disconnected ||
+        event.state == LinkState.connecting;
     return state.copyWith(
       linkState: event.state,
       deviceName: event.name,
@@ -116,8 +143,11 @@ abstract final class DeviceStateReducer {
       values[entry.key.trim().toUpperCase()] = entry.value;
     }
     values.removeWhere((key, _) => !supportedTelemetryKeys.contains(key));
-    final next =
-        _applyTelemetry(state, values, event.nowMillis).copyWith(syncFrameReceived: true);
+    final next = _applyTelemetry(
+      state,
+      values,
+      event.nowMillis,
+    ).copyWith(syncFrameReceived: true);
     return _readiness(next);
   }
 
@@ -135,8 +165,8 @@ abstract final class DeviceStateReducer {
       final item = fields.first.split('=').first.trim().toUpperCase();
       final reasonField =
           fields.where((field) => field.startsWith('REASON=')).isEmpty
-              ? null
-              : fields.firstWhere((field) => field.startsWith('REASON='));
+          ? null
+          : fields.firstWhere((field) => field.startsWith('REASON='));
       final reason = reasonField == null
           ? 'UNKNOWN'
           : reasonField.substring('REASON='.length).trim().toUpperCase();
@@ -145,7 +175,8 @@ abstract final class DeviceStateReducer {
     final entry = P1TelemetryContract.parseLine(line);
     if (entry == null) return state;
     final key = entry.key.trim().toUpperCase();
-    if (!supportedTelemetryKeys.contains(key) || protocolControlKeys.contains(key)) {
+    if (!supportedTelemetryKeys.contains(key) ||
+        protocolControlKeys.contains(key)) {
       return state;
     }
     return _applyTelemetry(state, {key: entry.value}, now);
@@ -196,24 +227,38 @@ abstract final class DeviceStateReducer {
           telemetry = telemetry.copyWith(firmwareVersion: value);
         case 'VOLTAGE_LOCK':
           telemetry = telemetry.copyWith(voltageLock: value.toUpperCase());
+        case 'ADAPTIVE_PROFILE':
+          telemetry = telemetry.copyWith(adaptiveProfile: value.toUpperCase());
+        case 'ADAPTIVE_CEILING':
+          telemetry = telemetry.copyWith(adaptiveCeiling: value.toUpperCase());
+        case 'TEMP_HOT_LIMIT':
+          telemetry = telemetry.copyWith(hotLimit: value);
+        case 'BATT_5':
+          telemetry = telemetry.copyWith(battery5Limit: value);
+        case 'BATT_12':
+          telemetry = telemetry.copyWith(battery12Limit: value);
       }
     }
     var next = state.copyWith(telemetry: telemetry);
     final protocol = values['PROTOCOL'];
     if (protocol != null) {
-      next = next.copyWith(protocolValid: protocol.trim().toLowerCase() == 'p1');
+      next = next.copyWith(
+        protocolValid: protocol.trim().toLowerCase() == 'p1',
+      );
     }
     final session = values['BLE_SESSION'];
     if (session != null) {
       next = next.copyWith(
-        syncReadyAck: next.syncReadyAck && session.trim().toUpperCase() == 'READY',
+        syncReadyAck:
+            next.syncReadyAck && session.trim().toUpperCase() == 'READY',
       );
     }
     return _readiness(next);
   }
 
   static DeviceState _readiness(DeviceState state) {
-    final ready = state.syncFrameReceived && state.syncReadyAck && state.protocolValid;
+    final ready =
+        state.syncFrameReceived && state.syncReadyAck && state.protocolValid;
     final LinkState linkState;
     if (ready) {
       linkState = LinkState.ready;

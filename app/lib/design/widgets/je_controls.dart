@@ -573,6 +573,7 @@ class JeChoiceCard extends StatelessWidget {
     required this.title,
     required this.selected,
     required this.onTap,
+    this.subtitle,
     this.icon = PhosphorIconsRegular.circle,
     this.enabled = true,
     this.locked = false,
@@ -580,6 +581,7 @@ class JeChoiceCard extends StatelessWidget {
   });
 
   final String title;
+  final String? subtitle;
   final IconData icon;
   final bool selected;
   final bool enabled;
@@ -643,15 +645,32 @@ class JeChoiceCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 11),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: locked
-                          ? scheme.onSurfaceVariant.withValues(alpha: .45)
-                          : scheme.onSurface,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: locked
+                              ? scheme.onSurfaceVariant.withValues(alpha: .45)
+                              : scheme.onSurface,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 AnimatedContainer(

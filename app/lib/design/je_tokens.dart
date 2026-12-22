@@ -54,6 +54,7 @@ abstract final class JeAccents {
   static const Color peltier = Color(0xFF18DFFF);
   static const Color fan = Color(0xFF38E3AD);
   static const Color fanSpeed = Color(0xFFFFCD38);
+  static const Color led = Color(0xFFFF8A3D);
 }
 
 abstract final class JeMotion {

@@ -309,9 +309,14 @@ class JeMetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Firmware rail values already carry their unit ("12V"), so a separate
+    // suffix would print a stray "V" beside the number.
+    final showUnit =
+        unit != null &&
+        !value.trim().toUpperCase().endsWith(unit!.trim().toUpperCase());
     return Semantics(
       label:
-          '$label ${unavailable ? 'unavailable' : value}${unit == null ? '' : ' $unit'}',
+          '$label ${unavailable ? 'unavailable' : value}${showUnit ? ' $unit' : ''}',
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(
@@ -362,7 +367,7 @@ class JeMetricTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (unit != null)
+            if (showUnit)
               Text(
                 unit!,
                 style: TextStyle(

@@ -50,7 +50,9 @@ class FakeBleTransport implements BleTransport {
   @override
   Future<List<BleDeviceInfo>> scan({int timeoutMillis = 10000}) async {
     scanCalls++;
-    if (!scanAllowed) throw StateError('Bluetooth scan permission is required.');
+    if (!scanAllowed) {
+      throw StateError('Bluetooth scan permission is required.');
+    }
     return List<BleDeviceInfo>.from(devices)
       ..sort((a, b) => b.rssi.compareTo(a.rssi));
   }
@@ -76,19 +78,57 @@ class FakeBleTransport implements BleTransport {
     writtenCommands.add(command);
     if (autoRespondToSync && command == 'SYNC') {
       scheduleMicrotask(() {
-        emit('<SYNC_START>\nPROTOCOL:P1\nVOLTAGE:12.4\nHOT:31.2\n'
-            'BATTERY:28.5\nFAN:OFF\nPELTIER:OFF\nADAPTIVE:OFF\n'
-            'FAN_SPEED:0\nBRIGHTNESS:40\nRGB:OFF\nMODE:STEADY\n'
-            'VERSION:1.4.2\nVOLTAGE_LOCK:12V\n<SYNC_END>');
+        emit(
+          '<SYNC_START>\nPROTOCOL:P1\nBLE_SESSION:READY\n'
+          'VOLTAGE:12V\nVOLTAGE_LOCK:OFF\nHOT:31.2\nBATTERY:28.5\n'
+          'FAN:OFF\nPELTIER:OFF\nADAPTIVE:OFF\nADAPTIVE_PROFILE:HOTSIDE\n'
+          'ADAPTIVE_CEILING:12V\nFAN_SPEED:50\nBRIGHTNESS:40\n'
+          'RGB:OFF\nMODE:1\nLED_SYNC:1,0,1200\nVERSION:1.4.2\n'
+          'TEMP_HOT_LIMIT:45\nBATT_5:25\nBATT_12:35\n<SYNC_END>',
+        );
       });
     }
     if (autoAckCommands) {
       final item = _ackItem(command);
       if (item != null) {
-        scheduleMicrotask(() => emit('ACK:$item=OK;REASON=OK\n'));
+        final deltas = _deltasFor(command);
+        scheduleMicrotask(() {
+          emit('ACK:$item=OK;REASON=OK\n');
+          if (deltas.isNotEmpty) emit('${deltas.join('\n')}\n');
+        });
       }
     }
     return true;
+  }
+
+  /// Firmware answers a command with a delta, not just an ACK. Mirroring that
+  /// keeps widget tests on the same state transitions the device performs.
+  static List<String> _deltasFor(String command) {
+    final upper = command.trim().toUpperCase();
+    final colon = upper.indexOf(':');
+    if (colon < 0) return const <String>[];
+    final key = upper.substring(0, colon);
+    final value = command.trim().substring(colon + 1).trim().toUpperCase();
+    switch (key) {
+      case 'FAN':
+      case 'PELTIER':
+      case 'ADAPTIVE':
+      case 'RGB':
+      case 'VOLTAGE_LOCK':
+        return <String>['$key:$value'];
+      case 'VOLTAGE':
+        return <String>['VOLTAGE:$value'];
+      case 'ADAPTIVE_PROFILE':
+        return <String>['ADAPTIVE_PROFILE:$value'];
+      case 'FANSPEED':
+        return <String>['FAN_SPEED:$value'];
+      case 'BRIGHTNESS':
+        return <String>['BRIGHTNESS:$value'];
+      case 'MODE':
+        return <String>['MODE:$value', 'LED_SYNC:$value,0,1200'];
+      default:
+        return const <String>[];
+    }
   }
 
   static String? _ackItem(String command) {

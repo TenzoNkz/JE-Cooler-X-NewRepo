@@ -6,6 +6,7 @@ import '../../design/widgets/je_animated_icon.dart';
 import '../../design/widgets/je_controls.dart';
 import '../../design/widgets/je_widgets.dart';
 import '../../domain/models.dart';
+import '../../domain/p1_contract.dart';
 import '../state/app_controller.dart';
 
 /// Shared scaffold for the five dashboard tabs: the P1 lock notice followed by
@@ -61,12 +62,23 @@ class VoltageTab extends StatelessWidget {
   final AppController controller;
   final DeviceState state;
 
-  static const List<String> _locks = ['5V', '9V', '12V', '15V', '20V'];
-
   @override
   Widget build(BuildContext context) {
     final enabled = state.sessionReady;
-    final activeLock = state.telemetry.voltageLock.trim().toUpperCase();
+    final measured = state.telemetry.voltage.trim().toUpperCase();
+    final locked = state.telemetry.voltageLock.toUpperCase() == 'ON';
+    final adaptiveOn = state.telemetry.adaptive.toUpperCase() == 'ON';
+    // Firmware refuses a rail change while the 5 V lock or Adaptive owns the
+    // selector, so the rows are disabled instead of failing silently.
+    final railChangeable = enabled && !locked && !adaptiveOn;
+    final railNotice = locked
+        ? (measured == '5V'
+              ? 'Locked at 5V. Voltage selection is disabled.'
+              : 'Lock active — returning to 5V. The measured value stays live telemetry.')
+        : adaptiveOn
+        ? 'Adaptive owns the selector. Turn Adaptive off to choose a rail.'
+        : 'Requested rail, confirmed by firmware telemetry.';
+
     return _TabScaffold(
       state: state,
       children: [
@@ -95,28 +107,47 @@ class VoltageTab extends StatelessWidget {
           ),
         ),
         JeSectionTitle(
-          'Rail lock',
-          subtitle: 'Requested lock, confirmed by firmware',
+          'Rail',
+          subtitle: 'Hardware selector: 5 V, 9 V or 12 V only',
         ),
         JeCard(
           padding: const EdgeInsets.all(9),
           child: Column(
             children: [
-              for (final (index, lock) in _locks.indexed) ...[
+              for (final (index, rail) in P1.rails.indexed) ...[
                 if (index > 0) const SizedBox(height: 8),
                 JeSelectRow(
-                  badge: lock,
-                  title: '$lock rail',
-                  subtitle: enabled && activeLock == lock
-                      ? 'Active lock — firmware reported'
-                      : 'Request lock',
-                  selected: activeLock == lock,
-                  enabled: enabled,
+                  badge: rail,
+                  title: '$rail rail',
+                  subtitle: measured == rail
+                      ? 'Active rail — firmware reported'
+                      : 'Request rail',
+                  selected: measured == rail,
+                  enabled: railChangeable,
                   accent: JeAccents.voltage,
-                  onTap: () => controller.send('VOLTAGE_LOCK:$lock'),
+                  onTap: () => controller.send(P1.voltageCommand(rail)),
                 ),
               ],
             ],
+          ),
+        ),
+        JeSectionTitle(
+          'Rail lock',
+          subtitle: 'Locks the selector to 5 V until released',
+        ),
+        JeCard(
+          padding: const EdgeInsets.all(9),
+          child: JeToggleRow(
+            title: '5 V lock',
+            subtitle: railNotice,
+            icon: PhosphorIconsRegular.lock,
+            accent: JeAccents.voltage,
+            connected: enabled,
+            level: locked ? 1 : 0,
+            stateKnown: state.telemetry.voltageLock != '--',
+            value: locked,
+            enabled: enabled,
+            onChanged: (value) => controller.send(P1.voltageLockCommand(value)),
           ),
         ),
         _CommandResult(state: state),
@@ -136,7 +167,12 @@ class ControlTab extends StatelessWidget {
     final enabled = state.sessionReady;
     final fanSpeed = int.tryParse(state.telemetry.fanSpeed) ?? 0;
     final fanOn = state.telemetry.fan == 'ON';
-    final railLevel = jeVoltageVisualLevel(state.telemetry.voltageLock);
+    final railLevel = jeVoltageVisualLevel(state.telemetry.voltage);
+    final fanSpeedEditable =
+        enabled &&
+        fanOn &&
+        state.telemetry.adaptive.toUpperCase() != 'ON' &&
+        state.telemetry.voltage.trim().toUpperCase() == '12V';
     return _TabScaffold(
       state: state,
       children: [
@@ -180,20 +216,36 @@ class ControlTab extends StatelessWidget {
                     controller.send(value ? 'FAN:ON' : 'FAN:OFF'),
               ),
               const SizedBox(height: 10),
+              // Firmware accepts 50–100 in 10 % steps and only at 12 V while
+              // Adaptive is off, so the control says that instead of offering
+              // a range the device would reject.
               JeSliderPanel(
                 title: 'Fan speed',
-                value: fanSpeed.toDouble(),
-                min: 0,
-                max: 100,
-                divisions: 10,
-                enabled: enabled,
+                value: fanSpeed
+                    .clamp(P1.fanSpeedMin, P1.fanSpeedMax)
+                    .toDouble(),
+                min: P1.fanSpeedMin.toDouble(),
+                max: P1.fanSpeedMax.toDouble(),
+                divisions: (P1.fanSpeedMax - P1.fanSpeedMin) ~/ P1.fanSpeedStep,
+                enabled: fanSpeedEditable,
                 accent: JeAccents.fanSpeed,
-                connected: enabled && fanOn,
+                connected: fanSpeedEditable,
                 voltageLevel: railLevel,
                 onChanged: (_) {},
                 onChangeEnd: (value) =>
-                    controller.send('FANSPEED:${value.round()}'),
+                    controller.send(P1.fanSpeedCommand(value.round())),
               ),
+              if (!fanSpeedEditable)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 4),
+                  child: Text(
+                    'Fan speed needs 12 V, Fan on and Adaptive off.',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -209,7 +261,14 @@ class AdaptiveTab extends StatelessWidget {
   final AppController controller;
   final DeviceState state;
 
-  static const List<String> _profiles = ['QUIET', 'BALANCED', 'PERFORMANCE'];
+  static const List<(String, String, String)> _profiles = [
+    (P1.profileHotSide, 'Hotside', 'Hotside sensor drives every step'),
+    (
+      P1.profileHotSideBattery,
+      'Hotside + battery',
+      'Phone battery inside the safe ceiling',
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +282,7 @@ class AdaptiveTab extends StatelessWidget {
           padding: const EdgeInsets.all(9),
           child: JeToggleRow(
             title: 'Adaptive mode',
-            subtitle: 'Firmware decides the profile',
+            subtitle: 'Firmware raises and lowers the rail itself',
             icon: PhosphorIconsRegular.sparkle,
             animatedKind: JeAnimatedIconKind.adaptive,
             accent: JeAccents.adaptive,
@@ -232,8 +291,7 @@ class AdaptiveTab extends StatelessWidget {
             stateKnown: state.telemetry.adaptive != 'UNKNOWN',
             value: adaptiveOn,
             enabled: enabled,
-            onChanged: (value) =>
-                controller.send(value ? 'ADAPTIVE:ON' : 'ADAPTIVE:OFF'),
+            onChanged: (value) => controller.send(P1.adaptiveCommand(value)),
           ),
         ),
         JeSectionTitle(
@@ -247,18 +305,32 @@ class AdaptiveTab extends StatelessWidget {
               for (final (index, profile) in _profiles.indexed) ...[
                 if (index > 0) const SizedBox(height: 8),
                 JeChoiceCard(
-                  title: profile,
-                  icon: switch (profile) {
-                    'QUIET' => PhosphorIconsRegular.moon,
-                    'PERFORMANCE' => PhosphorIconsRegular.rocket,
-                    _ => PhosphorIconsRegular.scales,
-                  },
+                  title: profile.$2,
+                  subtitle: profile.$3,
+                  icon: profile.$1 == P1.profileHotSideBattery
+                      ? PhosphorIconsRegular.batteryCharging
+                      : PhosphorIconsRegular.thermometer,
                   accent: JeAccents.adaptive,
-                  selected: state.telemetry.mode.toUpperCase() == profile,
-                  enabled: enabled,
-                  onTap: () => controller.send('ADAPTIVE_PROFILE:$profile'),
+                  selected:
+                      state.telemetry.adaptiveProfile.toUpperCase() ==
+                      profile.$1,
+                  enabled: enabled && !adaptiveOn,
+                  onTap: () =>
+                      controller.send(P1.adaptiveProfileCommand(profile.$1)),
                 ),
               ],
+              if (state.telemetry.adaptiveCeiling != '--')
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 4),
+                  child: Text(
+                    'Ceiling reported by firmware: '
+                    '${state.telemetry.adaptiveCeiling}',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 10),
               JeInfoBanner(
                 icon: PhosphorIconsRegular.info,
@@ -282,12 +354,13 @@ class LedTab extends StatelessWidget {
   final AppController controller;
   final DeviceState state;
 
-  static const List<String> _modes = ['STEADY', 'PULSE', 'SPECTRUM'];
+  static const List<P1LedMode> _modes = P1.ledModes;
 
   @override
   Widget build(BuildContext context) {
     final enabled = state.sessionReady;
-    final brightness = int.tryParse(state.telemetry.brightness) ?? 0;
+    final brightness =
+        int.tryParse(state.telemetry.brightness) ?? P1.brightnessMin;
     final rgbOn = state.telemetry.rgb == 'ON';
     return _TabScaffold(
       state: state,
@@ -314,15 +387,15 @@ class LedTab extends StatelessWidget {
               JeSliderPanel(
                 title: 'Brightness',
                 value: brightness.toDouble(),
-                min: 0,
-                max: 100,
+                min: P1.brightnessMin.toDouble(),
+                max: P1.brightnessMax.toDouble(),
                 divisions: 10,
                 enabled: enabled,
                 animatedKind: JeAnimatedIconKind.led,
                 connected: enabled && rgbOn,
                 onChanged: (_) {},
                 onChangeEnd: (value) =>
-                    controller.send('BRIGHTNESS:${value.round()}'),
+                    controller.send(P1.brightnessCommand(value.round())),
               ),
             ],
           ),
@@ -335,15 +408,19 @@ class LedTab extends StatelessWidget {
               for (final (index, mode) in _modes.indexed) ...[
                 if (index > 0) const SizedBox(height: 8),
                 JeChoiceCard(
-                  title: mode,
-                  icon: switch (mode) {
-                    'STEADY' => PhosphorIconsRegular.circleHalf,
-                    'PULSE' => PhosphorIconsRegular.waveform,
-                    _ => PhosphorIconsRegular.rainbow,
+                  title: mode.name,
+                  subtitle: mode.subtitle,
+                  icon: switch (mode.id) {
+                    1 => PhosphorIconsRegular.circleHalf,
+                    2 => PhosphorIconsRegular.waveform,
+                    7 => PhosphorIconsRegular.rainbow,
+                    _ => PhosphorIconsRegular.lightning,
                   },
-                  selected: state.telemetry.mode.toUpperCase() == mode,
+                  accent: JeAccents.led,
+                  selected:
+                      P1.currentLedMode(state.telemetry.mode)?.id == mode.id,
                   enabled: enabled,
-                  onTap: () => controller.send('MODE:$mode'),
+                  onTap: () => controller.send(P1.modeCommand(mode.id)),
                 ),
               ],
             ],
@@ -367,6 +444,8 @@ class TemperatureTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final limitsEditable =
+        state.sessionReady && state.telemetry.adaptive.toUpperCase() != 'ON';
     return _TabScaffold(
       state: state,
       children: [
@@ -391,6 +470,78 @@ class TemperatureTab extends StatelessWidget {
                 unit: '°C',
                 unavailable: !state.sessionReady,
               ),
+            ],
+          ),
+        ),
+        JeSectionTitle(
+          'Limits',
+          subtitle: 'Firmware rejects these while Adaptive is active',
+        ),
+        JeCard(
+          padding: const EdgeInsets.all(9),
+          child: Column(
+            children: [
+              JeSliderPanel(
+                title: 'Hotside limit',
+                value: (int.tryParse(state.telemetry.hotLimit) ?? 45)
+                    .clamp(P1.hotLimitMin, P1.hotLimitMax)
+                    .toDouble(),
+                min: P1.hotLimitMin.toDouble(),
+                max: P1.hotLimitMax.toDouble(),
+                divisions: P1.hotLimitMax - P1.hotLimitMin,
+                unit: '°C',
+                icon: PhosphorIconsRegular.thermometer,
+                enabled: limitsEditable,
+                accent: JeAccents.peltier,
+                onChanged: (_) {},
+                onChangeEnd: (value) =>
+                    controller.send(P1.hotLimitCommand(value.round())),
+              ),
+              const SizedBox(height: 10),
+              JeSliderPanel(
+                title: 'Battery limit at 5 V',
+                value: (int.tryParse(state.telemetry.battery5Limit) ?? 25)
+                    .clamp(P1.battery5Min, P1.battery5Max)
+                    .toDouble(),
+                min: P1.battery5Min.toDouble(),
+                max: P1.battery5Max.toDouble(),
+                divisions: P1.battery5Max - P1.battery5Min,
+                unit: '°C',
+                icon: PhosphorIconsRegular.batteryCharging,
+                enabled: limitsEditable,
+                accent: JeAccents.voltage,
+                onChanged: (_) {},
+                onChangeEnd: (value) =>
+                    controller.send(P1.battery5Command(value.round())),
+              ),
+              const SizedBox(height: 10),
+              JeSliderPanel(
+                title: 'Battery limit at 12 V',
+                value: (int.tryParse(state.telemetry.battery12Limit) ?? 35)
+                    .clamp(P1.battery12Min, P1.battery12Max)
+                    .toDouble(),
+                min: P1.battery12Min.toDouble(),
+                max: P1.battery12Max.toDouble(),
+                divisions: P1.battery12Max - P1.battery12Min,
+                unit: '°C',
+                icon: PhosphorIconsRegular.batteryCharging,
+                enabled: limitsEditable,
+                accent: JeAccents.voltage,
+                onChanged: (_) {},
+                onChangeEnd: (value) =>
+                    controller.send(P1.battery12Command(value.round())),
+              ),
+              if (!limitsEditable)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 4),
+                  child: Text(
+                    'Turn Adaptive off to change the thermal limits.',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
