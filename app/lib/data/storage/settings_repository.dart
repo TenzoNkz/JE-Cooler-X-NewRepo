@@ -13,6 +13,8 @@ class JeSettings {
     this.notifyFirmware = true,
     this.notifyBluetooth = true,
     this.autoConnect = false,
+    this.hiddenHomeRows = const <String>{},
+    this.overlayFields = defaultOverlayFields,
   });
 
   final JeLanguage language;
@@ -21,6 +23,38 @@ class JeSettings {
   final bool notifyFirmware;
   final bool notifyBluetooth;
   final bool autoConnect;
+
+  /// Home telemetry rows the owner hid from the dashboard display menu.
+  /// An empty set keeps the full predecessor layout visible.
+  final Set<String> hiddenHomeRows;
+
+  static const List<String> homeRows = [
+    'BATTERY TEMP',
+    'HOT SIDE TEMP',
+    'VOLTAGE',
+    'ADAPTIVE MODE',
+    'PELTIER',
+    'FAN',
+    'FAN SPEED',
+  ];
+
+  bool showsHomeRow(String row) => !hiddenHomeRows.contains(row);
+
+  /// Fields shown in the floating monitor and the foreground notification.
+  final Set<String> overlayFields;
+
+  static const Set<String> defaultOverlayFields = {'VOLTAGE', 'HOT', 'BATTERY'};
+  static const List<String> overlayFieldOptions = ['VOLTAGE', 'HOT', 'BATTERY'];
+
+  bool showsOverlayField(String field) => overlayFields.contains(field);
+
+  /// Toggles one overlay field while always keeping at least one visible.
+  JeSettings toggleOverlayField(String field) {
+    final next = Set<String>.of(overlayFields);
+    if (!next.remove(field)) next.add(field);
+    if (next.isEmpty) return this;
+    return copyWith(overlayFields: next);
+  }
 
   /// Firmware hot-side safety limit shown on the home panel.
   int get hotLimitC => 60;
@@ -32,6 +66,8 @@ class JeSettings {
     bool? notifyFirmware,
     bool? notifyBluetooth,
     bool? autoConnect,
+    Set<String>? hiddenHomeRows,
+    Set<String>? overlayFields,
   }) {
     return JeSettings(
       language: language ?? this.language,
@@ -40,7 +76,17 @@ class JeSettings {
       notifyFirmware: notifyFirmware ?? this.notifyFirmware,
       notifyBluetooth: notifyBluetooth ?? this.notifyBluetooth,
       autoConnect: autoConnect ?? this.autoConnect,
+      hiddenHomeRows: hiddenHomeRows ?? this.hiddenHomeRows,
+      overlayFields: overlayFields ?? this.overlayFields,
     );
+  }
+
+  /// Returns a copy with one home row toggled, never hiding every row.
+  JeSettings toggleHomeRow(String row) {
+    final next = Set<String>.of(hiddenHomeRows);
+    if (!next.remove(row)) next.add(row);
+    if (next.length >= homeRows.length) return this;
+    return copyWith(hiddenHomeRows: next);
   }
 }
 
@@ -74,6 +120,12 @@ class SettingsRepository {
       notifyFirmware: prefs.getBool('notifyFirmware') ?? true,
       notifyBluetooth: prefs.getBool('notifyBluetooth') ?? true,
       autoConnect: prefs.getBool('autoConnect') ?? false,
+      hiddenHomeRows: (prefs.getStringList('hiddenHomeRows') ?? const <String>[])
+          .where(homeRowsContains)
+          .toSet(),
+      overlayFields: (prefs.getStringList('overlayFields') ?? JeSettings.defaultOverlayFields.toList())
+          .where(JeSettings.overlayFieldOptions.contains)
+          .toSet(),
     );
   }
 
@@ -85,6 +137,8 @@ class SettingsRepository {
     await prefs.setBool('notifyFirmware', settings.notifyFirmware);
     await prefs.setBool('notifyBluetooth', settings.notifyBluetooth);
     await prefs.setBool('autoConnect', settings.autoConnect);
+    await prefs.setStringList('hiddenHomeRows', settings.hiddenHomeRows.toList());
+    await prefs.setStringList('overlayFields', settings.overlayFields.toList());
   }
 
   Future<String?> knownCoolerId() async => (await _prefs()).getString('knownCoolerId');
@@ -104,6 +158,8 @@ class SettingsRepository {
   Future<String?> readWifiCredential(String name) => _secure.read(key: 'wifi.$name');
 
   Future<void> deleteWifiCredential(String name) => _secure.delete(key: 'wifi.$name');
+
+  static bool homeRowsContains(String row) => JeSettings.homeRows.contains(row);
 
   static JeLanguage _parseLanguage(String? value) {
     for (final candidate in JeLanguage.values) {

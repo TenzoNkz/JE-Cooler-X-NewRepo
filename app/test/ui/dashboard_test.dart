@@ -41,7 +41,9 @@ void main() {
 
     expect(find.text('JE Cooler'), findsOneWidget);
     expect(find.text('DEVELOPED BY HORIZON'), findsOneWidget);
-    expect(find.text('Not connected'), findsOneWidget);
+    // The home notification card states the offline condition in text.
+    expect(find.text('NOT CONNECTED'), findsOneWidget);
+    expect(find.text('Open the connection panel to link a JE Cooler.'), findsOneWidget);
     expect(find.text('VOLTAGE'), findsWidgets);
     expect(find.text('BATTERY TEMP'), findsOneWidget);
     expect(find.text('FAN SPEED'), findsOneWidget);
@@ -82,7 +84,8 @@ void main() {
 
   testWidgets('settings screen exposes appearance, language and data controls',
       (tester) async {
-    tester.view.physicalSize = const Size(1080, 2160);
+    // A tall canvas keeps the whole settings hub on screen without scrolling.
+    tester.view.physicalSize = const Size(1080, 4200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
@@ -91,15 +94,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Default'), findsOneWidget);
-    expect(find.text('Light'), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Clear 30-day usage history'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Clear 30-day usage history'), findsOneWidget);
+    for (final tile in [
+      'Appearance',
+      'Language',
+      'Notifications',
+      'Bluetooth',
+      'Floating monitor',
+      'Usage history',
+      'About JE Cooler X',
+    ]) {
+      expect(find.text(tile), findsWidgets, reason: 'missing settings tile $tile');
+    }
+
+    // The appearance page keeps the three established presets.
+    await tester.tap(find.byKey(const Key('settings-tile-appearance')));
+    await tester.pumpAndSettle();
+    // JeSelectRow renders its title in the established uppercase style.
+    expect(find.text('DEFAULT'), findsOneWidget);
+    expect(find.text('LIGHT'), findsOneWidget);
+    expect(find.text('DARK'), findsOneWidget);
+
+    // Choosing a preset keeps the page mounted and the choice selectable.
+    await tester.tap(find.text('LIGHT'));
+    await tester.pumpAndSettle();
+    expect(find.text('LIGHT'), findsOneWidget);
   });
 
   testWidgets('connection screen starts idle and never scans automatically',

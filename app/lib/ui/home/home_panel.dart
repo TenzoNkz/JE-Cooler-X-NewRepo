@@ -3,6 +3,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/storage/settings_repository.dart';
 import '../../design/je_tokens.dart';
+import '../../design/widgets/je_notify_card.dart';
 import '../../design/widgets/je_widgets.dart';
 import '../../domain/models.dart';
 import '../state/app_controller.dart';
@@ -152,64 +153,71 @@ class JeHomePanel extends StatelessWidget {
                     physics: const ClampingScrollPhysics(),
                     child: Column(
                       children: [
-                        JeMetricRow(
-                          label: 'BATTERY TEMP',
-                          value: battery == '--' ? '--' : '$battery °C',
-                          accent: _thermalColor(battery, palette),
-                          icon: PhosphorIconsRegular.batteryCharging,
-                          active: battery != '--',
-                          warning: _thermalWarning(battery),
-                        ),
-                        JeMetricRow(
-                          label: 'HOT SIDE TEMP',
-                          value: value(telemetry.hotSideC) == '--'
-                              ? '--'
-                              : '${telemetry.hotSideC} °C',
-                          accent: _hotColor(
-                            telemetry.hotSideC,
-                            hotLimit,
-                            palette,
+                        if (controller.settings.showsHomeRow('BATTERY TEMP'))
+                          JeMetricRow(
+                            label: 'BATTERY TEMP',
+                            value: battery == '--' ? '--' : '$battery °C',
+                            accent: _thermalColor(battery, palette),
+                            icon: PhosphorIconsRegular.batteryCharging,
+                            active: battery != '--',
+                            warning: _thermalWarning(battery),
                           ),
-                          icon: PhosphorIconsRegular.thermometer,
-                          active: live,
-                          warning:
-                              live && _hotWarning(telemetry.hotSideC, hotLimit),
-                        ),
-                        JeMetricRow(
-                          label: 'VOLTAGE',
-                          value: value(telemetry.voltage),
-                          accent: const Color(0xFF4D8CFF),
-                          icon: PhosphorIconsRegular.lightning,
-                          active: live,
-                        ),
-                        JeMetricRow(
-                          label: 'ADAPTIVE MODE',
-                          value: stateValue(telemetry.adaptive),
-                          accent: const Color(0xFFC05BFF),
-                          icon: PhosphorIconsRegular.arrowsClockwise,
-                          active: live,
-                        ),
-                        JeMetricRow(
-                          label: 'PELTIER',
-                          value: stateValue(telemetry.peltier),
-                          accent: const Color(0xFF18DFFF),
-                          icon: PhosphorIconsRegular.snowflake,
-                          active: live,
-                        ),
-                        JeMetricRow(
-                          label: 'FAN',
-                          value: stateValue(telemetry.fan),
-                          accent: const Color(0xFF38E3AD),
-                          icon: PhosphorIconsRegular.fan,
-                          active: live,
-                        ),
-                        JeMetricRow(
-                          label: 'FAN SPEED',
-                          value: fanSpeed,
-                          accent: const Color(0xFFFFCD38),
-                          icon: PhosphorIconsRegular.gauge,
-                          active: live,
-                        ),
+                        if (controller.settings.showsHomeRow('HOT SIDE TEMP'))
+                          JeMetricRow(
+                            label: 'HOT SIDE TEMP',
+                            value: value(telemetry.hotSideC) == '--'
+                                ? '--'
+                                : '${telemetry.hotSideC} °C',
+                            accent: _hotColor(
+                              telemetry.hotSideC,
+                              hotLimit,
+                              palette,
+                            ),
+                            icon: PhosphorIconsRegular.thermometer,
+                            active: live,
+                            warning:
+                                live && _hotWarning(telemetry.hotSideC, hotLimit),
+                          ),
+                        if (controller.settings.showsHomeRow('VOLTAGE'))
+                          JeMetricRow(
+                            label: 'VOLTAGE',
+                            value: value(telemetry.voltage),
+                            accent: const Color(0xFF4D8CFF),
+                            icon: PhosphorIconsRegular.lightning,
+                            active: live,
+                          ),
+                        if (controller.settings.showsHomeRow('ADAPTIVE MODE'))
+                          JeMetricRow(
+                            label: 'ADAPTIVE MODE',
+                            value: stateValue(telemetry.adaptive),
+                            accent: const Color(0xFFC05BFF),
+                            icon: PhosphorIconsRegular.arrowsClockwise,
+                            active: live,
+                          ),
+                        if (controller.settings.showsHomeRow('PELTIER'))
+                          JeMetricRow(
+                            label: 'PELTIER',
+                            value: stateValue(telemetry.peltier),
+                            accent: const Color(0xFF18DFFF),
+                            icon: PhosphorIconsRegular.snowflake,
+                            active: live,
+                          ),
+                        if (controller.settings.showsHomeRow('FAN'))
+                          JeMetricRow(
+                            label: 'FAN',
+                            value: stateValue(telemetry.fan),
+                            accent: const Color(0xFF38E3AD),
+                            icon: PhosphorIconsRegular.fan,
+                            active: live,
+                          ),
+                        if (controller.settings.showsHomeRow('FAN SPEED'))
+                          JeMetricRow(
+                            label: 'FAN SPEED',
+                            value: fanSpeed,
+                            accent: const Color(0xFFFFCD38),
+                            icon: PhosphorIconsRegular.gauge,
+                            active: live,
+                          ),
                       ],
                     ),
                   ),
@@ -241,7 +249,7 @@ class JeHomePanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          JeNotifyStrip(state: state),
+          JeNotifyCard.fromState(state),
         ],
       ),
     );

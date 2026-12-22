@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:phosphor_icons/phosphor_icons.dart';
+
+import '../../data/storage/settings_repository.dart';
 import '../../design/widgets/je_widgets.dart';
 import '../state/app_controller.dart';
 
@@ -88,6 +91,38 @@ class _FloatingMonitorScreenState extends State<FloatingMonitorScreen> {
                   ],
                 ),
               ),
+              JeSectionTitle(
+                'Fields',
+                subtitle: 'Choose the values the overlay and notification carry',
+              ),
+              JeCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (final field in JeSettings.overlayFieldOptions)
+                      JeSwitchRow(
+                        icon: switch (field) {
+                          'VOLTAGE' => PhosphorIconsRegular.lightning,
+                          'HOT' => PhosphorIconsRegular.thermometer,
+                          _ => PhosphorIconsRegular.batteryCharging,
+                        },
+                        label: switch (field) {
+                          'VOLTAGE' => 'Voltage',
+                          'HOT' => 'Hot side',
+                          _ => 'Battery',
+                        },
+                        subtitle: controller.settings.showsOverlayField(field)
+                            ? 'Shown'
+                            : 'Hidden',
+                        value: controller.settings.showsOverlayField(field),
+                        onChanged: (_) => controller.updateSettings(
+                          controller.settings.toggleOverlayField(field),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
               JeSectionTitle('How it behaves'),
               JeCard(
                 child: Text(

@@ -27,6 +27,7 @@ class FakeBleTransport implements BleTransport {
   bool failConnect;
 
   final List<String> writtenCommands = <String>[];
+  int scanCalls = 0;
   int connectCalls = 0;
   int disconnectCalls = 0;
 
@@ -48,6 +49,7 @@ class FakeBleTransport implements BleTransport {
 
   @override
   Future<List<BleDeviceInfo>> scan({int timeoutMillis = 10000}) async {
+    scanCalls++;
     if (!scanAllowed) throw StateError('Bluetooth scan permission is required.');
     return List<BleDeviceInfo>.from(devices)
       ..sort((a, b) => b.rssi.compareTo(a.rssi));

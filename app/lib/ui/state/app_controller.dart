@@ -118,8 +118,12 @@ class AppController extends ChangeNotifier {
       };
     }
     final telemetry = state.telemetry;
-    return 'JE ${telemetry.voltage}V · HOT ${telemetry.hotSideC}°C · '
-        'BAT ${telemetry.batteryC}°C';
+    final fields = <String>[
+      if (_settingsValue.showsOverlayField('VOLTAGE')) '${telemetry.voltage}V',
+      if (_settingsValue.showsOverlayField('HOT')) 'HOT ${telemetry.hotSideC}°C',
+      if (_settingsValue.showsOverlayField('BATTERY')) 'BAT ${telemetry.batteryC}°C',
+    ];
+    return 'JE ${fields.join(' · ')}';
   }
 
   Future<bool> enableOverlay() async {
