@@ -118,8 +118,9 @@ jobs:
           CODE="$(apkanalyzer manifest version-code "$APK")"
           MIN="$(apkanalyzer manifest min-sdk "$APK")"
           TARGET="$(apkanalyzer manifest target-sdk "$APK")"
-          test "$MIN" = "26"
-          test "$TARGET" = "35"
+          # The predecessor application supports Android 7.0 and targets API 36.
+          test "$MIN" = "24"
+          test "$TARGET" = "36"
           AAB_SIZE="$(stat -c%s "$AAB")"
           APK_SIZE="$(stat -c%s "$APK")"
           test "$AAB_SIZE" -gt 1000000

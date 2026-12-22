@@ -128,8 +128,9 @@ jobs:
           test "$ID" = "com.horizontalzzz.jexfyz.debug"
           MIN="$(apkanalyzer manifest min-sdk "$APK")"
           TARGET="$(apkanalyzer manifest target-sdk "$APK")"
-          test "$MIN" = "26"
-          test "$TARGET" = "35"
+          # The predecessor application supports Android 7.0 and targets API 36.
+          test "$MIN" = "24"
+          test "$TARGET" = "36"
           SIZE="$(stat -c%s "$APK")"
           test "$SIZE" -gt 1000000
           HASH="$(sha256sum "$APK" | cut -d' ' -f1)"
