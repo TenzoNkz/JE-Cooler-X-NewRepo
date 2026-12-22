@@ -277,7 +277,7 @@ void main() {
 
       // Firmware rejects a profile change while Adaptive runs, so the profile
       // is chosen first and the cards lock afterwards.
-      await _tapVisible(tester, find.text('Hotside + battery'));
+      await _tapVisible(tester, find.text('HOTSIDE + BATTERY'));
       expect(
         harness.transport.writtenCommands,
         contains('ADAPTIVE_PROFILE:HOTSIDE_BATTERY'),
@@ -286,7 +286,7 @@ void main() {
       await _tapVisible(tester, _rowTitle('ADAPTIVE MODE'));
       expect(harness.transport.writtenCommands, contains('ADAPTIVE:ON'));
 
-      await tester.tap(find.text('Hotside'));
+      await tester.tap(find.text('HOTSIDE'));
       await tester.pump(const Duration(milliseconds: 260));
       expect(
         harness.transport.writtenCommands.where(
@@ -299,7 +299,7 @@ void main() {
       await _tapVisible(tester, _rowTitle('RGB LIGHTING'));
       expect(harness.transport.writtenCommands, contains('RGB:ON'));
 
-      await _tapVisible(tester, find.text('Comet'));
+      await _tapVisible(tester, find.text('COMET'));
       expect(harness.transport.writtenCommands, contains('MODE:4'));
     },
   );
@@ -314,9 +314,9 @@ void main() {
     expect(find.text('HOT SIDE'), findsWidgets);
     expect(find.text('BATTERY'), findsWidgets);
     expect(find.textContaining('Official'), findsWidgets);
-    expect(find.text('Hotside limit'), findsOneWidget);
-    expect(find.text('Battery limit at 5 V'), findsOneWidget);
-    expect(find.text('Battery limit at 12 V'), findsOneWidget);
+    expect(find.text('HOTSIDE LIMIT'), findsOneWidget);
+    expect(find.text('BATTERY LIMIT AT 5 V'), findsOneWidget);
+    expect(find.text('BATTERY LIMIT AT 12 V'), findsOneWidget);
   });
 
   testWidgets('rows expose their state to screen readers', (tester) async {

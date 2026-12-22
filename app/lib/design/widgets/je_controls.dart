@@ -88,7 +88,7 @@ class JeToggle extends StatelessWidget {
               border: Border.all(
                 color: displayed
                     ? accent.withValues(alpha: .52)
-                    : scheme.outline,
+                    : scheme.onSurfaceVariant.withValues(alpha: .45),
                 width: 1.2,
               ),
             ),
@@ -239,6 +239,19 @@ class JeToggleRow extends StatelessWidget {
                       ? accent.withValues(alpha: .16)
                       : scheme.surfaceContainerHighest.withValues(alpha: .72),
                   borderRadius: BorderRadius.circular(JeRadius.input),
+                  border: Border.all(
+                    color: displayed
+                        ? accent.withValues(alpha: .30)
+                        : Colors.transparent,
+                  ),
+                  boxShadow: [
+                    if (displayed)
+                      BoxShadow(
+                        color: accent.withValues(alpha: .22),
+                        blurRadius: 12,
+                        spreadRadius: -2,
+                      ),
+                  ],
                 ),
                 alignment: Alignment.center,
                 child: kind == null
@@ -521,10 +534,13 @@ class JeSliderPanel extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  title,
+                  title.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: scheme.onSurface,
                     fontSize: JeTypography.switchLabel,
+                    letterSpacing: .35,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -546,8 +562,8 @@ class JeSliderPanel extends StatelessWidget {
               ),
             ],
           ),
-          if (enabled) ...[
-            const SizedBox(height: 3),
+          const SizedBox(height: 3),
+          if (enabled)
             Slider(
               min: min,
               max: max,
@@ -558,8 +574,22 @@ class JeSliderPanel extends StatelessWidget {
               label: '${clamped.round()}$unit',
               onChanged: onChanged,
               onChangeEnd: onChangeEnd,
+            )
+          else
+            ExcludeSemantics(
+              child: SizedBox(
+                height: 44,
+                child: Center(
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: scheme.onSurface.withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ],
         ],
       ),
     );
@@ -578,6 +608,7 @@ class JeChoiceCard extends StatelessWidget {
     this.enabled = true,
     this.locked = false,
     this.accent,
+    this.preview,
   });
 
   final String title;
@@ -588,6 +619,10 @@ class JeChoiceCard extends StatelessWidget {
   final bool locked;
   final VoidCallback onTap;
   final Color? accent;
+
+  /// Optional painted swatch that shows what the option does, used by the LED
+  /// effects where a generic icon says nothing about the pattern.
+  final Widget? preview;
 
   @override
   Widget build(BuildContext context) {
@@ -631,17 +666,30 @@ class JeChoiceCard extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     color: selected
-                        ? accent.withValues(alpha: .11)
+                        ? accent.withValues(alpha: .13)
                         : scheme.surfaceContainerHighest.withValues(alpha: .62),
                     borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: selected
+                          ? accent.withValues(alpha: .38)
+                          : scheme.outline.withValues(alpha: .40),
+                    ),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 21,
-                    color: locked
-                        ? scheme.onSurfaceVariant.withValues(alpha: .35)
-                        : (selected ? accent : scheme.onSurfaceVariant),
-                  ),
+                  alignment: Alignment.center,
+                  child: preview == null
+                      ? Icon(
+                          icon,
+                          size: 21,
+                          color: locked
+                              ? scheme.onSurfaceVariant.withValues(alpha: .35)
+                              : (selected
+                                    ? accent
+                                    : scheme.onSurfaceVariant),
+                        )
+                      : Opacity(
+                          opacity: locked ? .35 : 1,
+                          child: preview,
+                        ),
                 ),
                 const SizedBox(width: 11),
                 Expanded(
@@ -650,12 +698,15 @@ class JeChoiceCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        title,
+                        title.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: locked
                               ? scheme.onSurfaceVariant.withValues(alpha: .45)
                               : scheme.onSurface,
-                          fontSize: 12.5,
+                          fontSize: 12,
+                          letterSpacing: .35,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -675,20 +726,31 @@ class JeChoiceCard extends StatelessWidget {
                 ),
                 AnimatedContainer(
                   duration: _rowTransition,
-                  width: 30,
-                  height: 30,
+                  width: 26,
+                  height: 26,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: selected
-                        ? accent.withValues(alpha: .14)
-                        : scheme.surfaceContainerHighest,
+                    color: selected ? accent : Colors.transparent,
                     border: Border.all(
-                      color: selected ? accent : scheme.outline,
-                      width: selected ? 2 : 1,
+                      color: selected
+                          ? accent
+                          : scheme.onSurfaceVariant.withValues(alpha: .55),
+                      width: selected ? 1 : 1.4,
                     ),
+                    boxShadow: [
+                      if (selected)
+                        BoxShadow(
+                          color: accent.withValues(alpha: .45),
+                          blurRadius: 9,
+                        ),
+                    ],
                   ),
                   child: selected
-                      ? Icon(PhosphorIconsBold.check, size: 17, color: accent)
+                      ? const Icon(
+                          PhosphorIconsBold.check,
+                          size: 15,
+                          color: Colors.white,
+                        )
                       : null,
                 ),
               ],

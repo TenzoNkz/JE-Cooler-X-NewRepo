@@ -23,10 +23,18 @@ class JeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final card = Theme.of(context).cardColor;
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? [Color.alphaBlend(Colors.white.withValues(alpha: .035), card), card]
+              : [Colors.white, Color.alphaBlend(Colors.black.withValues(alpha: .012), card)],
+        ),
         borderRadius: BorderRadius.circular(JeRadius.card),
         border: Border.all(
           color: Theme.of(context).colorScheme.outlineVariant
@@ -34,13 +42,9 @@ class JeCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(
-              alpha: Theme.of(context).brightness == Brightness.dark
-                  ? .24
-                  : .07,
-            ),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: dark ? .34 : .07),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -74,13 +78,26 @@ class JeSectionTitle extends StatelessWidget {
           // Accent tick: anchors each section without adding a second colour
           // weight or a divider line.
           Padding(
-            padding: EdgeInsets.only(top: metrics.dp(2)),
+            padding: EdgeInsets.only(top: metrics.dp(1)),
             child: Container(
               width: metrics.dp(3),
-              height: metrics.dp(13),
+              height: metrics.dp(15),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    theme.colorScheme.primary,
+                    theme.colorScheme.primary.withValues(alpha: .35),
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(metrics.dp(2)),
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.colorScheme.primary.withValues(alpha: .45),
+                    blurRadius: metrics.dp(7),
+                  ),
+                ],
               ),
             ),
           ),
@@ -90,11 +107,13 @@ class JeSectionTitle extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  title.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: metrics.font(JeTypography.sectionTitle),
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.1 * metrics.scale,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6 * metrics.scale,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
@@ -333,16 +352,32 @@ class JeMetricTile extends StatelessWidget {
             SizedBox(
               width: JeLayout.homeMetricIconColumnWidth,
               child: Container(
-                width: JeLayout.homeMetricIconFrameSize,
-                height: JeLayout.homeMetricIconFrameSize,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(JeRadius.compactControl),
+                  color: unavailable
+                      ? theme.colorScheme.surfaceContainerHighest.withValues(
+                          alpha: .55,
+                        )
+                      : Color.alphaBlend(
+                          theme.colorScheme.primary.withValues(alpha: .16),
+                          theme.colorScheme.surfaceContainerHighest,
+                        ),
+                  borderRadius: BorderRadius.circular(JeRadius.input),
+                  border: Border.all(
+                    color: unavailable
+                        ? theme.colorScheme.outline.withValues(alpha: .45)
+                        : theme.colorScheme.primary.withValues(alpha: .32),
+                  ),
                 ),
                 child: Icon(
                   icon,
                   size: 20,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: unavailable
+                      ? theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: .70,
+                        )
+                      : theme.colorScheme.primary,
                 ),
               ),
             ),
@@ -352,10 +387,13 @@ class JeMetricTile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    label,
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: JeTypography.metricLabel,
-                      letterSpacing: 0.4,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.9,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -363,9 +401,12 @@ class JeMetricTile extends StatelessWidget {
                     unavailable ? '--' : value,
                     style: TextStyle(
                       fontSize: JeTypography.metricValue,
-                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                      fontWeight: FontWeight.w900,
                       color: unavailable
-                          ? theme.colorScheme.onSurfaceVariant
+                          ? theme.colorScheme.onSurfaceVariant.withValues(
+                              alpha: .75,
+                            )
                           : theme.colorScheme.onSurface,
                     ),
                   ),
@@ -376,7 +417,8 @@ class JeMetricTile extends StatelessWidget {
               Text(
                 unit!,
                 style: TextStyle(
-                  fontSize: JeTypography.metricLabel,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),

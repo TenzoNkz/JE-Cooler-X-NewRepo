@@ -205,12 +205,14 @@ class _TabStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final metrics = JeMetrics.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final trackColor = dark ? const Color(0xFF101319) : const Color(0xFFE7EAF0);
+    final scheme = Theme.of(context).colorScheme;
+    final accent = scheme.primary;
+    final trackColor = dark ? const Color(0xFF0B0D11) : const Color(0xFFE7EAF0);
     final selectedColor = dark
-        ? const Color(0xFF2B303A)
-        : const Color(0xFFFFFFFF);
+        ? Color.alphaBlend(accent.withValues(alpha: .20), const Color(0xFF15181E))
+        : Colors.white;
     final selectedBorder = dark
-        ? const Color(0xFF3E4450)
+        ? accent.withValues(alpha: .55)
         : const Color(0xFFD2D7E0);
     final selectedText = dark ? Colors.white : const Color(0xFF16181D);
     final unselectedText = dark
@@ -277,14 +279,19 @@ class _TabStrip extends StatelessWidget {
                                       ? selectedBorder
                                       : Colors.transparent,
                                 ),
-                                boxShadow: i == index && dark
+                                boxShadow: i == index
                                     ? [
                                         BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: .38,
+                                          color: dark
+                                              ? accent.withValues(alpha: .28)
+                                              : Colors.black.withValues(
+                                                  alpha: .10,
+                                                ),
+                                          blurRadius: 10 * metrics.scale,
+                                          offset: Offset(
+                                            0,
+                                            2 * metrics.scale,
                                           ),
-                                          blurRadius: 6 * metrics.scale,
-                                          offset: Offset(0, 2 * metrics.scale),
                                         ),
                                       ]
                                     : null,
@@ -298,11 +305,9 @@ class _TabStrip extends StatelessWidget {
                                     color: i == index
                                         ? selectedText
                                         : unselectedText,
-                                    fontWeight: i == index
-                                        ? FontWeight.w900
-                                        : FontWeight.w700,
-                                    fontSize: metrics.font(9),
-                                    letterSpacing: 0.05 * metrics.scale,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: metrics.font(9.5),
+                                    letterSpacing: 0.8 * metrics.scale,
                                   ),
                                 ),
                               ),

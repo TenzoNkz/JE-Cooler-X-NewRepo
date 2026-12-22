@@ -4,6 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../design/je_tokens.dart';
 import '../../design/widgets/je_animated_icon.dart';
 import '../../design/widgets/je_controls.dart';
+import '../../design/widgets/je_led_pattern_swatch.dart';
 import '../../design/widgets/je_widgets.dart';
 import '../../domain/models.dart';
 import '../../domain/p1_contract.dart';
@@ -410,12 +411,12 @@ class LedTab extends StatelessWidget {
                 JeChoiceCard(
                   title: mode.name,
                   subtitle: mode.subtitle,
-                  icon: switch (mode.id) {
-                    1 => PhosphorIconsRegular.circleHalf,
-                    2 => PhosphorIconsRegular.waveform,
-                    7 => PhosphorIconsRegular.rainbow,
-                    _ => PhosphorIconsRegular.lightning,
-                  },
+                  preview: JeLedPatternSwatch(
+                    modeId: mode.id,
+                    accent: JeAccents.led,
+                    width: 26,
+                    height: 20,
+                  ),
                   accent: JeAccents.led,
                   selected:
                       P1.currentLedMode(state.telemetry.mode)?.id == mode.id,
