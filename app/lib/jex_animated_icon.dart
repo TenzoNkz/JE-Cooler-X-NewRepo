@@ -248,6 +248,85 @@ double? jexParseTemperatureC(String value) {
   return temperature != null && temperature.isFinite ? temperature : null;
 }
 
+/// Perceptual coordinates of one colour: Oklab lightness/chroma plus the Oklab hue angle.
+typedef JexOklch = ({double lightness, double chroma, double hue});
+
+double _jexLinearChannel(double channel) => channel <= .04045
+    ? channel / 12.92
+    : math.pow((channel + .055) / 1.055, 2.4).toDouble();
+
+double _jexEncodedChannel(double channel) {
+  final clamped = channel.clamp(0.0, 1.0).toDouble();
+  return clamped <= .0031308
+      ? clamped * 12.92
+      : 1.055 * math.pow(clamped, 1 / 2.4).toDouble() - .055;
+}
+
+/// Oklab coordinates of [color], used by the thermal ramp and by its guards.
+JexOklch jexColorToOklch(Color color) {
+  final r = _jexLinearChannel(color.r);
+  final g = _jexLinearChannel(color.g);
+  final b = _jexLinearChannel(color.b);
+  final l = math.pow(.4122214708 * r + .5363325363 * g + .0514459929 * b, 1 / 3);
+  final m = math.pow(.2119034982 * r + .6806995451 * g + .1073969566 * b, 1 / 3);
+  final s = math.pow(.0883024619 * r + .2817188376 * g + .6299787005 * b, 1 / 3);
+  final lightness = .2104542553 * l + .7936177850 * m - .0040720468 * s;
+  final axisA = 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s;
+  final axisB = .0259040371 * l + .7827717662 * m - .8086757660 * s;
+  return (
+    lightness: lightness.toDouble(),
+    chroma: math.sqrt(axisA * axisA + axisB * axisB).toDouble(),
+    hue: (math.atan2(axisB, axisA) * 180 / math.pi) % 360,
+  );
+}
+
+Color _jexColorFromOklab(double lightness, double axisA, double axisB) {
+  final l = math.pow(
+    lightness + .3963377774 * axisA + .2158037573 * axisB,
+    3,
+  );
+  final m = math.pow(
+    lightness - .1055613458 * axisA - .0638541728 * axisB,
+    3,
+  );
+  final s = math.pow(
+    lightness - .0894841775 * axisA - 1.2914855480 * axisB,
+    3,
+  );
+  final r = 4.0767416621 * l - 3.3077115913 * m + .2309699292 * s;
+  final g = -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s;
+  final b = -.0041960863 * l - .7034186147 * m + 1.7076147010 * s;
+  return Color.fromARGB(
+    255,
+    (_jexEncodedChannel(r) * 255).round().clamp(0, 255),
+    (_jexEncodedChannel(g) * 255).round().clamp(0, 255),
+    (_jexEncodedChannel(b) * 255).round().clamp(0, 255),
+  );
+}
+
+/// Interpolates lightness, chroma and the shortest hue arc in Oklch.
+///
+/// A straight sRGB `Color.lerp` between two distant hues loses saturation in the
+/// middle: cyan -> amber turned into khaki `#E0D379` at 35 °C. Interpolating in a
+/// perceptual polar space keeps every intermediate step vivid and lets the hue
+/// travel through green, so the ramp reads cool -> warm without a muddy band.
+Color _jexLerpPerceptual(Color from, Color to, double t) {
+  if (t <= 0) return from;
+  if (t >= 1) return to;
+  final start = jexColorToOklch(from);
+  final end = jexColorToOklch(to);
+  final hueDelta = ((end.hue - start.hue + 540) % 360) - 180;
+  final lightness = start.lightness + (end.lightness - start.lightness) * t;
+  final chroma = start.chroma + (end.chroma - start.chroma) * t;
+  final hue = (start.hue + hueDelta * t) % 360;
+  final radians = hue * math.pi / 180;
+  return _jexColorFromOklab(
+    lightness,
+    chroma * math.cos(radians),
+    chroma * math.sin(radians),
+  );
+}
+
 Color _jexInterpolatePalette(
   double value,
   List<double> stops,
@@ -263,7 +342,7 @@ Color _jexInterpolatePalette(
       final t = span <= 0
           ? 1.0
           : ((clamped - stops[i]) / span).clamp(0.0, 1.0).toDouble();
-      return Color.lerp(colors[i], colors[i + 1], t)!;
+      return _jexLerpPerceptual(colors[i], colors[i + 1], t);
     }
   }
   return colors.last;
@@ -277,9 +356,11 @@ Color jexThermalBatteryColor(String value) {
   if (temperature == null || temperature <= 30) return jexThermalIceBlue;
   if (temperature >= 40) return jexThermalRed;
   final progress = ((temperature - 30) / 10).clamp(0.0, 1.0).toDouble();
+  // Amber must land at the 35 °C midpoint: a later stop left the middle of the
+  // band yellow-green, which is the khaki the ramp was reported for.
   return _jexInterpolatePalette(
     progress,
-    const <double>[0, .25, .55, .80, 1],
+    const <double>[0, .14, .40, .72, 1],
     const <Color>[
       jexThermalIceBlue,
       jexThermalCyan,
@@ -319,7 +400,7 @@ Color jexHotsideTemperatureColor(String value, {required double hotLimit}) {
       .toDouble();
   return _jexInterpolatePalette(
     progress,
-    const <double>[0, .28, .56, .80, 1],
+    const <double>[0, .14, .40, .72, 1],
     const <Color>[
       jexThermalIceBlue,
       jexThermalCyan,
@@ -2453,17 +2534,17 @@ class _JexIconPainter extends CustomPainter {
             ? lightOutlineColor
             : const Color(0xFF171A22);
         canvas.drawCircle(
-          Offset(cx, cy),
+          Offset(gx, gy),
           s * .034,
           _fill(Color.lerp(mainColor, speedHubShade, .20)!),
         );
         canvas.drawCircle(
-          Offset(cx - s * .008, cy - s * .009),
+          Offset(gx - s * .008, gy - s * .009),
           s * .013,
           _fill(Colors.white.withValues(alpha: valueKnown ? .74 : .36)),
         );
         canvas.drawCircle(
-          Offset(cx, cy),
+          Offset(gx, gy),
           s * .020,
           _fill(mainColor.withValues(alpha: valueKnown ? opacity : .62)),
         );
