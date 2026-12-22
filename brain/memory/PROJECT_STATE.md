@@ -11,6 +11,17 @@
 - Production Release/signing, firmware, OTA and physical operations: NOT AUTHORIZED by this package.
 - Parent package: BRAIN-JE-LOGOS-UNBLOCK-002; this is a recovery/resumption, not a new package.
 
+## UI improvement pass — 2026-12-22 (`d11e4745`)
+
+- Tab strip rebuilt as a segmented control: inset track `#101319` dark / `#E7EAF0` light, raised selected pill `#2B303A` with a 1 px `#3E4450` border and a soft black shadow, muted unselected labels. Selection was previously a near-invisible tint on the dark surface. Visible pill stays at the predecessor's 38 dp while the track keeps a 48 dp tap height.
+- Selection animates over 190 ms and fires `HapticFeedback.selectionClick()`. Reduced-motion disables the animation.
+- The last 11 Material icons were replaced with Phosphor equivalents, so the app draws one icon family instead of two.
+- `JeSectionTitle` gained a 3 dp accent tick and now scales with `JeMetrics`.
+- Tab content switches with a fade plus a 2% slide instead of a hard cut.
+- `test/ui/dashboard_test.dart` asserts the 48 dp tab target through the `je-tab-CONTROL` key, since the strip no longer uses an InkWell.
+- Gates on `d11e4745`: analyze clean, 98 Flutter tests pass, Android Source Validation success, Non-publishing Debug APK success on attempt 2.
+- Attempt 1 of the Debug APK failed for an external reason: Maven Central answered HTTP 429 for `kotlin-gradle-plugins-bom:2.2.20`, Gradle disabled the plugin repository and Flutter's single 100 ms retry re-hit it. No code change was needed; the re-run passed. The build step's retry policy is still one attempt after 100 ms, which is weak against rate limiting.
+
 ## UI parity and responsive scaling — 2026-12-22 (`9778d0f`)
 
 - The home surface and tab strip were re-ported from the predecessor's measured geometry instead of the flat tinted approximation: gradient status frame, radius `size * 0.28`, accent border, near-black shadow, 30 dp glyph, 45 dp telemetry rows, 210 ms accent tween, and solid tab pills with no icons.
