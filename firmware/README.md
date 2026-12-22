@@ -12,11 +12,16 @@ This directory exists so app work has the device contract next to the code that 
 | Source commit | `40a9fa2a333da0bea21509ea9eb109fa0d81f0d3` |
 | Source path | `firmware/sketches/JEXFYZ-V7.3/` |
 | Sketch | `JEXFYZ-V7.3.ino`, `FW_VERSION="V7.3"` |
-| Sketch blob SHA | `b891086129888ad79d7c510271dcca1c2c675187` |
-| Sketch SHA-256 | `0e32ccf77e6086f99af9e4f7e69e0997bc32fb5998ad20a39fe83615dad0d752` |
+| Source blob SHA-1 | `b891086129888ad79d7c510271dcca1c2c675187` (legacy repository) |
+| Local blob SHA-256 | `e48cc12b2981baaef781873826cfe1584c58901877d1c49f9e89463ffde7219c` (this repository) |
+| Content SHA-256 | `0e32ccf77e6086f99af9e4f7e69e0997bc32fb5998ad20a39fe83615dad0d752` |
 | Sketch lines | 5611 |
 | Directory README SHA-256 | `02a28248cf1c4cf31d566ce7f8e1f30355af1339238a3645f89dbbb27e6f91fb` |
 | Copied on | 2026-12-22 |
+
+## Object formats
+
+The legacy repository uses SHA-1 objects and this repository uses SHA-256 objects, so the two blob IDs for the same bytes differ by design. Byte identity is proven by the content SHA-256 above, read back from both repositories.
 
 ## Rules
 

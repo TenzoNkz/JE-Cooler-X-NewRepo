@@ -6,7 +6,7 @@
 
 ## Decision
 
-1. `firmware/sketches/JEXFYZ-V7.3/` holds a byte-identical copy of the legacy sketch at `TenzoNkz/JEXFYZ-App` commit `40a9fa2a333da0bea21509ea9eb109fa0d81f0d3`, blob `b891086129888ad79d7c510271dcca1c2c675187`, SHA-256 `0e32ccf77e6086f99af9e4f7e69e0997bc32fb5998ad20a39fe83615dad0d752`.
+1. `firmware/sketches/JEXFYZ-V7.3/` holds a byte-identical copy of the legacy sketch at `TenzoNkz/JEXFYZ-App` commit `40a9fa2a333da0bea21509ea9eb109fa0d81f0d3`, legacy SHA-1 blob `b891086129888ad79d7c510271dcca1c2c675187`, content SHA-256 `0e32ccf77e6086f99af9e4f7e69e0997bc32fb5998ad20a39fe83615dad0d752`. The legacy repository stores SHA-1 objects and this repository stores SHA-256 objects, so the local blob ID is `e48cc12b2981baaef781873826cfe1584c58901877d1c49f9e89463ffde7219c`; identity is asserted on the content hash, not the blob ID.
 2. The legacy repository remains the single source of truth for firmware source, version history and release. This copy is a read-only reference, never a fork.
 3. Files under `firmware/sketches/` are not edited here. A refresh copies the exact legacy blob and updates the provenance table in `firmware/README.md` in the same commit.
 4. V7.2 stays in legacy history and is not copied; V7.3 is the only active sketch.
