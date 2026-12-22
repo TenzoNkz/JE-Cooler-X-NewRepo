@@ -138,7 +138,7 @@ jobs:
           # The universal build rewrites the flutter-apk output directory, so the
           # per-ABI artefacts are parked before it runs.
           mkdir -p "$RUNNER_TEMP/splits"
-          cp app/build/app/outputs/flutter-apk/app-*-release.apk "$RUNNER_TEMP/splits/"
+          cp build/app/outputs/flutter-apk/app-*-release.apk "$RUNNER_TEMP/splits/"
           retry flutter build apk --release --obfuscate --split-debug-info="$SYMBOLS"
           ls -l "$SYMBOLS" "$RUNNER_TEMP/splits"
       - name: Verify release signing, identity and hashes
