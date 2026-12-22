@@ -2,6 +2,13 @@
 
 Newest first. Each entry names the exact commit and the gate evidence behind it. Earlier history is in Git.
 
+## 2026-12-22 — `v1.2.0` published as the first public release
+
+- Owner instruction `Eksekusi!` published the verified draft. `releases/latest` now returns `v1.2.0` with `draft: false`.
+- Independent anonymous verification: release page HTTP 200, six assets, `SHA256SUMS` byte-identical over the public URL, arm64 APK SHA-256 `8119efa6…f485b` matching `SHA256SUMS`, all five artifacts `OK`.
+- Public release notes describe artifact choice, installation, checksum verification and the honest product limits.
+- Google Play publication is not done; earlier drafts remain unpublished.
+
 ## 2026-12-22 — Release candidate `v1.2.0` (`e88fa8f`)
 
 - Version name restored to the owner identity `Telegram @horizontalzzz` in Gradle and in About; semantic version `1.2.0`, version code `4`.

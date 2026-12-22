@@ -51,7 +51,7 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Release is a draft until a human publishes it | PASS — `draft: true` |
 | Release assets | App Bundle, per-ABI APKs, universal APK and `SHA256SUMS` |
 | Earlier drafts | `v1.0.0`, `v1.1.0`, `v1.1.1` exist as drafts and are not public |
-| Publishing a release | OWNER GATE — an irreversible external effect; it needs an explicit owner instruction for one named tag |
+| Publishing a release | PASS — owner instructed `Eksekusi!`; `v1.2.0` published 2026-12-22T10:25:04Z at https://github.com/TenzoNkz/JE-Cooler-X-NewRepo/releases/tag/v1.2.0 |
 
 ## Google Play publication
 
@@ -101,3 +101,23 @@ Independent read-back of the downloaded artifacts, not a copy of the workflow lo
 
 The release is a **draft**. It becomes public only when a human publishes it, which
 is the single remaining owner gate for a public GitHub release.
+
+## Publication record — v1.2.0
+
+Published on owner instruction. Public state read back without credentials:
+
+| Check | Result |
+|---|---|
+| `releases/latest` | `v1.2.0`, `draft: false` |
+| Release page | HTTP 200 |
+| Assets | 6 |
+| `SHA256SUMS` anonymous download | byte-identical to the pre-publication copy |
+| `je-cooler-x-v1.2.0-arm64-v8a.apk` anonymous download | 22,641,751 bytes, SHA-256 `8119efa6a020f243fc28d25bdfd866dd3d78a8a6c926e62487b1a1af694f485b`, matches `SHA256SUMS` |
+| All five artifacts against `SHA256SUMS` | `OK` |
+| Release notes | written for the public page, including the honest identity and offline limits |
+
+Earlier drafts `v1.0.0`, `v1.1.0` and `v1.1.1` remain unpublished. They were never
+made public and they carry the older version name.
+
+Google Play is still NOT DONE. Publishing a GitHub release does not upload anything
+to Play, and every Play requirement in the table above remains owner work.

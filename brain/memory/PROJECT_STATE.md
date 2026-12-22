@@ -11,6 +11,13 @@
 - Production Release/signing, firmware, OTA and physical operations: NOT AUTHORIZED by this package.
 - Parent package: BRAIN-JE-LOGOS-UNBLOCK-002; this is a recovery/resumption, not a new package.
 
+## Public release — 2026-12-22 (`v1.2.0`, published 10:25:04Z)
+
+- The owner instructed `Eksekusi!` and the `v1.2.0` draft was published. It is now the repository's latest public release at `releases/tag/v1.2.0`.
+- Verified anonymously, without credentials: latest release is `v1.2.0` with `draft: false`, the page returns HTTP 200, six assets are attached, `SHA256SUMS` downloads byte-identical, and the arm64 APK downloaded publicly hashes to `8119efa6…f485b`, matching `SHA256SUMS`. All five artifacts verify against `SHA256SUMS`.
+- Public release notes were written for this release: artifact choice per ABI, install steps, checksum verification, and the honest limits (official App identity not deployed, fully offline, App only, bonding is not authorization).
+- `v1.0.0`, `v1.1.0` and `v1.1.1` stay as unpublished drafts. Google Play upload is still not done and remains owner work.
+
 ## Release candidate — 2026-12-22 (`e88fa8f`, tag `v1.2.0`)
 
 - Version name is the owner identity again: `Telegram @horizontalzzz`, pinned in `app/android/app/build.gradle.kts` rather than inherited from the pubspec, mirrored in About and guarded by `app/test/ui/settings_pages_test.dart` and `tests/repository/test_release_contract.py`. Semantic version `1.2.0`, version code `4`.
