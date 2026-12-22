@@ -11,6 +11,13 @@
 - Production Release/signing, firmware, OTA and physical operations: NOT AUTHORIZED by this package.
 - Parent package: BRAIN-JE-LOGOS-UNBLOCK-002; this is a recovery/resumption, not a new package.
 
+## Structure, retry and rail colour — 2026-12-22 (`676dcba`)
+
+- The repository now satisfies the canonical path contract in `REPOSITORY_ARCHITECTURE_STANDARD.md`: 34 canonical directories and 9 canonical files are enforced by `scripts/check_repository_layout.py`, and `tests/repository/test_skill_mirror.py` fails if the two skill trees diverge.
+- The Debug workflow survives transient Maven rate limiting: `app/android/gradle.properties` sets `org.gradle.internal.repository.max.tentatives=6` and `initial.backoff=500`, and the build step retries three times. Contract tests in `tests/repository/test_android_workflows.py` keep both in place and forbid `continue-on-error` or `|| true` on the build step.
+- Rail colour now matches the predecessor: 5 V red, 9 V green, 12 V blue, unknown falls back to the 5 V accent. Home, the rail rows, the 5 V lock and the battery limit sliders all consume `JeAccents.voltageFor` or a named rail accent, and `app/test/ui/metric_tile_test.dart` guards the mapping and the placeholder-unit rule.
+- Full pipeline verified on `676dcba`: build step success, artifact identity/size/hash success, upload success, round-trip byte comparison success.
+
 ## Firmware reference snapshot — 2026-12-22 (`5fb7820`, `0de55e1`)
 
 - `firmware/sketches/JEXFYZ-V7.3/` now holds the device contract, copied byte-identically from `TenzoNkz/JEXFYZ-App` commit `40a9fa2a`, content SHA-256 `0e32ccf77e6086f99af9e4f7e69e0997bc32fb5998ad20a39fe83615dad0d752`, 178698 bytes, 5611 lines, read back from GitHub with the same hash.

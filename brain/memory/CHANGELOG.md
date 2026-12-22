@@ -2,6 +2,14 @@
 
 Newest first. Each entry names the exact commit and the gate evidence behind it. Earlier history is in Git.
 
+## 2026-12-22 — Structure, retry and rail-colour gaps closed (`676dcba`)
+
+- Structure: added `.agents/skills/` with a byte-identical `.github/skills/` mirror, `brain/integration/`, `brain/registries/`, ten `docs/` categories, `evidence/{app,firmware,hardware,repository}/`, `hardware/` with seven categories and `tests/{app,firmware,integration}/`, plus the six missing governance records and the legacy design, protocol and safety reference set with provenance.
+- Retry: Gradle now retries repository requests six times with a 500 ms initial backoff, and the Debug build step retries `flutter pub get` and `flutter build apk` three times with a growing delay. A failed build still fails.
+- Visual: Home voltage and rail rows use the predecessor rail accents (5 V `#FF4D5A`, 9 V `#52E6A2`, 12 V `#4D8CFF`), the 5 V lock and battery limit sliders carry their own rail accent, and a placeholder value no longer prints a floating unit.
+- Hygiene: `__pycache__` is no longer tracked and the inventory check rejects it.
+- Gates on `676dcba`: `flutter analyze` clean, 113 Flutter tests pass, 35 repository tests OK, layout/inventory/link checks PASS, Documentation Validation success (run 51027109266), Android Source Validation success (run 51027109048), Non-publishing Debug APK success with artifact identity, upload and round-trip byte comparison (run 51027588358).
+
 ## 2026-12-22 — Repository structure aligned to the architecture standard
 
 - Added the missing canonical paths: `.agents/skills/` with a byte-identical `.github/skills/` mirror, `brain/integration/`, `brain/registries/`, the ten missing `docs/` categories, `evidence/{app,firmware,hardware,repository}/`, `hardware/{components,datasheets,interfaces,pinout,power,thermal,hydraulic}/` and `tests/{app,firmware,integration}/`.
