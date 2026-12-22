@@ -502,7 +502,8 @@ class AboutSettingsPage extends StatelessWidget {
 
   final AppController controller;
 
-  static const String appVersion = '1.1.1';
+  static const String appVersion = '1.2.0';
+  static const String versionName = 'Telegram @horizontalzzz';
   static const String buildLabel = 'Flutter first-party build';
 
   @override
@@ -532,6 +533,7 @@ class AboutSettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _AboutRow(label: 'VERSION', value: appVersion),
+                _AboutRow(label: 'VERSION NAME', value: versionName),
                 _AboutRow(label: 'BUILD', value: buildLabel),
                 _AboutRow(label: 'PACKAGE', value: 'com.horizontalzzz.jexfyz'),
                 _AboutRow(

@@ -26,7 +26,9 @@ android {
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        // Owner contract carried over from the predecessor: the version name shown
+        // in Android Settings is the creator identity, not the semantic version.
+        versionName = "Telegram @horizontalzzz"
     }
 
     signingConfigs {

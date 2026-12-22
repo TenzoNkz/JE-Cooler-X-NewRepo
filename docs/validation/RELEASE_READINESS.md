@@ -1,0 +1,77 @@
+# Public release readiness — JE Cooler X
+
+Status of every gate a public release needs. A gate is only PASS when it has been
+run on the exact commit named here; nothing in this file is a prediction.
+
+## Identity
+
+| Item | Value | State |
+|---|---|---|
+| Application ID | `com.horizontalzzz.jexfyz` | PASS — asserted by the release workflow |
+| Debug application ID | `com.horizontalzzz.jexfyz.debug` | PASS — never shipped |
+| Android version name | `Telegram @horizontalzzz` | PASS — owner contract, fixed in `app/android/app/build.gradle.kts` |
+| Semantic version | `1.2.0` | PASS — `app/pubspec.yaml`, shown in About |
+| Version code | `4` | PASS — monotonic, required by Play for every upload |
+| min / target SDK | 26 / 35 | PASS — target 35 meets the Play requirement for new uploads |
+
+The version name is deliberately the creator identity, not the semantic version.
+This follows the predecessor contract (`docs/product/APP_NOTES.md`: "Android Gradle
+versionName \"Telegram @horizontalzzz\" is intentional creator/contact identity;
+preserve it exactly"). The semantic version stays visible in About as `VERSION`,
+and the owner identity is shown next to it as `VERSION NAME`.
+
+## Build and signing
+
+| Gate | Evidence | State |
+|---|---|---|
+| Release App Bundle builds | `.github/workflows/release.yml` builds `appbundle --release` with R8 and resource shrinking | PASS (workflow contract tested) |
+| Release APKs build | split-per-ABI plus universal, arm64-v8a / armeabi-v7a / x86_64 verified inside the universal APK | PASS (workflow contract tested) |
+| Signing material | `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` are configured repository secrets | PASS (present) |
+| Signed output verified | `apksigner verify --print-certs` compared against the keystore SHA-256 fingerprint, per APK | PASS (workflow contract tested) |
+| Debug-signed output blocked | The release build fails when the keystore fingerprint does not match; a missing keystore only affects local `flutter run --release` | PASS |
+| Release-only build path proven before tag time | `.github/workflows/android-release-dry-run.yml` compiles the release AAB and APK without a keystore, asserts the debug certificate and refuses to upload or publish | PASS (dispatch-only, contract tested) |
+| De-obfuscation symbols retained | `je-deobfuscation-symbols-<tag>` artifact, 7 day retention | PASS |
+
+## Source and documentation gates
+
+| Gate | State |
+|---|---|
+| `flutter analyze` clean | PASS |
+| Flutter test suite | PASS — 114 tests |
+| Repository contract tests | PASS — 48 tests, covering layout, inventory, links, workflows, release identity |
+| Documentation Validation workflow | PASS |
+| Android Source Validation workflow | PASS |
+| Non-publishing Debug APK with artifact round-trip | PASS |
+
+## Release publication
+
+| Gate | State |
+|---|---|
+| Tag-driven release workflow | PASS — `v*` tag or `workflow_dispatch` with an existing tag |
+| Release is a draft until a human publishes it | PASS — `draft: true` |
+| Release assets | App Bundle, per-ABI APKs, universal APK and `SHA256SUMS` |
+| Earlier drafts | `v1.0.0`, `v1.1.0`, `v1.1.1` exist as drafts and are not public |
+| Publishing a release | OWNER GATE — an irreversible external effect; it needs an explicit owner instruction for one named tag |
+
+## Google Play publication
+
+Everything below needs the owner's Play Console account. None of it can be done
+from this repository, and none of it is claimed as done.
+
+| Requirement | State |
+|---|---|
+| Play Console developer account and app record for `com.horizontalzzz.jexfyz` | NOT DONE — owner side |
+| Upload the signed `.aab` from the release assets | NOT DONE — owner side |
+| Store listing: title, short and full description | NOT DONE — draft copy can be prepared on request |
+| Graphics: 512×512 icon, 1024×500 feature graphic, phone screenshots | NOT DONE — the app icon exists at `app/assets/jexfyzicon.png`; store-size exports do not |
+| Privacy policy URL | NOT DONE — the App has no backend, account, analytics or telemetry, so the policy is short, but it must be hosted at a public URL the owner controls |
+| Data safety declaration | NOT DONE — owner side form; the App collects nothing and stores history locally |
+| Content rating questionnaire | NOT DONE — owner side |
+| Target audience and ads declaration | NOT DONE — owner side |
+| App signing by Google Play (optional) | NOT DECIDED — enabling it changes the future signing identity |
+
+## Product safety statement that must survive publication
+
+- Official App identity remains fail-closed: `DeviceAuthorizationStatus.status` reports that trusted enrollment and Firmware-side signature verification are not deployed. Publishing does not change that, and the About page must keep saying it.
+- The App is offline/local: no account, backend, analytics or telemetry upload.
+- Firmware, flashing, bench and physical-safety claims are out of scope for an App release. This release ships an App, not firmware.

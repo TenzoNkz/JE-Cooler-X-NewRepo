@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:je_cooler_x/data/storage/settings_repository.dart';
+import 'package:je_cooler_x/ui/screens/settings_pages.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/harness.dart';
@@ -114,5 +115,18 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('About keeps the owner version name next to the version', (
+    tester,
+  ) async {
+    await pumpJeApp(tester, size: const Size(1080, 4200));
+    await openSettings(tester);
+    await tester.tap(find.byKey(const Key('settings-tile-about')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Telegram @horizontalzzz'), findsOneWidget);
+    expect(find.text('VERSION NAME'), findsOneWidget);
+    expect(find.text(AboutSettingsPage.appVersion), findsOneWidget);
   });
 }

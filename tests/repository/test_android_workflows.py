@@ -7,6 +7,8 @@ WORKFLOWS = (
     ".github/workflows/documentation-validation.yml",
     ".github/workflows/android-validation.yml",
     ".github/workflows/android-debug-apk.yml",
+    ".github/workflows/android-release-dry-run.yml",
+    ".github/workflows/release.yml",
 )
 
 
@@ -58,6 +60,16 @@ class FlutterWorkflowTests(unittest.TestCase):
         self.assertFalse((ROOT / "settings.gradle.kts").exists())
         self.assertTrue((ROOT / "app/pubspec.yaml").is_file())
         self.assertTrue((ROOT / "app/lib/main.dart").is_file())
+
+    def test_release_dry_run_is_dispatch_only_and_never_publishes(self):
+        text = self.read(".github/workflows/android-release-dry-run.yml")
+        self.assertIn("workflow_dispatch", text)
+        self.assertNotIn("push:", text)
+        self.assertNotIn("workflow_run", text)
+        self.assertNotIn("upload-artifact", text)
+        self.assertNotIn("action-gh-release", text)
+        self.assertIn("a keystore leaked into the dry run", text)
+        self.assertIn("androiddebugkey", text)
 
     def test_debug_workflow_is_flutter_only_and_non_publishing(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")

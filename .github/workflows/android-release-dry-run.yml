@@ -1,0 +1,131 @@
+name: JE Cooler X — Release build dry run (non-publishing)
+
+# Compile check for the release-only path: R8 shrinking, resource shrinking and
+# App Bundle packaging. It runs without the signing keystore, so the output is
+# debug-signed, never uploaded and never published. Use it before triggering the
+# real release so a release-only build break is found here and not at tag time.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: je-release-dry-run-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: init.defaultObjectFormat
+      GIT_CONFIG_VALUE_0: sha256
+      FLUTTER_VERSION: 3.50.3
+      FLUTTER_SHA256: 2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce
+    timeout-minutes: 60
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Record the exact source
+        id: source
+        run: |
+          set -euo pipefail
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: "12266719"
+          packages: platform-tools
+      - name: Install Android build tools
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          set -o pipefail
+          sdkmanager "build-tools;36.0.0" "ndk;28.2.13676358"
+      - name: Install pinned Flutter SDK
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/flutter.tar.xz \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          echo "${FLUTTER_SHA256}  /tmp/flutter.tar.xz" | sha256sum -c -
+          tar -xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          git config --global --add safe.directory "$RUNNER_TEMP/flutter"
+      - name: Build release App Bundle and universal APK without a keystore
+        working-directory: app
+        run: |
+          set -euo pipefail
+          test -z "${JE_STORE_FILE:-}" || { echo "::error::a keystore leaked into the dry run"; exit 1; }
+          retry() {
+            local attempts="$1" step="$2"
+            shift 2
+            local n=1 status=0
+            until "$@"; do
+              status=$?
+              if [ "$n" -ge "$attempts" ]; then
+                echo "::error::$* failed after ${attempts} attempts (exit ${status})"
+                return "$status"
+              fi
+              echo "::warning::$* attempt ${n}/${attempts} failed (exit ${status}); retrying in $((n * step))s"
+              sleep $((n * step))
+              n=$((n + 1))
+            done
+          }
+          retry 3 20 flutter pub get --enforce-lockfile
+          retry 3 60 flutter build appbundle --release
+          retry 3 60 flutter build apk --release
+      - name: Verify release packaging, identity and debug signing
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SOURCE_TREE: ${{ steps.source.outputs.tree }}
+        run: |
+          set -euo pipefail
+          AAB="$(find app/build/app/outputs/bundle/release -maxdepth 1 -name '*.aab' -type f | head -n1)"
+          test -n "$AAB"
+          APK="app/build/app/outputs/flutter-apk/app-release.apk"
+          test -f "$APK"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l "$APK" | grep -q "lib/$abi/" ||
+              { echo "::error::release APK is missing $abi"; exit 1; }
+          done
+          ID="$(apkanalyzer manifest application-id "$APK")"
+          test "$ID" = "com.horizontalzzz.jexfyz"
+          NAME="$(apkanalyzer manifest version-name "$APK")"
+          test "$NAME" = "Telegram @horizontalzzz"
+          CODE="$(apkanalyzer manifest version-code "$APK")"
+          MIN="$(apkanalyzer manifest min-sdk "$APK")"
+          TARGET="$(apkanalyzer manifest target-sdk "$APK")"
+          test "$MIN" = "26"
+          test "$TARGET" = "35"
+          AAB_SIZE="$(stat -c%s "$AAB")"
+          APK_SIZE="$(stat -c%s "$APK")"
+          test "$AAB_SIZE" -gt 1000000
+          test "$APK_SIZE" -gt 1000000
+          CERTS="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK")"
+          printf '%s\n' "$CERTS" | grep -qi 'androiddebugkey' ||
+            { echo "::error::the dry-run APK is not debug-signed; investigate before publishing"; exit 1; }
+          {
+            echo "### Release build dry run (NOT publishable)"
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Source | \`$SOURCE_SHA\` (tree \`$SOURCE_TREE\`) |"
+            echo "| Application ID | \`$ID\` |"
+            echo "| Version name | \`$NAME\` |"
+            echo "| Version code | \`$CODE\` |"
+            echo "| min / target SDK | \`$MIN\` / \`$TARGET\` |"
+            echo "| AAB size (bytes) | \`$AAB_SIZE\` |"
+            echo "| APK size (bytes) | \`$APK_SIZE\` |"
+            echo "| Signing | debug certificate — this bundle must never be published |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "release-only build path compiles and packages correctly on $SOURCE_SHA"
