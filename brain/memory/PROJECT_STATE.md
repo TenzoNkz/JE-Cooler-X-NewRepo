@@ -11,6 +11,16 @@
 - Production Release/signing, firmware, OTA and physical operations: NOT AUTHORIZED by this package.
 - Parent package: BRAIN-JE-LOGOS-UNBLOCK-002; this is a recovery/resumption, not a new package.
 
+## Firmware reference snapshot — 2026-12-22 (`5fb7820`, `0de55e1`)
+
+- `firmware/sketches/JEXFYZ-V7.3/` now holds the device contract, copied byte-identically from `TenzoNkz/JEXFYZ-App` commit `40a9fa2a`, content SHA-256 `0e32ccf77e6086f99af9e4f7e69e0997bc32fb5998ad20a39fe83615dad0d752`, 178698 bytes, 5611 lines, read back from GitHub with the same hash.
+- The copy is read-only reference, not a fork. `DEC-JE-001` records that the legacy repository stays the firmware authority, that files under `sketches/` are never edited here, and that a refresh copies the exact legacy blob and updates the provenance table in `firmware/README.md` in the same commit.
+- Object formats differ: the legacy repository is SHA-1 and this repository is SHA-256, so identical bytes have different blob IDs (`b8910861` legacy, `e48cc12b` local). Identity is asserted on the content hash. This is recorded in `firmware/README.md` so nobody expects matching blob IDs.
+- `docs/architecture/APP_ARCHITECTURE.md` gained a "Firmware contract source" section pointing at the sketch, `p1_contract.dart` and its test, with an explicit instruction not to hardcode protocol values or invent values the firmware answers with `INVALID`.
+- V7.2 was deliberately not copied; it stays retired history in the legacy repository.
+- Gates: repository layout PASS (37 required files), inventory PASS (143 tracked files), markdown links PASS, 29 repository tests OK, Documentation Validation success on `5fb7820` and `0de55e1`.
+- Remaining structural gap against `REPOSITORY_ARCHITECTURE_STANDARD.md`: `.agents/`, `evidence/` and `hardware/` do not exist in this repository yet.
+
 ## Firmware-truth control surface — 2026-12-22 (`b78ec91`)
 
 - The voltage tab offered 15 V and 20 V and sent `VOLTAGE_LOCK:<rail>`. The V7.3 selector has only 5 V, 9 V and 12 V (GPIO4 = 9 V, GPIO3 = 12 V), and `VOLTAGE_LOCK` is a boolean, so the whole rail section could never work: the firmware answered `INVALID`.
