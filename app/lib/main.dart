@@ -101,7 +101,7 @@ part 'dashboard_home_tab.dart';
 // Premium icon system: Phosphor Icons (Regular/Bold).
 // Material Icons are intentionally not used by JE X FYZ UI controls.
 // --- PRODUCT/INTEGRATION CONSTANTS: identity, BLE UUIDs, OTA endpoint, UI limits ---
-const String appVersion = '1.4.1+8'; // Keep synchronized with pubspec.yaml.
+const String appVersion = '1.4.2+9'; // Keep synchronized with pubspec.yaml.
 const String headerName = 'JE X FYZ';
 const String serviceUuid = '6f1c0001-7f35-4d0f-9b9a-7e9b2f5c1001';
 const String rxUuid = '6f1c0002-7f35-4d0f-9b9a-7e9b2f5c1001';

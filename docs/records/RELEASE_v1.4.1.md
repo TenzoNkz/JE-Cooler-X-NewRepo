@@ -1,4 +1,12 @@
-# Release v1.4.1 — the Home surface batch
+# Release v1.4.1 — the Home surface batch (never published, deleted 2026-12-23)
+
+> **Status: DELETED, NEVER SHIPPED.** On 2026-12-23 the owner ordered "Hapus draft!
+> tidak ada draft!" with the standing rule "setiap bikin app jadikan app release".
+> The draft release `494028586` and its tag `v1.4.1` were therefore removed, and the
+> release workflow now publishes instead of drafting. The build evidence below is
+> kept because it is true history: the artifacts existed, were verified, and were
+> never downloaded by anyone outside this repository. The Home surface batch it
+> carried ships inside the next published release.
 
 Second release built from `TenzoNkz/JE-Cooler-X-NewRepo`, carrying the single Home
 UI batch (A–F) recorded in `docs/records/UI_HOME_BATCH_2026-12-22.md`.
@@ -10,7 +18,7 @@ UI batch (A–F) recorded in `docs/records/UI_HOME_BATCH_2026-12-22.md`.
 | Tree | `f0c0ed0bcdd9f9e0aa6a2508670fe7bafb196be0bc725eaea6e4cdcc54b7a069` |
 | Source Validation on the commit | run `51249103941` — SUCCESS |
 | Release workflow run | `51249728283` — SUCCESS, all 15 steps |
-| GitHub Release | id `494028586`, name `JE Cooler X v1.4.1`, **draft** — publication is an owner action |
+| GitHub Release | id `494028586`, name `JE Cooler X v1.4.1`, **draft** — deleted unpublished on 2026-12-23 together with tag `v1.4.1` |
 | Application ID | `com.horizontalzzz.jexfyz` on all four APKs |
 | Version | `1.4.1`, version code `8`, Android version name `Telegram @horizontalzzz` |
 | SDK | minSdk 24, targetSdk 36, compileSdk 37 |
@@ -63,8 +71,8 @@ x86_64 `4008`. The base build is 8 in every case.
 
 ## Not claimed
 
-- The draft release has not been published; publishing it and any store upload remain
-  owner actions, as `docs/validation/RELEASE_CHECKLIST.md` requires.
+- The draft release was never published and has since been deleted, so nothing from
+  this build is public. Any store upload remains a separate owner action.
 - Google Play publication, Play signing enrolment, firmware flashing, hardware
   acceptance and physical safety verification are untouched by this record.
 - A successful signed build is not evidence of any device, firmware or safety behaviour.

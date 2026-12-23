@@ -10,7 +10,7 @@ run on the exact commit named here; nothing in this file is a prediction.
 | Application ID | `com.horizontalzzz.jexfyz` | PASS — asserted by the release workflow |
 | Debug application ID | `com.horizontalzzz.jexfyz.debug` | PASS — never shipped |
 | Android version name | `Telegram @horizontalzzz` | PASS — owner contract, fixed in `app/android/app/build.gradle.kts` |
-| Semantic version | `1.4.1` | PASS — `app/pubspec.yaml`, shown in About |
+| Semantic version | `1.4.2` | PASS — `app/pubspec.yaml`, shown in About |
 | Version code | `8` | PASS — monotonic, required by Play for every upload |
 | min / target SDK | 24 / 36 | PASS — target 36 meets the Play requirement for new uploads |
 
@@ -40,7 +40,7 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Predecessor commit | `39a646ce0dd34846b581f2f40450169001b6838c` |
 | Imported layers | `app/lib/**`, `app/test/**` (excluding its own CI contract test), `app/assets/**`, `pubspec.yaml`, `analysis_options.yaml`, `app/android/app/src/main/**` and the proguard rules |
 | Retained from this repository | `.github/workflows/**`, `scripts/**`, `tests/repository/**`, `docs/**`, the Kotlin-DSL Gradle configuration with its signing and shrinking rules |
-| Only intentional source change | Version identity `1.4.1+8` in `app/pubspec.yaml` and the `appVersion` constant in `app/lib/main.dart` |
+| Only intentional source change | Version identity `1.4.2+9` in `app/pubspec.yaml` and the `appVersion` constant in `app/lib/main.dart` |
 | Firebase client configuration | Injected from the `GOOGLE_SERVICES_JSON_BASE64` secret at build time; a committed copy is rejected by the inventory check |
 
 ## Source and documentation gates
@@ -59,10 +59,10 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Gate | State |
 |---|---|
 | Tag-driven release workflow | PASS — `v*` tag or `workflow_dispatch` with an existing tag |
-| Release is a draft until a human publishes it | PASS — `draft: true` |
+| Release is published by the workflow, never a draft | PASS — `draft: false` plus a post-publish `gh release view` assertion that `isDraft` is false and at least six assets exist |
 | Release assets | App Bundle, per-ABI APKs, universal APK and `SHA256SUMS` |
-| Earlier drafts | `v1.0.0`, `v1.1.0`, `v1.1.1` exist as drafts and are not public |
-| Publishing a release | PASS — `v1.2.0`, `v1.2.1` and `v1.3.0` were published from the predecessor repository; `v1.4.0` was the first release published from this repository at 2026-12-22T17:31:41Z, run `51121725378`, evidence in `docs/records/RELEASE_v1.4.0.md`; `v1.4.1` is built as a draft, release id `494028586`, run `51249728283`, evidence in `docs/records/RELEASE_v1.4.1.md` |
+| Earlier drafts | `v1.0.0`, `v1.1.0`, `v1.1.1` exist as drafts in the predecessor repository and are not public. In this repository the `v1.4.1` draft was deleted on owner order at 2026-12-23 together with its tag, because a build that is not published is not a release |
+| Publishing a release | PASS — `v1.2.0`, `v1.2.1` and `v1.3.0` were published from the predecessor repository; `v1.4.0` was the first release published from this repository at 2026-12-22T17:31:41Z, run `51121725378`, evidence in `docs/records/RELEASE_v1.4.0.md`; `v1.4.1` was built by run `51249728283` as a draft and was then deleted unpublished on owner order at 2026-12-23, so it never shipped; evidence in `docs/records/RELEASE_v1.4.1.md` |
 
 ## Google Play publication
 
@@ -110,8 +110,11 @@ Independent read-back of the downloaded artifacts, not a copy of the workflow lo
 - `je-cooler-x-v1.2.0.aab`: `jarsigner -verify` reports `jar verified.` with a signer certificate valid to 2056-12-14. The workflow additionally matched every APK certificate to the keystore SHA-256 fingerprint.
 - APK signature schemes present: v2. v1 and v3 are absent, which is expected and accepted for `minSdk 26`; v3 only matters for key rotation.
 
-The release is a **draft**. It becomes public only when a human publishes it, which
-is the single remaining owner gate for a public GitHub release.
+The release is now published by the workflow itself. Since the owner's 2026-12-23
+order "setiap bikin app jadikan app release", a draft is no longer an acceptable
+outcome: the workflow sets `draft: false` and then proves publication with
+`gh release view --json isDraft`. (This paragraph described the earlier
+`v1.2.0` behaviour, where publication was still a separate owner gate.)
 
 ## Publication record — v1.2.0
 

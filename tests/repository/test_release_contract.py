@@ -79,10 +79,21 @@ class ReleaseWorkflowTests(unittest.TestCase):
     def setUp(self) -> None:
         self.workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
 
-    def test_release_is_owner_triggered_and_draft(self) -> None:
+    def test_release_is_owner_triggered_and_published(self) -> None:
         self.assertIn("workflow_dispatch", self.workflow)
         self.assertIn('tags: ["v*"]', self.workflow)
-        self.assertIn("draft: true", self.workflow)
+        self.assertIn("draft: false", self.workflow)
+        self.assertIn("gh release view", self.workflow)
+
+    def test_no_workflow_creates_a_draft_release(self) -> None:
+        for workflow in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            text = workflow.read_text(encoding="utf-8")
+            self.assertNotIn(
+                "draft: true",
+                text,
+                f"{workflow.name} would create a draft release; the owner requires "
+                "every App build to publish a release",
+            )
 
     def test_actions_are_pinned_to_commit_shas(self) -> None:
         uses = re.findall(r"uses:\s*(\S+)", self.workflow)

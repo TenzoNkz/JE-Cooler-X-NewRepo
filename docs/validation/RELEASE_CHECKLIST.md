@@ -12,8 +12,11 @@ Debug APK. Nothing here runs automatically: the owner triggers it by pushing a
    `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
    `ANDROID_KEY_PASSWORD`. The workflow fails closed when any is missing; a
    release is never signed with debug keys.
-3. The GitHub Release is created as a **draft**. Publishing it, and any store
-   upload, remains an explicit owner action.
+3. The GitHub Release is **published, never a draft**. The owner's standing order
+   is "every App build becomes a release", so the workflow sets `draft: false` and
+   then verifies with `gh release view` that `isDraft` is false and that at least
+   six assets are attached. A draft is a failed release run, not a pending one.
+   Any store upload remains a separate owner action.
 
 ## What the workflow verifies
 

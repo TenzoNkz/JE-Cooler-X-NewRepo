@@ -202,8 +202,19 @@ jobs:
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           name: JE Cooler X ${{ steps.tag.outputs.tag }}
-          draft: true
+          draft: false
           prerelease: false
           generate_release_notes: true
           files: dist/*
           fail_on_unmatched_files: true
+      - name: Verify the release is published, not a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+          asset_count="$(gh release view "$TAG" --json assets --jq '.assets | length')"
+          echo "isDraft=$is_draft assets=$asset_count"
+          test "$is_draft" = "false"
+          test "$asset_count" -ge 6
