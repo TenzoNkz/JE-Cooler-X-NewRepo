@@ -11,6 +11,9 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'jex_icon_geometry.dart';
+import 'jex_icon_spec.dart';
+
 import 'package:flutter/material.dart';
 
 enum JexAnimatedIconKind {
@@ -441,14 +444,9 @@ double jexVoltageEnergyLevel(String voltage) {
 /// One crisp, classic angular zig-zag silhouette, held stationary for every phase.
 /// Taller than wide so the two long edges read as a bolt rather than a paper plane at
 /// the compact Home size, and centred on the glyph box in both axes.
-Path jexVoltageBoltPath(double size) => Path()
-  ..moveTo(size * .270, size * .920)
-  ..lineTo(size * .673, size * .520)
-  ..lineTo(size * .327, size * .520)
-  ..lineTo(size * .730, size * .060)
-  ..lineTo(size * .270, size * .460)
-  ..lineTo(size * .615, size * .460)
-  ..close();
+Path jexVoltageBoltPath(double size) => jexVoltageBoltUnitPath().transform(
+  Matrix4.diagonal3Values(size / jexGlyphGrid, size / jexGlyphGrid, 1).storage,
+);
 
 class JexVoltagePathMetric {
   const JexVoltagePathMetric({
@@ -1322,45 +1320,155 @@ class _JexIconPainter extends CustomPainter {
     required this.lightOutlineColor,
   });
 
-  Color _depthPaintColor(
-    Color darkColor, {
-    required double darkAlpha,
-    required double lightAlpha,
-  }) => lightTheme
-      ? lightOutlineColor.withValues(alpha: lightAlpha)
-      : darkColor.withValues(alpha: darkAlpha);
+  JexGlyphState get _state => JexGlyphState(
+    level: level,
+    active: active,
+    valueKnown: valueKnown,
+    warning: warningStrength,
+    progress: progress,
+    frost: frostIntensityOverride ?? jexPeltierFrostIntensity(voltageLevel),
+    frostArms: (frostParticleCountOverride ?? 3).round().clamp(3, 6),
+    coasting: fanCoasting,
+  );
 
-  Color _cavityPaintColor(Color darkColor, {required double darkAlpha}) =>
-      lightTheme ? lightSurfaceColor : darkColor.withValues(alpha: darkAlpha);
+  /// One accent for the whole glyph family. A live value keeps the full accent,
+  /// an unknown value is dimmed, an inactive output fades with [activity], and a
+  /// thermal warning shifts the accent toward the alarm red without painting glow
+  /// inside the glyph box.
+  Color get _tint {
+    var base = color;
+    if (warningStrength > .005) {
+      base = Color.lerp(
+        color,
+        jexThermalRed,
+        warningStrength.clamp(0.0, 1.0).toDouble() * .85,
+      )!;
+    }
+    return valueKnown ? base : base.withValues(alpha: .7);
+  }
+
+  /// Secondary detail: the outline token in light mode, the accent at 55 % in dark.
+  Color get _detailTint => lightTheme
+      ? lightOutlineColor.withValues(alpha: .55)
+      : _tint.withValues(alpha: _tint.a * .55);
 
   Paint _stroke(double width, Color paintColor) => Paint()
     ..color = paintColor
     ..style = PaintingStyle.stroke
     ..strokeWidth = width
     ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round;
+    ..strokeJoin = StrokeJoin.round
+    ..isAntiAlias = true;
 
   Paint _fill(Color paintColor) => Paint()
     ..color = paintColor
-    ..style = PaintingStyle.fill;
+    ..style = PaintingStyle.fill
+    ..isAntiAlias = true;
 
-  void _drawGlow(
-    Canvas canvas,
-    Path path,
-    Color glowColor,
-    double strokeWidth,
-    double blurRadius,
-    double alpha,
-  ) {
-    if (alpha <= .005) return;
-    final paint = _stroke(strokeWidth, glowColor.withValues(alpha: alpha));
-    paint.maskFilter = MaskFilter.blur(BlurStyle.normal, blurRadius);
-    canvas.drawPath(path, paint);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    if (!s.isFinite || s <= 0) return;
+    final spec = JexIconSpec.of(kind);
+    final opacity = spec.opacityAt(progress).clamp(0.0, 1.0);
+    final rotation = spec.rotationAt(progress);
+    final scale = s / jexGlyphGrid;
+    final tint = _tint;
+    final detail = _detailTint;
+
+    canvas.save();
+    if (rotation != 0) {
+      canvas.translate(s / 2, s / 2);
+      canvas.rotate(rotation);
+      canvas.translate(-s / 2, -s / 2);
+    }
+
+    if (kind == JexAnimatedIconKind.voltage) {
+      _paintVoltage(canvas, s, scale, tint, detail, opacity);
+    } else {
+      final warningWeight = warningStrength.isFinite
+          ? warningStrength.clamp(0.0, 1.0).toDouble() * .45
+          : 0.0;
+      for (final ink in jexGlyphInk(kind, _state)) {
+        final path = jexGlyphPathAtSize(ink.path, s);
+        // Breathing touches filled interiors only. The outline keeps the accent at
+        // full strength, so a live glyph never loses its 3:1 boundary contrast.
+        final alpha = (ink.filled ? ink.alpha * opacity : ink.alpha).clamp(
+          0.0,
+          1.0,
+        );
+        if (ink.filled) {
+          canvas.drawPath(path, _fill(tint.withValues(alpha: tint.a * alpha)));
+        } else {
+          canvas.drawPath(
+            path,
+            _stroke(
+              (ink.weight + warningWeight) * scale,
+              tint.withValues(alpha: tint.a * alpha),
+            ),
+          );
+        }
+      }
+    }
+
+    canvas.restore();
   }
 
-  /// Draws two staggered electric pulses using the State-cached contour metric.
-  /// The bolt face/core remain static; only short pulse paths are rebuilt per frame.
-  void _drawVoltageEdgePulse(
+  /// The bolt keeps its own cached contour so the energy pulse can travel its rim.
+  void _paintVoltage(
+    Canvas canvas,
+    double s,
+    double scale,
+    Color tint,
+    Color detail,
+    double opacity,
+  ) {
+    final bolt = voltageBoltGeometry?.path ?? jexVoltageBoltPath(s);
+    final weight = jexGlyphStroke * scale;
+    final safeLevel = level.clamp(0.0, 1.0).toDouble();
+    if (!valueKnown) {
+      // An unknown reading stays hollow: no level climbs the bolt, so 5V can never
+      // rasterise like "no reading".
+      canvas.drawPath(bolt, _stroke(weight, tint.withValues(alpha: tint.a * opacity)));
+      return;
+    }
+    if (safeLevel > .01) {
+      final bounds = bolt.getBounds();
+      final fillTop = bounds.bottom - bounds.height * safeLevel;
+      final band = Path()
+        ..addRect(Rect.fromLTRB(bounds.left, fillTop, bounds.right, bounds.bottom));
+      final feather = Path.combine(PathOperation.intersect, bolt, band);
+      canvas.drawPath(
+        feather,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(bounds.left, fillTop),
+            Offset(bounds.left, bounds.bottom),
+            <Color>[
+              tint.withValues(alpha: .04),
+              tint.withValues(alpha: .46 * opacity),
+            ],
+          ),
+      );
+    }
+    canvas.drawPath(bolt, _stroke(weight, tint.withValues(alpha: tint.a * opacity)));
+    canvas.drawPath(bolt, _stroke(weight * .18, detail.withValues(alpha: .22 * opacity)));
+    if (active) {
+      _drawEdgePulse(
+        canvas,
+        bolt,
+        voltageBoltGeometry?.metric,
+        s,
+        progress,
+        Colors.white,
+        activity.isFinite ? activity.clamp(0.0, 1.0) : 0,
+      );
+    }
+  }
+
+  /// Two staggered electric pulses clipped to the bolt, so the spark reads on the
+  /// inner rim instead of painting the whole outline white.
+  void _drawEdgePulse(
     Canvas canvas,
     Path bolt,
     JexVoltagePathMetric? metric,
@@ -1371,9 +1479,6 @@ class _JexIconPainter extends CustomPainter {
   ) {
     final strength = intensity.clamp(0.0, 1.0).toDouble();
     if (strength <= .005 || metric == null) return;
-
-    // The spark runs on the inner rim of the silhouette. Clipping and tapering it keeps
-    // the thin bolt from reading as if its whole outline had turned white.
     canvas.save();
     canvas.clipPath(bolt);
     for (var i = 0; i < 2; i++) {
@@ -1384,7 +1489,6 @@ class _JexIconPainter extends CustomPainter {
         pulseIndex: i,
       );
       if (segment == null) continue;
-
       final pulseStrength = i == 0 ? 1.0 : .55;
       final alpha = pulseStrength * (.30 + .34 * strength);
       canvas.drawPath(
@@ -1397,1216 +1501,6 @@ class _JexIconPainter extends CustomPainter {
       );
     }
     canvas.restore();
-  }
-
-  Path _batterySilhouette(double s) => Path()
-    ..addRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(s * .12, s * .26, s * .70, s * .48),
-        Radius.circular(s * .085),
-      ),
-    )
-    ..addRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(s * .82, s * .405, s * .075, s * .19),
-        Radius.circular(s * .025),
-      ),
-    );
-
-  // One continuous outer contour avoids a seam where the thermometer tube meets its bulb.
-  Path _hotsideSilhouette(double s) => Path()
-    ..moveTo(s * .425, s * .135)
-    ..cubicTo(s * .425, s * .09, s * .455, s * .065, s * .50, s * .065)
-    ..cubicTo(s * .545, s * .065, s * .575, s * .09, s * .575, s * .135)
-    ..lineTo(s * .575, s * .605)
-    ..cubicTo(s * .575, s * .645, s * .607, s * .67, s * .625, s * .705)
-    ..cubicTo(s * .67, s * .785, s * .615, s * .875, s * .545, s * .90)
-    ..cubicTo(s * .515, s * .91, s * .485, s * .91, s * .455, s * .90)
-    ..cubicTo(s * .385, s * .875, s * .33, s * .785, s * .375, s * .705)
-    ..cubicTo(s * .393, s * .67, s * .425, s * .645, s * .425, s * .605)
-    ..close();
-
-  void _drawAdaptiveArrowHead(
-    Canvas canvas,
-    Offset tip,
-    double direction,
-    double length,
-    Color color,
-  ) {
-    final wingA = Offset(
-      tip.dx - math.cos(direction - .72) * length,
-      tip.dy - math.sin(direction - .72) * length,
-    );
-    final wingB = Offset(
-      tip.dx - math.cos(direction + .72) * length,
-      tip.dy - math.sin(direction + .72) * length,
-    );
-    final arrow = Path()
-      ..moveTo(tip.dx, tip.dy)
-      ..lineTo(wingA.dx, wingA.dy)
-      ..lineTo(wingB.dx, wingB.dy)
-      ..close();
-    canvas.drawPath(arrow, _fill(color));
-  }
-
-  // Two directional arcs travel around the cycle instead of morphing into an empty ring.
-  // Active Adaptive uses directional arcs; its OFF glyph remains full-colour.
-  void _drawAdaptiveFlow(
-    Canvas canvas,
-    double s,
-    double phase,
-    Color color,
-    double strength,
-  ) {
-    final center = Offset(s / 2, s / 2);
-    final radius = s * .29;
-    final orbit = Rect.fromCircle(center: center, radius: radius);
-    final wave = (math.sin(phase * 2) + 1) / 2;
-    final flowStrength = strength.clamp(0.0, 1.0).toDouble();
-    // Recessed track keeps the OFF/disconnected pose intentional rather than empty.
-    canvas.drawCircle(
-      center,
-      radius,
-      _stroke(
-        s * .052,
-        _depthPaintColor(
-          const Color(0xFF090C12),
-          darkAlpha: .76,
-          lightAlpha: .42,
-        ),
-      ),
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      _stroke(s * .028, color.withValues(alpha: .24 + .08 * flowStrength)),
-    );
-    for (var i = 0; i < 2; i++) {
-      final start = phase + i * math.pi;
-      const sweep = 2.28;
-      final tint = color.withValues(
-        alpha: .82 + .14 * math.sin(phase + i * math.pi).abs(),
-      );
-      // Each directional arrow has a soft luminous core, consistent with the thermal
-      // and electrical glyphs without changing the rotating two-arrow silhouette.
-      final arcPath = Path()..addArc(orbit, start, sweep);
-      if (flowStrength > .01) {
-        _drawGlow(canvas, arcPath, tint, s * .12, s * .035, .16 * flowStrength);
-      }
-      canvas.drawArc(
-        orbit,
-        start,
-        sweep,
-        false,
-        _stroke(
-          s * .115,
-          _depthPaintColor(
-            const Color(0xFF090C12),
-            darkAlpha: .90,
-            lightAlpha: .52,
-          ),
-        ),
-      );
-      canvas.drawArc(
-        orbit,
-        start,
-        sweep,
-        false,
-        _stroke(s * .085, tint.withValues(alpha: .24 + .08 * flowStrength)),
-      );
-      canvas.drawArc(orbit, start, sweep, false, _stroke(s * .070, tint));
-      canvas.drawArc(
-        orbit,
-        start,
-        sweep,
-        false,
-        _stroke(
-          s * .022,
-          Colors.white.withValues(alpha: .22 + .26 * flowStrength),
-        ),
-      );
-      final end = start + sweep;
-      final tip = Offset(
-        center.dx + math.cos(end) * radius,
-        center.dy + math.sin(end) * radius,
-      );
-      _drawAdaptiveArrowHead(
-        canvas,
-        tip,
-        end + math.pi / 2,
-        s * (.135 + .010 * wave),
-        tint,
-      );
-    }
-  }
-
-  Path _crystalSilhouette(double s) {
-    final cx = s / 2;
-    final cy = s / 2;
-    final path = Path();
-    for (var i = 0; i < 6; i++) {
-      final a = -math.pi / 2 + i * math.pi / 3;
-      final outer = Offset(
-        cx + math.cos(a) * s * .34,
-        cy + math.sin(a) * s * .34,
-      );
-      final branchA = Offset(
-        cx + math.cos(a - .24) * s * .22,
-        cy + math.sin(a - .24) * s * .22,
-      );
-      final branchB = Offset(
-        cx + math.cos(a + .24) * s * .22,
-        cy + math.sin(a + .24) * s * .22,
-      );
-      path
-        ..moveTo(cx, cy)
-        ..lineTo(outer.dx, outer.dy)
-        ..moveTo(branchA.dx, branchA.dy)
-        ..lineTo(outer.dx, outer.dy)
-        ..lineTo(branchB.dx, branchB.dy);
-    }
-    return path;
-  }
-
-  Offset _fanPoint(double x, double y, double angle, double cx, double cy) =>
-      Offset(
-        cx + x * math.cos(angle) - y * math.sin(angle),
-        cy + x * math.sin(angle) + y * math.cos(angle),
-      );
-
-  Path _fanSilhouette(double s, double angle) {
-    final cx = s / 2;
-    final cy = s / 2;
-    final path = Path();
-    // Exactly three broad swept blades: a recognizable three-blade cooler fan.
-    for (var i = 0; i < 3; i++) {
-      final a = angle + i * math.pi * 2 / 3;
-      final p0 = _fanPoint(-s * .018, s * .055, a, cx, cy);
-      final p1 = _fanPoint(-s * .045, s * .012, a, cx, cy);
-      final p2 = _fanPoint(-s * .150, -s * .060, a, cx, cy);
-      final p3 = _fanPoint(-s * .155, -s * .205, a, cx, cy);
-      final p4 = _fanPoint(-s * .075, -s * .365, a, cx, cy);
-      final p5 = _fanPoint(s * .015, -s * .405, a, cx, cy);
-      final p6 = _fanPoint(s * .090, -s * .335, a, cx, cy);
-      final p7 = _fanPoint(s * .105, -s * .205, a, cx, cy);
-      final p8 = _fanPoint(s * .065, -s * .075, a, cx, cy);
-      path
-        ..moveTo(p0.dx, p0.dy)
-        ..cubicTo(p1.dx, p1.dy, p2.dx, p2.dy, p3.dx, p3.dy)
-        ..cubicTo(p4.dx, p4.dy, p5.dx, p5.dy, p6.dx, p6.dy)
-        ..cubicTo(p7.dx, p7.dy, p8.dx, p8.dy, p0.dx, p0.dy)
-        ..close();
-    }
-    path.addOval(Rect.fromCircle(center: Offset(cx, cy), radius: s * .090));
-    return path;
-  }
-
-  Path _fanBladeHighlightPath(double s, double angle, int bladeIndex) {
-    final cx = s / 2;
-    final cy = s / 2;
-    final a = angle + bladeIndex * math.pi * 2 / 3;
-    final p0 = _fanPoint(-s * .006, -s * .095, a, cx, cy);
-    final p1 = _fanPoint(-s * .045, -s * .165, a, cx, cy);
-    final p2 = _fanPoint(-s * .047, -s * .255, a, cx, cy);
-    final p3 = _fanPoint(s * .012, -s * .335, a, cx, cy);
-    return Path()
-      ..moveTo(p0.dx, p0.dy)
-      ..cubicTo(p1.dx, p1.dy, p2.dx, p2.dy, p3.dx, p3.dy);
-  }
-
-  Path _flameTonguePath(
-    double centerX,
-    double baseline,
-    double height,
-    double halfWidth, {
-    double lean = 0.0,
-  }) {
-    final tipY = baseline - height;
-    final tipX = centerX + lean;
-    return Path()
-      ..moveTo(centerX - halfWidth, baseline)
-      ..cubicTo(
-        centerX - halfWidth * 1.05,
-        baseline - height * .24,
-        tipX - halfWidth * .24,
-        tipY + height * .24,
-        tipX,
-        tipY,
-      )
-      ..cubicTo(
-        tipX + halfWidth * .22,
-        tipY + height * .25,
-        centerX + halfWidth * 1.05,
-        baseline - height * .24,
-        centerX + halfWidth,
-        baseline,
-      )
-      ..close();
-  }
-
-  /// Draw refined falling flames in the background, outside the thermal silhouette.
-  /// The rounded-frame clip prevents any ember from leaking through the tile corners.
-  /// Deterministic phase lanes keep motion smooth and free from per-frame randomness.
-  void _drawThermalBurstParticles(
-    Canvas canvas,
-    double s,
-    double phase,
-    Color hotColor,
-    double intensity, {
-    required Rect bounds,
-    required bool thermometer,
-    required Path foregroundSilhouette,
-  }) {
-    final strength = intensity.clamp(0.0, 1.0).toDouble();
-    if (strength <= .005 || bounds.isEmpty) return;
-
-    final cycle = (phase / (math.pi * 2)) % 1.0;
-    final lanes = thermometer
-        ? const <double>[-.72, -.24, .24, .72]
-        : const <double>[-.82, -.50, -.18, .18, .50, .82];
-    final emberColor = Color.lerp(hotColor, const Color(0xFFFF7828), .62)!;
-    final roundedFrame = RRect.fromRectAndRadius(
-      bounds,
-      Radius.circular(s * .22),
-    );
-    final fireBackdrop = Path.combine(
-      PathOperation.difference,
-      Path()..addRRect(roundedFrame),
-      foregroundSilhouette,
-    );
-
-    canvas.save();
-    canvas.clipRRect(roundedFrame);
-    canvas.clipPath(fireBackdrop);
-    for (var i = 0; i < lanes.length; i++) {
-      final fall = (cycle + i / lanes.length) % 1.0;
-      final edgeFade = jexParticleBoundaryFade(fall, fadeIn: .18, fadeOut: .22);
-      final alpha = edgeFade * strength;
-      if (alpha <= .01) continue;
-
-      final travel = jexMotionSmoothStep(fall);
-      final lane = lanes[i];
-      final laneOffset = lane * s * .43;
-      final drift = math.sin(fall * math.pi * 2 + i * .73) * s * .018;
-      final x = bounds.center.dx + laneOffset + drift;
-      final fallDistance = bounds.height + s * .18;
-      final y = bounds.top - s * .12 + travel * fallDistance;
-      final sizePulse = .82 + .18 * math.sin(math.pi * fall);
-      final radiusX =
-          s * (thermometer ? .043 : .047) * sizePulse * (i.isEven ? 1.0 : .88);
-      final radiusY = radiusX * (thermometer ? 1.65 : 1.58);
-      final rotation =
-          .24 * math.sin(fall * math.pi * 2 + i * .71) +
-          (lane < 0 ? -.08 : .08);
-
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(rotation);
-
-      final haloPaint = _fill(emberColor.withValues(alpha: .20 * alpha));
-      haloPaint.maskFilter = MaskFilter.blur(BlurStyle.normal, radiusX * 1.15);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(0, radiusY * .08),
-          width: radiusX * 3.4,
-          height: radiusY * 2.8,
-        ),
-        haloPaint,
-      );
-
-      // A compact flame silhouette reads as fire instead of a row of oval dots.
-      final flameShape = Path()
-        ..moveTo(0, -radiusY * 1.25)
-        ..cubicTo(
-          radiusX * 1.05,
-          -radiusY * .68,
-          radiusX * 1.12,
-          radiusY * .28,
-          radiusX * .28,
-          radiusY * .84,
-        )
-        ..quadraticBezierTo(0, radiusY * 1.10, -radiusX * .26, radiusY * .82)
-        ..cubicTo(
-          -radiusX * 1.08,
-          radiusY * .30,
-          -radiusX * .72,
-          -radiusY * .66,
-          0,
-          -radiusY * 1.25,
-        )
-        ..close();
-      canvas.drawPath(
-        flameShape,
-        _fill(emberColor.withValues(alpha: .98 * alpha)),
-      );
-
-      final flameCore = Path()
-        ..moveTo(0, -radiusY * .43)
-        ..cubicTo(
-          radiusX * .50,
-          -radiusY * .04,
-          radiusX * .32,
-          radiusY * .43,
-          0,
-          radiusY * .61,
-        )
-        ..cubicTo(
-          -radiusX * .31,
-          radiusY * .38,
-          -radiusX * .34,
-          radiusY * .08,
-          0,
-          -radiusY * .43,
-        )
-        ..close();
-      canvas.drawPath(
-        flameCore,
-        _fill(const Color(0xFFFFEDB5).withValues(alpha: .98 * alpha)),
-      );
-
-      final hotCore = Path()
-        ..moveTo(-radiusX * .04, -radiusY * .05)
-        ..quadraticBezierTo(radiusX * .19, radiusY * .22, 0, radiusY * .42)
-        ..quadraticBezierTo(
-          -radiusX * .14,
-          radiusY * .22,
-          -radiusX * .04,
-          -radiusY * .05,
-        )
-        ..close();
-      canvas.drawPath(
-        hotCore,
-        _fill(Colors.white.withValues(alpha: .88 * alpha)),
-      );
-      canvas.restore();
-    }
-    canvas.restore();
-  }
-
-  void _drawSnowflake(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    double rotation,
-    Color snowColor,
-    double alpha,
-  ) {
-    final paint = _stroke(radius * .25, snowColor.withValues(alpha: alpha));
-    for (var axis = 0; axis < 3; axis++) {
-      final angle = rotation + axis * math.pi / 3;
-      final direction = Offset(math.cos(angle), math.sin(angle));
-      final a = center - direction * radius;
-      final b = center + direction * radius;
-      canvas.drawLine(a, b, paint);
-
-      for (final sign in <double>[-1, 1]) {
-        final branchBase = center + direction * (radius * .62 * sign);
-        final outwardAngle = angle + (sign > 0 ? 0 : math.pi);
-        for (final branchSide in <double>[-1, 1]) {
-          final branchAngle = outwardAngle + branchSide * 2.20;
-          final branchEnd =
-              branchBase +
-              Offset(math.cos(branchAngle), math.sin(branchAngle)) *
-                  (radius * .34);
-          canvas.drawLine(branchBase, branchEnd, paint);
-        }
-      }
-    }
-  }
-
-  void _drawFrostParticles(
-    Canvas canvas,
-    double s,
-    double phase,
-    Color frostColor, {
-    required double intensity,
-    required double particleCount,
-    required bool moving,
-  }) {
-    final strength = intensity.clamp(0.0, 1.0).toDouble();
-    if (!moving || strength <= .005) return;
-    final count = particleCount.round().clamp(3, 7).toInt();
-    final cx = s / 2;
-    final cycle = (phase / (math.pi * 2)) % 1.0;
-    const lanes = <double>[-.31, -.20, -.08, .08, .20, .31, 0.0];
-
-    // Particles start/end outside the clipping region; edge fades conceal the wrap.
-    // Drift and rotation use each particle's own phase and integer harmonics.
-    canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, 0, s, s));
-    for (var i = 0; i < count; i++) {
-      final seed = i * 2.399963229728653;
-      final fall = moving ? (cycle + i / count) % 1.0 : .16 + (i / count) * .66;
-      final particleAngle = fall * math.pi * 2 + seed;
-      final drift =
-          math.sin(particleAngle) * .035 + math.sin(particleAngle * 2) * .012;
-      final x = cx + s * lanes[i % lanes.length] + (moving ? drift * s : 0.0);
-      final y = s * (-.12 + fall * 1.24);
-      final radius = s * (.080 + .012 * strength) * (.82 + .10 * (i % 3));
-      final rotation = moving
-          ? seed + fall * math.pi * .28 * (i.isEven ? 1.0 : -1.0)
-          : seed * .25;
-      final edgeFade = moving
-          ? jexParticleBoundaryFade(fall, fadeIn: .18, fadeOut: .22)
-          : 1.0;
-      final alpha =
-          (.52 + .42 * strength) * (.88 + .12 * ((i % 3) / 2)) * edgeFade;
-      if (alpha <= .01) continue;
-      final snowColor = i % 4 == 0 ? Colors.white : frostColor;
-      _drawSnowflake(canvas, Offset(x, y), radius, rotation, snowColor, alpha);
-    }
-    canvas.restore();
-  }
-
-  void _drawFanAirflow(
-    Canvas canvas,
-    double s,
-    Color airColor, {
-    required double opacity,
-  }) {
-    final strength = opacity.clamp(0.0, 1.0).toDouble();
-    if (strength <= .005) return;
-
-    final center = Offset(s / 2, s / 2);
-    Offset point(double angle, double radius) => Offset(
-      center.dx + math.cos(angle) * radius,
-      center.dy + math.sin(angle) * radius,
-    );
-
-    // Three fixed airflow ribbons stay behind the rotor. Their count, geometry,
-    // stroke and colour do not respond to voltage/PWM; only the blades accelerate.
-    canvas.save();
-    canvas.clipRect(Rect.fromLTWH(s * .10, s * .10, s * .80, s * .80));
-    const sweep = 1.10;
-    for (var i = 0; i < 3; i++) {
-      final radius = s * (.255 + i * .037);
-      final startAngle = -math.pi * .83 + i * (math.pi * 2 / 3);
-      final endAngle = startAngle + sweep;
-      final start = point(startAngle, radius);
-      final end = point(endAngle, radius);
-      final tangentScale = radius * sweep * .38;
-      final control1 =
-          start +
-          Offset(-math.sin(startAngle), math.cos(startAngle)) * tangentScale;
-      final control2 =
-          end - Offset(-math.sin(endAngle), math.cos(endAngle)) * tangentScale;
-      final path = Path()
-        ..moveTo(start.dx, start.dy)
-        ..cubicTo(
-          control1.dx,
-          control1.dy,
-          control2.dx,
-          control2.dy,
-          end.dx,
-          end.dy,
-        );
-      canvas.drawPath(
-        path,
-        _stroke(s * .040, airColor.withValues(alpha: .22 * strength)),
-      );
-      canvas.drawPath(
-        path,
-        _stroke(s * .014, airColor.withValues(alpha: .66 * strength)),
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.shortestSide;
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final strength = activity.clamp(0.0, 1.0).toDouble();
-    final p = progress.clamp(0.0, 1.0).toDouble();
-    final angle = p * math.pi * 2;
-    final safeLevel = level.clamp(0.0, 1.0).toDouble();
-    // Keep thermal tint steady; only the existing 280 ms warning transition eases in/out.
-    final warningBlend = active ? .16 * warningStrength : 0.0;
-    final mainColor = Color.lerp(color, const Color(0xFFFF5B55), warningBlend)!;
-    // The semantic glyph colour and opacity never depend on ON/OFF state.
-    const opacity = 1.0;
-
-    switch (kind) {
-      case JexAnimatedIconKind.battery:
-        final shell = _batterySilhouette(s);
-        if (active && warningStrength > .005) {
-          _drawThermalBurstParticles(
-            canvas,
-            s,
-            angle,
-            jexThermalRed,
-            warningStrength,
-            bounds: Rect.fromLTWH(0, 0, s, s),
-            thermometer: false,
-            foregroundSilhouette: shell,
-          );
-        }
-        canvas.drawPath(
-          shell.shift(Offset(s * .014, s * .018)),
-          _fill(
-            _depthPaintColor(
-              const Color(0xFF060A10),
-              darkAlpha: .72,
-              lightAlpha: .46,
-            ),
-          ),
-        );
-        canvas.drawPath(
-          shell,
-          _stroke(s * .092, Colors.white.withValues(alpha: .16)),
-        );
-        _drawGlow(
-          canvas,
-          shell,
-          jexThermalRed,
-          s * .10,
-          s * .035,
-          active ? .16 * warningStrength : 0.0,
-        );
-        canvas.drawPath(shell, _fill(mainColor.withValues(alpha: .16)));
-        canvas.drawPath(
-          shell,
-          _stroke(s * .045, mainColor.withValues(alpha: opacity)),
-        );
-        final inner = RRect.fromRectAndRadius(
-          Rect.fromLTWH(s * .17, s * .31, s * .60, s * .38),
-          Radius.circular(s * .055),
-        );
-        canvas.drawRRect(
-          inner,
-          _fill(_cavityPaintColor(const Color(0xFF09121A), darkAlpha: .92)),
-        );
-        canvas.drawRRect(
-          inner,
-          _stroke(s * .022, mainColor.withValues(alpha: .74)),
-        );
-        canvas.save();
-        canvas.clipRRect(inner);
-        if (!valueKnown) {
-          // A quiet thermal emblem completes the unknown-state battery without
-          // showing a level or using warning red when no temperature is available.
-          for (var i = 0; i < 3; i++) {
-            final centerX = inner.left + inner.width * (.25 + i * .25);
-            final flame = _flameTonguePath(
-              centerX,
-              inner.bottom - s * .018,
-              s * (.125 + (i == 1 ? .025 : 0.0)),
-              s * .038,
-              lean: (i - 1) * s * .010,
-            );
-            canvas.drawPath(
-              flame,
-              _fill(mainColor.withValues(alpha: i == 1 ? .42 : .30)),
-            );
-            canvas.drawPath(
-              flame,
-              _stroke(s * .008, Colors.white.withValues(alpha: .28)),
-            );
-          }
-        }
-        final fluidHeight = inner.height * safeLevel;
-        if (valueKnown && fluidHeight > 0) {
-          canvas.drawRect(
-            Rect.fromLTWH(
-              inner.left,
-              inner.bottom - fluidHeight,
-              inner.width,
-              fluidHeight,
-            ),
-            _fill(mainColor.withValues(alpha: .86)),
-          );
-          // Static bevel highlight: the old moving shine/idle scanline is intentionally removed.
-          final sheenRect = Rect.fromLTWH(
-            inner.left + inner.width * .10,
-            inner.bottom - fluidHeight,
-            inner.width * .075,
-            fluidHeight,
-          );
-          canvas.drawRect(
-            sheenRect,
-            _fill(Colors.white.withValues(alpha: .18)),
-          );
-        }
-        canvas.restore();
-        break;
-
-      case JexAnimatedIconKind.hotside:
-        final shell = _hotsideSilhouette(s);
-        if (active && warningStrength > .005) {
-          _drawThermalBurstParticles(
-            canvas,
-            s,
-            angle,
-            jexThermalRed,
-            warningStrength,
-            bounds: Rect.fromLTWH(0, 0, s, s),
-            thermometer: true,
-            foregroundSilhouette: shell,
-          );
-        }
-        canvas.drawPath(
-          shell.shift(Offset(s * .010, s * .012)),
-          _fill(
-            _depthPaintColor(
-              const Color(0xFF060A10),
-              darkAlpha: .72,
-              lightAlpha: .46,
-            ),
-          ),
-        );
-        canvas.drawPath(
-          shell,
-          _stroke(s * .092, Colors.white.withValues(alpha: .16)),
-        );
-        _drawGlow(
-          canvas,
-          shell,
-          jexThermalRed,
-          s * .10,
-          s * .035,
-          active ? .16 * warningStrength : 0.0,
-        );
-        canvas.drawPath(shell, _fill(mainColor.withValues(alpha: .16)));
-        canvas.drawPath(
-          shell,
-          _stroke(s * .045, mainColor.withValues(alpha: opacity)),
-        );
-        final tubeInner = RRect.fromRectAndRadius(
-          Rect.fromLTWH(s * .455, s * .09, s * .09, s * .53),
-          Radius.circular(s * .045),
-        );
-        canvas.save();
-        canvas.clipPath(shell);
-        canvas.drawRRect(
-          tubeInner,
-          _fill(_cavityPaintColor(const Color(0xFF09121A), darkAlpha: .94)),
-        );
-        canvas.drawRRect(
-          tubeInner,
-          _stroke(s * .020, mainColor.withValues(alpha: .74)),
-        );
-        // Fixed instrument graduations remain visible in ON, OFF and unknown poses.
-        for (var i = 0; i < 3; i++) {
-          final tickY = s * (.30 + i * .105);
-          canvas.drawLine(
-            Offset(s * .355, tickY),
-            Offset(s * .405, tickY),
-            _stroke(s * .025, mainColor.withValues(alpha: .72)),
-          );
-          canvas.drawLine(
-            Offset(s * .365, tickY - s * .012),
-            Offset(s * .397, tickY - s * .012),
-            _stroke(s * .008, Colors.white.withValues(alpha: .32)),
-          );
-        }
-        canvas.save();
-        canvas.clipRRect(tubeInner);
-        final fluidHeight = tubeInner.height * safeLevel;
-        if (valueKnown && fluidHeight > 0) {
-          canvas.drawRect(
-            Rect.fromLTWH(
-              tubeInner.left,
-              tubeInner.bottom - fluidHeight,
-              tubeInner.width,
-              fluidHeight,
-            ),
-            _fill(mainColor.withValues(alpha: .90)),
-          );
-          final sheenRect = Rect.fromLTWH(
-            tubeInner.left + tubeInner.width * .18,
-            tubeInner.bottom - fluidHeight,
-            tubeInner.width * .34,
-            fluidHeight,
-          );
-          canvas.drawRect(
-            sheenRect,
-            _fill(Colors.white.withValues(alpha: .28)),
-          );
-        }
-        canvas.restore();
-        final bulbRadius = s * (valueKnown ? (.040 + .035 * safeLevel) : .055);
-        canvas.drawCircle(
-          Offset(cx, s * .775),
-          s * .100,
-          _stroke(s * .020, mainColor.withValues(alpha: .52)),
-        );
-        canvas.drawCircle(
-          Offset(cx, s * .775),
-          bulbRadius,
-          _fill(mainColor.withValues(alpha: valueKnown ? .90 : .60)),
-        );
-        canvas.drawCircle(
-          Offset(cx - s * .018, s * .758),
-          s * .021,
-          _fill(Colors.white.withValues(alpha: valueKnown ? .52 : .40)),
-        );
-        canvas.restore();
-        break;
-
-      case JexAnimatedIconKind.voltage:
-        final bolt = voltageBoltGeometry?.path ?? Path();
-        // A zero level means "no reading" or "not connected", never a live 5V step.
-        final energised = safeLevel > .001;
-        final boltBounds = bolt.getBounds();
-        // Keep the dark inset edge static and aligned with the adjusted bolt contour;
-        // unlike the former translated shadow, it cannot create a doubled silhouette.
-        canvas.drawPath(
-          bolt,
-          _stroke(
-            s * .028,
-            _depthPaintColor(
-              const Color(0xFF070B12),
-              darkAlpha: .74,
-              lightAlpha: .46,
-            ),
-          ),
-        );
-        // An unselected rail stays hollow: the tile cavity shows through, so it cannot
-        // be mistaken for an energised bolt.
-        if (energised) {
-          // The accent climbs the bolt with the selected rail, mirroring the battery
-          // tube in the same row: 5V is one quarter, 9V a half, 12V the whole glyph.
-          // The leading edge is feathered so a short column reads as rising energy
-          // instead of a hard slice across the lower tip.
-          final levelTop =
-              boltBounds.bottom - boltBounds.height * safeLevel;
-          final feather = boltBounds.height * .10;
-          final fillRect = Rect.fromLTRB(
-            boltBounds.left,
-            levelTop - feather,
-            boltBounds.right,
-            boltBounds.bottom,
-          );
-          final fillPaint = _fill(mainColor)
-            ..shader = ui.Gradient.linear(
-              Offset(boltBounds.left, fillRect.top),
-              Offset(boltBounds.left, levelTop),
-              <Color>[
-                mainColor.withValues(alpha: .14),
-                mainColor.withValues(alpha: .94),
-              ],
-              <double>[0, 1],
-            );
-          canvas.save();
-          canvas.clipPath(bolt);
-          canvas.drawRect(fillRect, fillPaint);
-          canvas.restore();
-        }
-        canvas.drawPath(
-          bolt,
-          _stroke(
-            s * .020,
-            mainColor.withValues(
-              // An unknown rail keeps a solid neutral outline: at .60 the hollow
-              // bolt measured only 2.4:1 against the dark tile, below the 3:1
-              // non-text contrast its own "no reading" meaning depends on.
-              alpha: energised ? opacity * (.72 + .28 * safeLevel) : opacity * .92,
-            ),
-          ),
-        );
-        if (active && energised) {
-          // A restrained luminous core preserves the icon family's shared finish
-          // without the previous wide blurred halo at compact size.
-          _drawGlow(canvas, bolt, mainColor, s * .035, s * .009, .035);
-          _drawVoltageEdgePulse(
-            canvas,
-            bolt,
-            voltageBoltGeometry?.metric,
-            s,
-            p,
-            mainColor,
-            safeLevel,
-          );
-        }
-        break;
-
-      case JexAnimatedIconKind.adaptive:
-        _drawAdaptiveFlow(canvas, s, active ? angle : 0.0, mainColor, strength);
-        break;
-
-      case JexAnimatedIconKind.peltier:
-        final crystal = _crystalSilhouette(s);
-        final frostPower = (frostIntensityOverride ?? .5)
-            .clamp(0.0, 1.0)
-            .toDouble();
-        final crystalWidth = s * (.058 + .006 * frostPower);
-        final snowPhase = active ? angle : 0.0;
-        // Keep the primary snowflake anchored; a tiny periodic rock does not compete
-        // with the more legible falling particles or turn into a fast spinning star.
-        final crystalRotation = active ? math.sin(angle) * .035 : 0.0;
-
-        _drawFrostParticles(
-          canvas,
-          s,
-          snowPhase,
-          mainColor,
-          intensity: frostPower,
-          particleCount: frostParticleCountOverride ?? 3,
-          moving: active,
-        );
-
-        canvas.save();
-        if (active) {
-          canvas.translate(cx, cy);
-          canvas.rotate(crystalRotation);
-          canvas.translate(-cx, -cy);
-        }
-        _drawGlow(
-          canvas,
-          crystal,
-          mainColor,
-          crystalWidth * 1.7,
-          s * .028,
-          active ? .20 * frostPower : 0.0,
-        );
-        canvas.drawPath(
-          crystal,
-          _stroke(
-            crystalWidth * 1.60,
-            _depthPaintColor(
-              const Color(0xFF071019),
-              darkAlpha: .92,
-              lightAlpha: .52,
-            ),
-          ),
-        );
-        canvas.drawPath(
-          crystal,
-          _stroke(crystalWidth, mainColor.withValues(alpha: .98)),
-        );
-        canvas.drawPath(
-          crystal,
-          _stroke(
-            crystalWidth * .34,
-            Colors.white.withValues(alpha: active ? .38 : .24),
-          ),
-        );
-        for (var i = 0; i < 6; i++) {
-          final a = -math.pi / 2 + i * math.pi / 3;
-          final branchPulse = (math.sin(angle * 2 - i * math.pi / 3) + 1) / 2;
-          final outer = Offset(
-            cx + math.cos(a) * s * .34,
-            cy + math.sin(a) * s * .34,
-          );
-          final inner = Offset(
-            cx + math.cos(a) * s * .13,
-            cy + math.sin(a) * s * .13,
-          );
-          canvas.drawLine(
-            inner,
-            outer,
-            _stroke(
-              crystalWidth * (.42 + .30 * branchPulse),
-              mainColor.withValues(
-                alpha: .18 + .55 * frostPower * (.55 + .45 * branchPulse),
-              ),
-            ),
-          );
-        }
-        // A small faceted core adds depth without changing the six-branch crystal silhouette.
-        final core = Path()
-          ..moveTo(cx, cy - s * .052)
-          ..lineTo(cx + s * .038, cy)
-          ..lineTo(cx, cy + s * .052)
-          ..lineTo(cx - s * .038, cy)
-          ..close();
-        final coreShade = lightTheme
-            ? lightSurfaceColor
-            : const Color(0xFF0C2633);
-        canvas.drawPath(
-          core,
-          _fill(
-            Color.lerp(
-              mainColor,
-              coreShade,
-              .32,
-            )!.withValues(alpha: active ? .86 : .72),
-          ),
-        );
-        canvas.drawPath(
-          core,
-          _stroke(s * .020, Colors.white.withValues(alpha: .76)),
-        );
-        final coreFacet = Path()
-          ..moveTo(cx, cy - s * .030)
-          ..lineTo(cx + s * .020, cy - s * .004)
-          ..lineTo(cx, cy + s * .020)
-          ..lineTo(cx - s * .020, cy - s * .004)
-          ..close();
-        canvas.drawPath(coreFacet, _fill(Colors.white.withValues(alpha: .46)));
-        canvas.restore();
-        break;
-
-      case JexAnimatedIconKind.fan:
-        // Airflow fades with the coast transition while the independent rotor simulation
-        // continuously decelerates to zero angular velocity.
-        final airflowProgress = active
-            ? strength
-            : (fanCoasting ? strength : 0.0);
-        if (airflowProgress > .005) {
-          _drawFanAirflow(canvas, s, mainColor, opacity: airflowProgress);
-        }
-        canvas.drawCircle(
-          Offset(cx, cy),
-          s * .405,
-          _stroke(
-            s * .042,
-            _depthPaintColor(
-              const Color(0xFF070B12),
-              darkAlpha: .92,
-              lightAlpha: .52,
-            ),
-          ),
-        );
-        canvas.drawCircle(
-          Offset(cx, cy),
-          s * .392,
-          _stroke(s * .020, mainColor.withValues(alpha: .46)),
-        );
-        final rotor = _fanSilhouette(s, angle);
-        if (active || fanCoasting) {
-          _drawGlow(
-            canvas,
-            rotor,
-            mainColor,
-            s * .075,
-            s * .025,
-            .18 * strength,
-          );
-        }
-        canvas.drawPath(rotor, _fill(mainColor.withValues(alpha: .98)));
-        canvas.drawPath(
-          rotor,
-          _stroke(
-            s * .022,
-            _depthPaintColor(
-              const Color(0xFF071019),
-              darkAlpha: .90,
-              lightAlpha: .52,
-            ),
-          ),
-        );
-        canvas.drawPath(
-          rotor,
-          _stroke(s * .012, mainColor.withValues(alpha: .94)),
-        );
-        for (var blade = 0; blade < 3; blade++) {
-          canvas.drawPath(
-            _fanBladeHighlightPath(s, angle, blade),
-            _stroke(
-              s * .022,
-              Colors.white.withValues(alpha: active ? .42 : .28),
-            ),
-          );
-        }
-        final hubShade = lightTheme
-            ? lightSurfaceColor
-            : const Color(0xFF101319);
-        final hubColor = Color.lerp(mainColor, hubShade, .48)!;
-        canvas.drawCircle(
-          Offset(cx, cy),
-          s * .096,
-          _fill(_cavityPaintColor(const Color(0xFF070B12), darkAlpha: 1.0)),
-        );
-        canvas.drawCircle(Offset(cx, cy), s * .084, _fill(hubColor));
-        canvas.drawCircle(
-          Offset(cx, cy),
-          s * .074,
-          _stroke(s * .014, Colors.white.withValues(alpha: .60)),
-        );
-        canvas.drawCircle(
-          Offset(cx, cy),
-          s * .026,
-          _fill(mainColor.withValues(alpha: .95)),
-        );
-        canvas.drawCircle(
-          Offset(cx - s * .010, cy - s * .010),
-          s * .008,
-          _fill(Colors.white.withValues(alpha: .76)),
-        );
-        break;
-
-      case JexAnimatedIconKind.speed:
-        // A half-dial paints only above its hub, so the hub sits below the glyph
-        // centre; this offset centres the rendered raster inside the 30 dp box.
-        final gx = cx;
-        final gy = cy + s * .17;
-        final gauge = Rect.fromCircle(center: Offset(gx, gy), radius: s * .34);
-        // A true half-circle maps OFF to the far left and 100% to the far right.
-        const start = math.pi;
-        const sweep = math.pi;
-        canvas.drawArc(
-          gauge,
-          start,
-          sweep,
-          false,
-          _stroke(
-            s * .090,
-            _depthPaintColor(
-              const Color(0xFF070B12),
-              darkAlpha: .96,
-              lightAlpha: .52,
-            ),
-          ),
-        );
-        canvas.drawArc(
-          gauge,
-          start,
-          sweep,
-          false,
-          _stroke(s * .055, mainColor.withValues(alpha: .30)),
-        );
-        canvas.drawArc(
-          gauge,
-          start,
-          sweep,
-          false,
-          _stroke(s * .022, Colors.white.withValues(alpha: .18)),
-        );
-        const tickCount = 11;
-        for (var i = 0; i < tickCount; i++) {
-          final t = i / (tickCount - 1);
-          final tickAngle = start + sweep * t;
-          final majorTick = i.isEven || i == tickCount - 1;
-          final inner = Offset(
-            gx + math.cos(tickAngle) * s * (majorTick ? .270 : .292),
-            gy + math.sin(tickAngle) * s * (majorTick ? .270 : .292),
-          );
-          final outer = Offset(
-            gx + math.cos(tickAngle) * s * .335,
-            gy + math.sin(tickAngle) * s * .335,
-          );
-          canvas.drawLine(
-            inner,
-            outer,
-            _stroke(
-              s * (majorTick ? .028 : .018),
-              mainColor.withValues(alpha: majorTick ? .92 : .62),
-            ),
-          );
-          if (majorTick) {
-            final tickHighlight = Offset.lerp(inner, outer, .48)!;
-            canvas.drawCircle(
-              tickHighlight,
-              s * .008,
-              _fill(Colors.white.withValues(alpha: .42)),
-            );
-          }
-        }
-        if (valueKnown) {
-          if (active && safeLevel > 0) {
-            final activeArc = Path()..addArc(gauge, start, sweep * safeLevel);
-            _drawGlow(canvas, activeArc, mainColor, s * .11, s * .035, .30);
-            canvas.drawArc(
-              gauge,
-              start,
-              sweep * safeLevel,
-              false,
-              _stroke(s * .052, mainColor.withValues(alpha: .96)),
-            );
-          }
-          final needleAngle = start + sweep * safeLevel;
-          final tip = Offset(
-            gx + math.cos(needleAngle) * s * .265,
-            gy + math.sin(needleAngle) * s * .265,
-          );
-          final needle = Path()
-            ..moveTo(gx, gy)
-            ..lineTo(tip.dx, tip.dy);
-          _drawGlow(canvas, needle, mainColor, s * .12, s * .035, .36);
-          canvas.drawPath(
-            needle,
-            _stroke(s * .060, mainColor.withValues(alpha: opacity)),
-          );
-        }
-        canvas.drawCircle(
-          Offset(gx, gy),
-          s * .062,
-          _fill(_cavityPaintColor(const Color(0xFF070B12), darkAlpha: 1.0)),
-        );
-        canvas.drawCircle(
-          Offset(gx, gy),
-          s * .050,
-          _stroke(s * .018, mainColor.withValues(alpha: .88)),
-        );
-        final speedHubShade = lightTheme
-            ? lightOutlineColor
-            : const Color(0xFF171A22);
-        canvas.drawCircle(
-          Offset(gx, gy),
-          s * .034,
-          _fill(Color.lerp(mainColor, speedHubShade, .20)!),
-        );
-        canvas.drawCircle(
-          Offset(gx - s * .008, gy - s * .009),
-          s * .013,
-          _fill(Colors.white.withValues(alpha: valueKnown ? .74 : .36)),
-        );
-        canvas.drawCircle(
-          Offset(gx, gy),
-          s * .020,
-          _fill(mainColor.withValues(alpha: valueKnown ? opacity : .62)),
-        );
-        break;
-
-      case JexAnimatedIconKind.led:
-        final ledAngle = active ? angle : 0.0;
-        final wave = Path();
-        for (var i = 0; i <= 24; i++) {
-          final x = s * (.12 + .76 * i / 24);
-          final y =
-              cy +
-              math.sin(ledAngle - i * math.pi / 8) *
-                  s *
-                  (.10 + .045 * strength);
-          if (i == 0)
-            wave.moveTo(x, y);
-          else
-            wave.lineTo(x, y);
-        }
-        canvas.drawPath(
-          wave,
-          _stroke(s * .058, mainColor.withValues(alpha: opacity)),
-        );
-        final dotX = active ? s * (-.06 + 1.12 * p) : s * .12;
-        final dotY =
-            cy +
-            math.sin(ledAngle - ((dotX / s - .12) / .76) * math.pi * 3) *
-                s *
-                (.10 + .045 * strength);
-        canvas.save();
-        canvas.clipRect(Rect.fromLTWH(0, 0, s, s));
-        canvas.drawCircle(
-          Offset(dotX, dotY),
-          s * .045,
-          _fill(mainColor.withValues(alpha: .82 + .14 * strength)),
-        );
-        canvas.restore();
-        break;
-
-      case JexAnimatedIconKind.bluetooth:
-        final glyph = Path()
-          ..moveTo(cx, s * .12)
-          ..lineTo(s * .70, s * .29)
-          ..lineTo(cx, s * .50)
-          ..lineTo(s * .70, s * .71)
-          ..lineTo(cx, s * .88)
-          ..lineTo(cx, s * .12)
-          ..moveTo(s * .20, s * .29)
-          ..lineTo(s * .68, s * .71)
-          ..moveTo(s * .20, s * .71)
-          ..lineTo(s * .68, s * .29);
-        // Connection status is represented by colour, not Bluetooth-icon motion.
-        canvas.drawPath(
-          glyph,
-          _stroke(s * .06, mainColor.withValues(alpha: 1.0)),
-        );
-        break;
-
-      case JexAnimatedIconKind.generic:
-        break;
-    }
   }
 
   @override
