@@ -1,0 +1,194 @@
+# Premium icon and motion specification
+
+Status: **PROPOSED** — planning artifact. No App source, test or golden has been
+changed by this document. Execution is `PARENT_EKSEKUSI` only, through the READY
+package `BRAIN-JE-ICON-PREMIUM-004` in
+`Brain-Memory/brain/operations/PARENT_EXECUTION_PACKAGE.md`.
+
+Input measurement: `docs/records/UI_ICON_PREMIUM_AUDIT_2026-12-23.md`.
+Current implemented authority: `docs/design/ICON_SYSTEM.md` (DEC-BRAIN-040).
+
+## 1. Goal
+
+Make the status icon surface feel designed by someone whose only job is craft, not
+decorated by someone adding animation. Three things produce that impression, in this
+order of importance:
+
+1. **Weight** — motion obeys physics. Nothing starts from rest and stops dead.
+2. **Composition** — parts of one glyph move at different times, by an amount the
+   eye can measure.
+3. **Restraint** — a mark at 30 dp animates to say one thing, then stops saying it.
+
+Everything below turns those into numbers a test can fail.
+
+## 2. Non-goals
+
+- No blur or glow inside a glyph. The tile carries light; the mark stays crisp.
+- No third-party icon font, package or shader dependency. Pure Flutter, current SDK.
+- No change to BLE/P1, telemetry, RGB protocol, LED gating, thermal thresholds,
+  voltage semantics, localization keys or the 320 dp layout.
+- No flamboyant endless loops. An effect that keeps moving must be reporting a live
+  reading; a settled state settles.
+- No draft release. Per DEC-BRAIN-041 a build that passes becomes a published release.
+
+## 3. Motion foundation — `app/lib/jex_motion.dart` (new)
+
+A closed-form damped spring, not a simulated one, so the same `t` always yields the
+same value: goldens, phase sheets and unit tests all stay deterministic.
+
+```dart
+double jexSpring(double t, {required double damping, required double stiffness});
+double jexSpringSettle({required double damping, required double stiffness});
+```
+
+`t` in seconds, output 0 at `t = 0` and 1 at `t → ∞`, underdamped branch
+
+```
+ω = sqrt(stiffness), ζ = damping
+x(t) = 1 - e^(-ζωt) · (cos(ω_d t) + (ζω / ω_d) · sin(ω_d t)),  ω_d = ω·sqrt(1 - ζ²)
+```
+
+and the critically damped branch `x(t) = 1 - e^(-ωt)(1 + ωt)` for `ζ ≥ 1`.
+
+Three tokens, and only three:
+
+| Token | damping | stiffness | settle to 0.1 % | overshoot | Used by |
+|---|---|---|---|---|---|
+| `spatial` | 1.00 | 180 | ≈ 51 ms·(scale) → measured in test | 0 % | tile size, glyph draw-on |
+| `standard` | 0.90 | 300 | ≈ 300 ms | ≈ 0.15 % | tints, opacity, edges |
+| `expressive` | 0.72 | 220 | ≈ 430 ms | ≈ 4.3 % | needles, fills, one-shot acknowledgements |
+
+Hard rules:
+
+1. A spring never loops. Loops stay phase-based and must close with zero jump.
+2. Any state change that a user can perceive as a jump uses `standard` or
+   `expressive`, never `Curves.linear`.
+3. Velocity carries: when a target changes mid-flight, the new spring starts from the
+   current value **and** the current velocity, using the normalised-time offset form,
+   so a fast sensor reversal never snaps.
+4. Reduce Motion collapses every spring to its end value in one frame.
+
+Tests (unit, no widgets): `x(0) = 0`, `x(∞) = 1`, monotone for `ζ ≥ 1`, overshoot
+inside `[0.02, 0.06]` for `expressive`, settle inside the declared bound, and
+`|x(t) - x(t')|` bounded so no token can be re-tuned into a bounce.
+
+## 4. Per-glyph choreography
+
+Each glyph keeps its current effect as the primary layer and gains an optional
+secondary layer. Stagger is 32–56 ms; the loop period stays within ±10 % of today's
+value unless the table says otherwise, so nothing starts racing.
+
+| Glyph | Primary | Secondary | Period | Measurable claim |
+|---|---|---|---|---|
+| battery | fill height springs on level change (`expressive`, velocity carry), then holds | fill alpha `.72 → 1.0` with a 3 % scale breath, cap dot ticks at 1 Hz | 2400 ms | total ink mass changes by ≥ 3 % across the cycle (today ≈ 15 % of the fill only) |
+| hotside | mercury head eases upward with a `standard` spring | bulb ring alpha rises 40 ms after the head | 2300 ms | head and bulb never cross; ink mass within the existing 19–27 % band at every phase |
+| voltage | two rim pulses travelling in opposite directions at 0.9 and 1.3 pulses/loop, so they beat | fill gradient axis shifts by 6 % of the bolt height | 1800 ms | pulses never overlap the unknown state; the four-way state distinction still holds at every phase |
+| adaptive | four-stop orbital sweep: 90° in 480 ms `expressive`, dwell 420 ms | inner arc opacity lifts 48 ms after the outer arc | 3600 ms | peak angular rate 120–240 °/s and a visible dwell, replacing today's 16.7 °/s drift |
+| peltier | dash flow with an eased head and a tapered tail | six barbs offset by 1/6 of the cycle, so a wave travels | 3200 ms | phase offset measured at each barb equals period/6 ± 2 % |
+| fan | rotor keeps the integrated rate ramp | blade highlight alpha pulses at 3× rotor rate | 2600 / 1250 / 620 ms | highlight phase is exactly 3× rotor phase; rotor continuity test still passes |
+| speed | needle springs to the level angle (`expressive`, 3 % overshoot) | live reading adds a 0.6° micro-quiver at 1.2 Hz | 1800 ms | needle settles within 430 ms and never overshoots the dial past 4 % |
+| led | runner dot with a comet tail along the ray path | tail length breathes 20 % | 2800 ms | tail never leaves the ray; ink band holds |
+| bluetooth | one-shot handshake on connect: 320 ms `expressive`, then rest | none | 2800 ms | exactly one shot per transition; static afterwards |
+| generic | one-shot ring trim path 0 → 1 on appear | none | 2000 ms | static after the shot; the neutral ring stays at 22.1 % / 21.8 % ink |
+
+Glyphs whose `JexGlyphMotion` is `none` may still take a **one-shot** on state
+change. They must not loop.
+
+## 5. Tile material — `JexStatusIconTile`
+
+| Property | Today | Spec |
+|---|---|---|
+| Corner | circular arc, radius 28 % | continuous-curvature squircle, exponent 4, radius 28 %, drawn as a path |
+| Depth | one shadow | contact `blur 3 dp, y 1 dp, α .10 light / .22 dark` + ambient `blur 12 dp, y 4 dp, α .06 / .18` |
+| Gradient | α `.018` / `.032` | luminance delta 2.5 %–4.5 % between corners, direction top-left to bottom-right, unchanged hue |
+| Border | flat 1.0 dp | 0.9 dp inner edge plus a 0.15 dp outer rim at half alpha, so corners do not read heavier |
+| Accent change | 220 ms `easeOutCubic` | `standard` spring, and the glyph tint cross-dissolves on the same spring so frame and mark never disagree |
+| Top highlight | none | 1 dp hairline at 6 % white (dark) / 4 % white (light) on the upper inner edge |
+
+Contrast is not allowed to move: `JexStatusIconTile.minimumGlyphContrast` and the
+existing light-mode accent resolution stay exactly as they are, and the rendered
+contrast band (3.31:1 or better) must hold after the changes.
+
+## 6. State-change choreography
+
+| Transition | Choreography | Total |
+|---|---|---|
+| Value jump | fill or needle springs from current value and velocity | ≤ 430 ms |
+| Connecting | glyph draw-on (trim 0 → 1), frame edge brightens 80 ms later | ≤ 480 ms |
+| Disconnecting | glyph desaturates 280 ms, frame dims 60 ms later | ≤ 340 ms |
+| Warning entered | two beats then hold, never an endless flash | 2 × 260 ms |
+| Reduce Motion | single frame at the settled state, no intermediate | 0 ms |
+
+## 7. Verification plan
+
+1. **Spring unit tests** — `app/test/jex_motion_test.dart`: end points, monotone,
+   overshoot bounds, settle bounds, velocity-carry continuity.
+2. **Choreography tests** — `app/test/jex_icon_choreography_test.dart`: stagger
+   offsets, per-barb phase offset, highlight/rotor ratio, one-shot counts, period
+   bounds, and "no loop for `none` kinds".
+3. **Phase contact sheets** — extend the golden suite with 8 fixed phases per glyph
+   for both themes, rendered as two atlas PNGs per theme
+   (`jex_signal_icon_phases_dark.png`, `_light.png`). Fixed phases, not live time, so
+   the images are stable.
+4. **Ink and contrast guard at every phase** — run the existing ink guard across the
+   eight phases: ink mass must stay inside the declared band per phase and rendered
+   contrast must stay ≥ 3:1.
+5. **Loop closure test** — sample phase `1 - ε` and `0 + ε` and assert position,
+   alpha and rotation deltas are below 1 % so no loop visibly jumps.
+6. **Paint budget** — measure 200 paints of a 30 dp glyph after warm-up, assert
+   p95 ≤ 1.2 ms, and assert one ticker per animating glyph with all ten tiles
+   mounted.
+7. **Reduce Motion parity** — with animations disabled, the rendered frame must be
+   pixel-identical to the phase-0 frame of the same glyph.
+
+## 8. Phases, scope and gates
+
+Each phase is a separate commit series and must pass the full gate before the next
+starts. Paths are exact; nothing outside them is written.
+
+| Phase | Work | Paths | Gate |
+|---|---|---|---|
+| P1 | Spring module and tokens | `app/lib/jex_motion.dart` (new), `app/test/jex_motion_test.dart` (new) | analyzer 0/0, spring tests, all 399 existing tests |
+| P2 | Choreography for the ten glyphs | `app/lib/jex_icon_geometry.dart`, `app/lib/jex_icon_spec.dart`, `app/lib/jex_animated_icon.dart`, `app/test/jex_icon_choreography_test.dart` (new) | choreography tests, ink guard at 8 phases, loop closure |
+| P3 | Tile material and accent crossfade | `app/lib/jex_animated_glyph.dart` | contrast band unchanged, tile goldens reviewed |
+| P4 | State-change choreography | `app/lib/jex_animated_icon.dart`, `app/lib/dashboard_control_tabs.dart` | transition tests, 320 dp layout tests |
+| P5 | Phase contact sheets and perf budget | `app/test/*`, `app/test/goldens/*` | 8-phase goldens regenerated, p95 paint budget |
+| P6 | Documentation and records | `docs/design/ICON_SYSTEM.md`, `docs/design/ICON_MOTION_PREMIUM_SPEC.md`, `docs/design/DESIGN_NOTES.md`, `docs/records/*` | docs validation, markdown links, inventory |
+
+Per-phase gate, in order, all on one SHA:
+
+1. `flutter analyze --no-fatal-infos` → 0 errors, 0 warnings.
+2. `flutter test` → full suite green, including every pre-existing guard.
+3. Golden regeneration reviewed frame by frame, not accepted blindly.
+4. Repository contract tests, inventory, layout, markdown links.
+5. Android Source Validation SUCCESS on the pushed SHA.
+6. Non-publishing Debug APK SUCCESS on that same SHA.
+7. Release only when the owner asks, and then it publishes (DEC-BRAIN-041).
+
+Estimated effort, stated honestly: P1 half a session, P2 one to two sessions, P3
+half, P4 half, P5 one, P6 half. Four to six working sessions in total, with a
+reviewable commit series at each phase boundary.
+
+## 9. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Golden churn obscures a real regression | phase sheets are fixed-phase and reviewed per phase; static goldens stay untouched until P5 |
+| Continuous tickers slow a low-end phone | one ticker per animating glyph, `RepaintBoundary` per tile, p95 paint budget test |
+| Motion contradicts a sensor reading | every effect stays a report of live state; warning uses two beats then holds |
+| Reduce Motion regressions | parity test compares against the phase-0 frame pixel by pixel |
+| Accessibility drift through new tints | contrast guard runs at every phase, and the accent resolution rule is frozen |
+| Over-animation, the usual "premium" failure | the numbers above are ceilings: no loop faster than 620 ms, no overshoot above 6 %, no effect on a settled reading |
+
+## 10. Owner decisions still open
+
+Nothing in this spec changes product behaviour, so all four taste choices below are
+offered with a default. Execution proceeds on the defaults unless the owner says
+otherwise.
+
+| Choice | Default | Alternative |
+|---|---|---|
+| Adaptive sweep dwell | 420 ms dwell, 90° steps | continuous 60 °/s drift |
+| Breath amplitude | 3 % ink change | 5 % stronger, more visible |
+| Tile gradient strength | 3.5 % luminance delta | 2.5 % subtler |
+| Warning pulse | two beats then hold | three beats then hold |

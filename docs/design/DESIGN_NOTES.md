@@ -629,3 +629,12 @@ Measured result on the implementation commit, dark / light core ink: battery 29.
 Two permanent guards now hold the line. `app/test/jex_glyph_ink_guard_test.dart` rasterises every glyph at 30 dp in both themes plus a 90 dp parity pass, and asserts keyline, ink band, optical centre, solidity, contrast, symmetry, resolution parity, the closed six-effect motion vocabulary and the four-way voltage state distinction. `app/test/jex_home_glyph_guard_test.dart` keeps the Home tile, thermal ramp and row-typography guards it already had.
 
 Not claimed: the owner's visual verdict (gate G9) and every Android, Firmware, hardware and physical-safety gate. Full evidence table in section 10 of `docs/design/ICON_SYSTEM.md`.
+
+## Premium icon and motion upgrade — 2026-12-23
+
+**Status: PROPOSED, PLANNED ONLY.** The owner said the current icons are "lumayan" and asked for the craft of a professional designer. Nothing was implemented in the planning lane; this section points at the evidence and the plan.
+
+- Measured audit: `docs/records/UI_ICON_PREMIUM_AUDIT_2026-12-23.md` — six motion effects, zero springs, one linear loop, five cubic tweens, four single-frame goldens, and twelve named gaps with severity.
+- Threshold spec: `docs/design/ICON_MOTION_PREMIUM_SPEC.md` — spring tokens, per-glyph choreography with stagger, tile material, state-change choreography, paint budget and the gate for each of six phases P1–P6.
+- Decision: `docs/decisions/DEC-JE-002-PREMIUM_ICON_MOTION.md`.
+- The upgrade keeps every current protection: ink band, rendered contrast ≥ 3:1, symmetry recall, the four-way voltage distinction, the no-blur rule inside a glyph and Reduce Motion.
