@@ -10,8 +10,8 @@ run on the exact commit named here; nothing in this file is a prediction.
 | Application ID | `com.horizontalzzz.jexfyz` | PASS — asserted by the release workflow |
 | Debug application ID | `com.horizontalzzz.jexfyz.debug` | PASS — never shipped |
 | Android version name | `Telegram @horizontalzzz` | PASS — owner contract, fixed in `app/android/app/build.gradle.kts` |
-| Semantic version | `1.4.0` | PASS — `app/pubspec.yaml`, shown in About |
-| Version code | `7` | PASS — monotonic, required by Play for every upload |
+| Semantic version | `1.4.1` | PASS — `app/pubspec.yaml`, shown in About |
+| Version code | `8` | PASS — monotonic, required by Play for every upload |
 | min / target SDK | 24 / 36 | PASS — target 36 meets the Play requirement for new uploads |
 
 The version name is deliberately the creator identity, not the semantic version.
@@ -40,7 +40,7 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Predecessor commit | `39a646ce0dd34846b581f2f40450169001b6838c` |
 | Imported layers | `app/lib/**`, `app/test/**` (excluding its own CI contract test), `app/assets/**`, `pubspec.yaml`, `analysis_options.yaml`, `app/android/app/src/main/**` and the proguard rules |
 | Retained from this repository | `.github/workflows/**`, `scripts/**`, `tests/repository/**`, `docs/**`, the Kotlin-DSL Gradle configuration with its signing and shrinking rules |
-| Only intentional source change | Version identity `1.4.0+7` in `app/pubspec.yaml` and the `appVersion` constant in `app/lib/main.dart` |
+| Only intentional source change | Version identity `1.4.1+8` in `app/pubspec.yaml` and the `appVersion` constant in `app/lib/main.dart` |
 | Firebase client configuration | Injected from the `GOOGLE_SERVICES_JSON_BASE64` secret at build time; a committed copy is rejected by the inventory check |
 
 ## Source and documentation gates
@@ -62,7 +62,7 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Release is a draft until a human publishes it | PASS — `draft: true` |
 | Release assets | App Bundle, per-ABI APKs, universal APK and `SHA256SUMS` |
 | Earlier drafts | `v1.0.0`, `v1.1.0`, `v1.1.1` exist as drafts and are not public |
-| Publishing a release | PASS — `v1.2.0`, `v1.2.1` and `v1.3.0` were published from the predecessor repository; `v1.4.0` is the first release published from this repository at 2026-12-22T17:31:41Z, run `51121725378`, evidence in `docs/records/RELEASE_v1.4.0.md` |
+| Publishing a release | PASS — `v1.2.0`, `v1.2.1` and `v1.3.0` were published from the predecessor repository; `v1.4.0` was the first release published from this repository at 2026-12-22T17:31:41Z, run `51121725378`, evidence in `docs/records/RELEASE_v1.4.0.md` |
 
 ## Google Play publication
 

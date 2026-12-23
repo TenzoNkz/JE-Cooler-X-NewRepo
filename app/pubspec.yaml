@@ -8,7 +8,7 @@
 name: jexfyz_cooler
 description: "JE Cooler official Android controller for JE X FYZ hardware, based on Horizon Cooler."
 publish_to: 'none'
-version: 1.4.0+7
+version: 1.4.1+8
 
 environment:
   # Match the minimum SDKs required by the resolved dependency graph in pubspec.lock.
