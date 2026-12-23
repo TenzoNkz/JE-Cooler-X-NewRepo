@@ -52,11 +52,15 @@ and the critically damped branch `x(t) = 1 - e^(-ωt)(1 + ωt)` for `ζ ≥ 1`.
 
 Three tokens, and only three:
 
-| Token | damping | stiffness | settle to 0.1 % | overshoot | Used by |
+| Token | damping | stiffness | measured settle (1 %) | overshoot | Used by |
 |---|---|---|---|---|---|
-| `spatial` | 1.00 | 180 | ≈ 51 ms·(scale) → measured in test | 0 % | tile size, glyph draw-on |
-| `standard` | 0.90 | 300 | ≈ 300 ms | ≈ 0.15 % | tints, opacity, edges |
-| `expressive` | 0.72 | 220 | ≈ 430 ms | ≈ 4.3 % | needles, fills, one-shot acknowledgements |
+| `spatial` | 1.00 | 420 | 324 ms | 0 % | tile size, glyph draw-on |
+| `standard` | 0.90 | 420 | 295 ms | 0.15 % | tints, opacity, edges |
+| `expressive` | 0.72 | 300 | 399 ms | 3.84 % | needles, fills, one-shot acknowledgements |
+
+Those three values are measured by `app/test/jex_motion_test.dart`, which fails if a
+token drifts outside its band. The first draft of this table guessed constants that
+did not survive the arithmetic; the numbers above are the ones the code produces.
 
 Hard rules:
 
@@ -148,7 +152,7 @@ starts. Paths are exact; nothing outside them is written.
 
 | Phase | Work | Paths | Gate |
 |---|---|---|---|
-| P1 | Spring module and tokens | `app/lib/jex_motion.dart` (new), `app/test/jex_motion_test.dart` (new) | analyzer 0/0, spring tests, all 399 existing tests |
+| P1 | Spring module and tokens | `app/lib/jex_motion.dart` (new), `app/test/jex_motion_test.dart` (new) | **DONE** — analyzer 0 error / 0 warning, 11 spring tests, suite 410 passed |
 | P2 | Choreography for the ten glyphs | `app/lib/jex_icon_geometry.dart`, `app/lib/jex_icon_spec.dart`, `app/lib/jex_animated_icon.dart`, `app/test/jex_icon_choreography_test.dart` (new) | choreography tests, ink guard at 8 phases, loop closure |
 | P3 | Tile material and accent crossfade | `app/lib/jex_animated_glyph.dart` | contrast band unchanged, tile goldens reviewed |
 | P4 | State-change choreography | `app/lib/jex_animated_icon.dart`, `app/lib/dashboard_control_tabs.dart` | transition tests, 320 dp layout tests |
