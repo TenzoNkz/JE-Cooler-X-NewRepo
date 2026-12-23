@@ -1094,7 +1094,7 @@ void main() {
     final homeSource = File('lib/dashboard_home_tab.dart').readAsStringSync();
     expect(
       homeSource,
-      contains('onPressed: connected ? _disconnect : _showBluetoothMenu'),
+      contains('onPressed: _showBluetoothMenu'),
       reason: 'Home top-left Bluetooth remains the sole manual connection entry point.',
     );
 

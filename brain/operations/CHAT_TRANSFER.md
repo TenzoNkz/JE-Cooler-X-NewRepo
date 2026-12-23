@@ -14,11 +14,12 @@ DEC-BRAIN-031 local Agent preface: repository-bound prompt/state are `brain/oper
 - CODE_WORK_PACKAGE: JE-COOLER-X-INDICATOR-REWORK-001 — source/UI implementation, docs and repository-contract work.
 - BUILD_APP_TASK: JE-COOLER-X-INDICATOR-DEBUG-001 — exactly one non-publishing Debug APK, only after exact-SHA Docs + Android Source Validation SUCCESS.
 - CODE_FULL_PHASE: implementation and regression coverage prepared; exact-SHA source/docs gates pending.
-- SOURCE_VALIDATION: the first test-first scaffold run failed and is preserved below; the complete implementation source SHA has not yet been validated.
-- DOCUMENTATION_VALIDATION: NOT RUN for the complete implementation source SHA.
-- DEBUG_BUILD: READY_AFTER_CODE_FULL_AND_EXACT_SHA_VALIDATION; no trigger consumed for this task.
+- SOURCE_VALIDATION: run 51369665142 / job 158710926010 FAILED on source SHA 6a876663f3a4b8be60a2c227a78dbf1f74545002f97f52d555a1f7fa950baf52; SDK, locked dependency resolution and static analysis SUCCESS; Flutter suite FAILED at one stale widget contract assertion.
+- DOCUMENTATION_VALIDATION: run 51369665232 / job 158710924327 SUCCESS on source SHA 6a876663f3a4b8be60a2c227a78dbf1f74545002f97f52d555a1f7fa950baf52; all job steps SUCCESS.
+- DEBUG_BUILD: READY_AFTER_CODE_FULL_AND_EXACT_SHA_VALIDATION; marker-triggered run 51370294265 SKIPPED because source run was not successful; no build operation or artifact produced, not a consumed build task.
 - Intermediate Source Validation run 51368249014 / job 158706034675 on scaffold SHA dee1354c9d9a30fa5223169eaa52e3cf4971c8655a482e5a43498da35b37bb91: FAILED during compile because the test-first scaffold referenced constructor parameters not yet present in source and used an unsupported SemanticsNode.hasAction test API.
 - Recovery: add the connected-state constructor fields and UI implementation, remove the unsupported semantics method assertion, and validate only the complete new source SHA. The failed scaffold run is consumed immutable history; it produced no artifact and is not retried.
+- Source failure detail: test `Dashboard derives lock policy before delegating to the keyed tab presentation` expected the obsolete `onPressed: connected ? _disconnect : _showBluetoothMenu`; current intended contract is `onPressed: _showBluetoothMenu`. 440 of 441 reported test cases passed; the newly added connected popup test passed. Recovery: update only the stale assertion in `app/test/widget_test.dart`, then run fresh Docs and Source validations on the new source SHA. Run 51369665142 remains consumed immutable history; do not retry.
 - The marker below is the required exact task marker on the triggering source SHA. The workflow additionally requires the matching commit message marker, both exact-SHA validation jobs and all steps SUCCESS, and current main == event SHA.
 BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001
 - Owner visual/device acceptance remains outstanding after hosted validation. No BLE device, hardware or physical test.

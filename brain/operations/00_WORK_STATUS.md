@@ -7,10 +7,13 @@
 | Build task | JE-COOLER-X-INDICATOR-DEBUG-001 — READY_AFTER_CODE_FULL_AND_EXACT_SHA_VALIDATION; one Debug APK only |
 | Package base | 74ef6e041581591a391ea504473e3c0cdaaf34e81a32382e7acae5ffcc09a0f2; tree 0284345c4e1ef9cd25f7e341874e0229dbebfeb181222081604f966aba177410 (386 entries; truncated=false) |
 | Task marker | BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001 is stored in the active checkpoint on the source trigger SHA |
-| Android Source Validation | NOT RUN for the complete task source SHA |
-| Documentation Validation | NOT RUN for the complete task source SHA |
-| Debug artifact | NOT BUILT for this task; old artifact/run belongs to 83dbd82 and is not reused |
-| Intermediate validation | Run 51368249014 / job 158706034675 FAILED on incomplete test-first scaffold SHA dee1354c; exact compile errors recovered; consumed immutable, no artifact |
+| Android Source Validation | Run 51369665142 / job 158710926010 FAILED on SHA 6a876663; SDK/dependencies/analyzer SUCCESS; one stale widget assertion failed |
+| Documentation Validation | Run 51369665232 / job 158710924327 SUCCESS on SHA 6a876663; all steps SUCCESS |
+| Debug gate | Run 51370294265 SKIPPED because Source Validation did not pass; no build or artifact produced |
+| Intermediate scaffold validation | Run 51368249014 / job 158706034675 FAILED on incomplete SHA dee1354c; constructor/test API defects repaired; consumed immutable, no artifact |
+| Exact-SHA source validation | Run 51369665142 / job 158710926010 FAILED on SHA 6a876663: SDK install/dependencies/analyzer SUCCESS; Flutter tests reported 440/441 pass, one stale widget assertion still expected direct disconnect. Record immutable; fresh SHA after assertion repair. |
+| Exact-SHA docs validation | Run 51369665232 / job 158710924327 SUCCESS on SHA 6a876663; all steps SUCCESS. |
+| Debug workflow | Run 51370294265 SKIPPED on SHA 6a876663 due Source Validation failure; no APK/artifact; no build task consumed. |
 
 Home Bluetooth now routes to the guarded Connection modal in both link states. Connected mode shows the current user-facing device name and connected status, never starts discovery, and exposes one explicit Disconnect action. Disconnected discovery, permission handling, scanner arbitration and GATT/P1 handoff remain with the existing single owner. The ten-kind glyph geometry/motion baseline is preserved after code review because its 30 dp raster, 3:1 contrast and eight-phase dark/light goldens already exist; this increment revalidates those contracts rather than changing unrendered golden assets.
 
