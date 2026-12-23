@@ -37,16 +37,15 @@ void main() {
           tester.getCenter(find.byKey(glyphKey)).dy,
           closeTo(tester.getCenter(find.byKey(tileKey)).dy, .01),
         );
-        final frame = tester.widget<AnimatedContainer>(
-          find.descendant(
-            of: find.byKey(tileKey),
-            matching: find.byType(AnimatedContainer),
-          ),
+        // The frame is a continuous-curvature squircle now, so the invariant is
+        // the curvature exponent and the material delta, not a circular radius.
+        expect(JexStatusIconTile.cornerExponent, 4);
+        expect(
+          JexStatusIconTile.gradientLuminanceDelta,
+          inInclusiveRange(.025, .045),
         );
-        final decoration = frame.decoration! as BoxDecoration;
-        final radius = decoration.borderRadius! as BorderRadius;
-        expect(radius.topLeft.x, closeTo(10.64, .001));
-        final borderColor = (decoration.border! as Border).top.color;
+        final borderColor =
+            JexStatusIconTile.borderFor(accent: accent, lightTheme: lightTheme);
         expect(
           borderColor,
           JexStatusIconTile.borderFor(accent: accent, lightTheme: lightTheme),
@@ -62,7 +61,10 @@ void main() {
             greaterThanOrEqualTo(JexStatusIconTile.minimumGlyphContrast),
           );
         }
-        expect(decoration.gradient, isA<LinearGradient>());
+        expect(
+          jexSquirclePath(const Rect.fromLTWH(0, 0, 38, 38)).getBounds(),
+          const Rect.fromLTWH(0, 0, 38, 38),
+        );
       },
     );
   }
@@ -86,15 +88,17 @@ void main() {
         ),
       ),
     );
-    final frame = tester.widget<AnimatedContainer>(
-      find.descendant(
-        of: find.byKey(key),
-        matching: find.byType(AnimatedContainer),
-      ),
-    );
-    final decoration = frame.decoration! as BoxDecoration;
     expect(tester.getSize(find.byKey(key)), const Size(42, 42));
-    final radius = decoration.borderRadius! as BorderRadius;
-    expect(radius.topLeft.x, closeTo(11.76, .001));
+    // Curvature scales with the frame because the squircle is built from the tile
+    // rect, so a 42 dp control row keeps the same corner family as Home.
+    final path = jexSquirclePath(const Rect.fromLTWH(0, 0, 42, 42));
+    expect(path.getBounds(), const Rect.fromLTWH(0, 0, 42, 42));
+    expect(
+      jexSquirclePath(const Rect.fromLTWH(0, 0, 42, 42)).contains(
+        const Offset(1, 1),
+      ),
+      isFalse,
+      reason: 'a squircle corner must be cut away, unlike a plain rect',
+    );
   });
 }

@@ -154,7 +154,7 @@ starts. Paths are exact; nothing outside them is written.
 |---|---|---|---|
 | P1 | Spring module and tokens | `app/lib/jex_motion.dart` (new), `app/test/jex_motion_test.dart` (new) | **DONE** — analyzer 0 error / 0 warning, 11 spring tests, suite 410 passed |
 | P2 | Choreography for the ten glyphs | `app/lib/jex_icon_geometry.dart`, `app/lib/jex_icon_spec.dart`, `app/lib/jex_animated_icon.dart`, `app/test/jex_icon_choreography_test.dart` (new), `app/test/jex_glyph_ink_guard_test.dart` | **DONE** — 12 choreography tests, ink guard green on rasters, loop closure, suite 422 passed |
-| P3 | Tile material and accent crossfade | `app/lib/jex_animated_glyph.dart` | contrast band unchanged, tile goldens reviewed |
+| P3 | Tile material and accent crossfade | `app/lib/jex_animated_glyph.dart`, `app/test/jex_status_icon_tile_test.dart`, `app/test/dashboard_control_components_test.dart` | **DONE** — squircle, dual shadow, 2.8 % gradient, corrected edge; contrast band unchanged, 422 tests passed |
 | P4 | State-change choreography | `app/lib/jex_animated_icon.dart`, `app/lib/dashboard_control_tabs.dart` | transition tests, 320 dp layout tests |
 | P5 | Phase contact sheets and perf budget | `app/test/*`, `app/test/goldens/*` | 8-phase goldens regenerated, p95 paint budget |
 | P6 | Documentation and records | `docs/design/ICON_SYSTEM.md`, `docs/design/ICON_MOTION_PREMIUM_SPEC.md`, `docs/design/DESIGN_NOTES.md`, `docs/records/*` | docs validation, markdown links, inventory |
@@ -218,3 +218,27 @@ Also measured on this phase:
 | Adaptive peak angular rate | 157.08 °/s |
 | Golden pixels changed by the phase | 0.7–1.1 %, max channel delta 42 |
 | Full suite after the phase | 422 passed, analyzer 0 error / 0 warning |
+
+### P3 as built — tile material
+
+The frame is now painted, not decorated: a superellipse squircle (exponent 4, body
+inset 0.75 dp), a contact shadow (`blur 1.5 dp`, offset 1 dp) plus an ambient one
+(`blur 6 dp`, offset 4 dp) from the same light direction, a 2.8 % luminance gradient,
+a 1 dp top hairline and a 0.9 dp body edge inside a 0.3 dp outer rim at 45 % alpha.
+
+Accent animation stayed where it already lived: the caller animates the colour on the
+shared dashboard transition that honours reduced motion. Adding a second spring inside
+the tile would have stacked two animations and broken that contract, so it was
+removed. Moving the shared transition itself onto a spring is P4 work.
+
+| Measurement | Value |
+|---|---|
+| Frame geometry | 38 dp and 42 dp unchanged, child centred to 0.01 dp |
+| Curvature | superellipse exponent 4; a plain rect would keep pixel (1,1) solid, the squircle cuts it |
+| Strong golden deltas (> 80 levels) | 326 of 59 160 pixels, about 10–17 per tile at the corners and edge |
+| Glyph ink and contrast | unchanged; the raster ink guard still passes at every kind |
+| Full suite after the phase | 422 passed, analyzer 0 error / 0 warning |
+
+Not claimed: the owner's visual verdict. A squircle, two shadows and a visible
+gradient are measurable; whether they look right on the installed app is gate G9 and
+needs the owner's eyes on a build.

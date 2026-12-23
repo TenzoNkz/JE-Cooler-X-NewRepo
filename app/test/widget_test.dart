@@ -1391,7 +1391,12 @@ void main() {
     );
     expect(glyphSource, contains('Color(0xFFF3F6FA)'));
     expect(glyphSource, contains('Color(0xFF161E2A)'));
-    expect(glyphSource, contains('size * .28'));
+    expect(glyphSource, contains('cornerExponent = 4'));
+    expect(glyphSource, contains('jexSquirclePath('));
+    expect(
+      glyphSource,
+      contains('static const double gradientLuminanceDelta'),
+    );
     expect(glyphSource, contains('static Color borderFor('));
     expect(glyphSource, contains('minimumGlyphContrast'));
     expect(homeSource, contains('JexStatusIconTile('));

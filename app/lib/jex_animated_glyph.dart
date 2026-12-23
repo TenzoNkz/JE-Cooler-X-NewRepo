@@ -278,44 +278,164 @@ class JexStatusIconTile extends StatelessWidget {
         )
       : accent.withValues(alpha: .34);
 
+  /// Corner curvature exponent. 2 is an ellipse, 4 is the continuous-curvature
+  /// squircle the frame uses: the arc meets the straight edge without the visible
+  /// curvature step a circular corner has at 38 dp.
+  static const double cornerExponent = 4;
+
+  /// Luminance the tile gradient carries from the lit corner to the shaded one.
+  /// Above 2.5 % so the material is visible; below 4.5 % so the frame never reads
+  /// as a colour of its own.
+  static const double gradientLuminanceDelta = .028;
+
   @override
   Widget build(BuildContext context) {
-    final baseSurface = JexStatusIconTile.baseSurface(lightTheme);
+    // The accent arrives already animated by the caller, on the shared dashboard
+    // transition that also honours reduced motion. Painting it again here would
+    // stack a second spring on top and break the single-timing contract.
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _JexStatusTilePainter(
+          accent: accent,
+          lightTheme: lightTheme,
+          size: size,
+        ),
+        child: Center(child: child),
+      ),
+    );
+  }
+}
+
+/// Paints the status frame: a squircle, a two-layer shadow, a lit gradient, a top
+/// hairline and an optically corrected edge.
+class _JexStatusTilePainter extends CustomPainter {
+  const _JexStatusTilePainter({
+    required this.accent,
+    required this.lightTheme,
+    required this.size,
+  });
+
+  final Color accent;
+  final bool lightTheme;
+  final double size;
+
+  Path _squircle(double inset) {
+    final rect = Rect.fromLTWH(inset, inset, size - inset * 2, size - inset * 2);
+    return jexSquirclePath(rect, exponent: JexStatusIconTile.cornerExponent);
+  }
+
+  @override
+  void paint(Canvas canvas, Size canvasSize) {
     final background = JexStatusIconTile.surfaceFor(
       accent: accent,
       lightTheme: lightTheme,
     );
-    final highlight = Color.alphaBlend(
-      accent.withValues(alpha: lightTheme ? .018 : .032),
-      baseSurface,
+    final lit = Color.alphaBlend(
+      Colors.white.withValues(
+        alpha: JexStatusIconTile.gradientLuminanceDelta,
+      ),
+      background,
     );
-    final borderColor = JexStatusIconTile.borderFor(
+    final body = _squircle(.75);
+    final rect = body.getBounds();
+
+    // Two shadows from one light direction: a tight contact shadow and a wide
+    // ambient one, so the frame rests on the surface instead of floating.
+    final shadowTint = const Color(0xFF07111D);
+    final contact = Path.from(body)
+      ..shift(Offset(0, size * .026));
+    canvas.drawPath(
+      contact,
+      Paint()
+        ..color = shadowTint.withValues(alpha: lightTheme ? .10 : .22)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, size * .04),
+    );
+    final ambient = Path.from(body)
+      ..shift(Offset(0, size * .105));
+    canvas.drawPath(
+      ambient,
+      Paint()
+        ..color = shadowTint.withValues(alpha: lightTheme ? .06 : .18)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, size * .16),
+    );
+
+    canvas.drawPath(
+      body,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[lit, background],
+        ).createShader(rect),
+    );
+
+    // Top hairline: the lit edge that makes the frame read as a raised surface.
+    final hairline = Path()
+      ..moveTo(rect.left + rect.width * .18, rect.top + .55)
+      ..lineTo(rect.right - rect.width * .18, rect.top + .55);
+    canvas.drawPath(
+      hairline,
+      Paint()
+        ..color = Colors.white.withValues(alpha: lightTheme ? .5 : .07)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final border = JexStatusIconTile.borderFor(
       accent: accent,
       lightTheme: lightTheme,
     );
-    return AnimatedContainer(
-      width: size,
-      height: size,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[highlight, background],
-        ),
-        borderRadius: BorderRadius.circular(size * .28),
-        border: Border.all(color: borderColor, width: 1.0),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: const Color(0xFF07111D)
-                .withValues(alpha: lightTheme ? .055 : .24),
-            blurRadius: size * .13,
-            offset: Offset(0, size * .045),
-          ),
-        ],
-      ),
-      child: Center(child: child),
+    // A flat 1 dp edge reads heavier around a corner than along a straight run, so
+    // the body edge sits inside a thinner outer rim.
+    canvas.drawPath(
+      _squircle(.15),
+      Paint()
+        ..color = border.withValues(alpha: border.a * .45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .3
+        ..isAntiAlias = true,
+    );
+    canvas.drawPath(
+      body,
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .9
+        ..isAntiAlias = true,
     );
   }
+
+  @override
+  bool shouldRepaint(_JexStatusTilePainter oldDelegate) =>
+      oldDelegate.accent != accent ||
+      oldDelegate.lightTheme != lightTheme ||
+      oldDelegate.size != size;
+}
+
+/// Continuous-curvature superellipse through [rect]. Exponent 2 is an ellipse and
+/// larger values square the corners off; 4 is the usual squircle.
+Path jexSquirclePath(Rect rect, {double exponent = 4, int samples = 96}) {
+  final path = Path();
+  final a = rect.width / 2;
+  final b = rect.height / 2;
+  final cx = rect.center.dx;
+  final cy = rect.center.dy;
+  final power = 2 / exponent;
+  for (var i = 0; i <= samples; i++) {
+    final angle = 2 * math.pi * i / samples;
+    final cos = math.cos(angle);
+    final sin = math.sin(angle);
+    final x = cx + a * cos.sign * math.pow(cos.abs(), power).toDouble();
+    final y = cy + b * sin.sign * math.pow(sin.abs(), power).toDouble();
+    if (i == 0) {
+      path.moveTo(x, y);
+    } else {
+      path.lineTo(x, y);
+    }
+  }
+  path.close();
+  return path;
 }

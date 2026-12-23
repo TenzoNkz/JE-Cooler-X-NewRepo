@@ -6,6 +6,8 @@
 // docs/design/ICON_MOTION_PREMIUM_SPEC.md.
 import 'dart:math' as math;
 
+import 'package:flutter/animation.dart';
+
 /// One spring personality. Only the three static tokens below are sanctioned.
 class JexSpringToken {
   const JexSpringToken({
@@ -188,3 +190,17 @@ double _jexSpringImpulseVelocity(double seconds, JexSpringToken token) {
 double _cosh(double value) => (math.exp(value) + math.exp(-value)) / 2;
 
 double _sinh(double value) => (math.exp(value) - math.exp(-value)) / 2;
+
+/// A [Curve] that carries a spring, for implicit animations that cannot take a
+/// spring simulation directly.
+class JexSpringCurve extends Curve {
+  const JexSpringCurve([this.token = JexSpringToken.standard]);
+
+  final JexSpringToken token;
+
+  @override
+  double transformInternal(double t) {
+    final seconds = t.clamp(0.0, 1.0) * jexSpringSettle(token);
+    return jexSpring(seconds, token);
+  }
+}

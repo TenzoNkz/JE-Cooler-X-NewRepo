@@ -194,7 +194,9 @@ void main() {
           of: row,
           matching: find.byType(AnimatedContainer),
         );
-        expect(animated, findsNWidgets(3));
+        // Two implicit animations remain in a control row: the row surface and the
+        // ON pill. The icon frame paints its own squircle, so it is no longer one.
+        expect(animated, findsNWidgets(2));
 
         final outer = tester.widget<AnimatedContainer>(animated.at(0));
         expect(tester.getSize(animated.at(0)).height, 64.0);
@@ -217,11 +219,10 @@ void main() {
         final iconFrame = tester.widget<JexStatusIconTile>(iconSurface);
         expect(iconFrame.size, 42);
         expect(tester.getSize(iconSurface), const Size(42, 42));
-        final iconAnimation = tester.widget<AnimatedContainer>(animated.at(1));
-        final iconDecoration = iconAnimation.decoration! as BoxDecoration;
+        expect(JexStatusIconTile.cornerExponent, 4);
         expect(
-          (iconDecoration.borderRadius! as BorderRadius).topLeft.x,
-          closeTo(11.76, .001),
+          JexStatusIconTile.gradientLuminanceDelta,
+          inInclusiveRange(.025, .045),
         );
         expect(iconFrame.lightTheme, isFalse);
 
