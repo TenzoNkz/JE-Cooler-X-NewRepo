@@ -62,7 +62,7 @@ and the owner identity is shown next to it as `VERSION NAME`.
 | Release is a draft until a human publishes it | PASS — `draft: true` |
 | Release assets | App Bundle, per-ABI APKs, universal APK and `SHA256SUMS` |
 | Earlier drafts | `v1.0.0`, `v1.1.0`, `v1.1.1` exist as drafts and are not public |
-| Publishing a release | PASS — `v1.2.0`, `v1.2.1` and `v1.3.0` were published from the predecessor repository; `v1.4.0` was the first release published from this repository at 2026-12-22T17:31:41Z, run `51121725378`, evidence in `docs/records/RELEASE_v1.4.0.md` |
+| Publishing a release | PASS — `v1.2.0`, `v1.2.1` and `v1.3.0` were published from the predecessor repository; `v1.4.0` was the first release published from this repository at 2026-12-22T17:31:41Z, run `51121725378`, evidence in `docs/records/RELEASE_v1.4.0.md`; `v1.4.1` is built as a draft, release id `494028586`, run `51249728283`, evidence in `docs/records/RELEASE_v1.4.1.md` |
 
 ## Google Play publication
 
