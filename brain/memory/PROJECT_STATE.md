@@ -90,3 +90,6 @@
 - The signing identity exposed in the public Brain-Memory repository is retired and purged from history. The replacement `je-cooler-x-2026` (RSA 4096, SHA-256 `30:E8:65:…:7F:4A:0A`) lives only in repository Actions secrets.
 - Distribution is private sale: no Play Store lane, no store credentials, no backend.
 - Obfuscation raises reverse-engineering cost; it is not a claim of tamper-proofing.
+- Latest published release: `v1.4.2` at `0ae713dc`, published 2026-12-23T06:45:45Z by run `51267833150`, `draft: false`, six assets, version code 9, signing certificate `30:E8:65:19:…:4A:0A` (same key as `v1.4.0`).
+- Release policy since 2026-12-23: no drafts. Every App build publishes a release, and `release.yml` proves it with `gh release view --json isDraft` plus an asset count; `tests/repository/test_release_contract.py` fails if `draft: true` reappears in any workflow. The unpublished `v1.4.1` draft and its tag were deleted on owner order.
+- Icon system authority: `docs/design/ICON_SYSTEM.md`, implemented in `app/lib/jex_icon_geometry.dart` and `app/lib/jex_icon_spec.dart`, guarded by `app/test/jex_glyph_ink_guard_test.dart`.

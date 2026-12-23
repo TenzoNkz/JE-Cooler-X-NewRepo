@@ -2,6 +2,13 @@
 
 Newest first. Each entry names the exact commit and the gate evidence behind it. Earlier history is in Git.
 
+## 2026-12-23 — `v1.4.2` published: one icon system, and no more drafts (`0ae713d`)
+
+- Icon system rework shipped: all ten status glyphs come from `app/lib/jex_icon_geometry.dart` plus `app/lib/jex_icon_spec.dart`, one 2.0-unit stroke, no blur inside a glyph, opaque light-mode ink. Measured core ink spans 16.8 % to 31.3 % instead of the audited 8.3 % to 35.4 %, theme drift at most 2.9 % relative, symmetry recall 1.000, rendered contrast 3.31:1 or better in both themes.
+- New permanent guard `app/test/jex_glyph_ink_guard_test.dart` (24 tests) asserts keyline, ink band, optical centre, solidity, contrast, symmetry, 30 dp against 90 dp parity, the closed six-effect motion vocabulary and the four-way voltage state distinction. The Home tile, thermal-ramp and row-typography guards stay in `app/test/jex_home_glyph_guard_test.dart`.
+- Owner order "Hapus draft! tidak ada draft!" and "setiap bikin app jadikan app release": the unpublished `v1.4.1` draft and its tag were deleted, `release.yml` now publishes with `draft: false` and verifies `isDraft=false` with at least six assets, and a contract test fails if any workflow declares `draft: true` again.
+- Release run `51267833150` SUCCESS on all 16 steps; `v1.4.2` is published and `Latest`, version code 9, same signing certificate as `v1.4.0`. Assets re-downloaded and verified with `sha256sum -c`; record in `docs/records/RELEASE_v1.4.2.md`.
+
 ## 2026-12-22 — Dashboard type and depth pass (`9e6bbc0`)
 
 - Restored predecessor typography across the shared primitives: uppercase w900 tracked section titles, uppercase metric labels and units, uppercase row and choice titles.
