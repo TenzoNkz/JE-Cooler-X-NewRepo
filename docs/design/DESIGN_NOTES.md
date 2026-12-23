@@ -604,3 +604,14 @@ The latest published App package is Build #167 / Actions run `44510421466` / job
 **Touch floor.** Every independent interactive target is ≥ 48 dp. The compact list theme must set `minTileHeight` to `JexLayoutTokens.minimumTouchTarget`; `dense: true` with a -0.5 vertical density otherwise renders `RadioListTile` rows at 46 dp. `IconButton` defaults keep a 40 dp visual box but pad the hit area to 48 dp, which is compliant.
 
 **Non-text contrast.** A tile accent is resolved to 3.25:1 and its frame edge to 3:1 against the tile surface in light mode; dark mode keeps the raw accent. The unknown-voltage rail outline holds the same 3:1 floor so "no reading" stays distinguishable. The permanent guard `app/test/jex_home_glyph_guard_test.dart` re-measures all seven Home glyphs at 30 dp in both themes.
+
+
+## Icon system rework — owner verdict "rework total semuanya" — 2026-12-23
+
+**Status: SPECIFIED, not implemented.** The owner reviewed the animated status icons and judged them unfinished. An audit of the committed goldens (`docs/records/UI_ICON_AUDIT_2026-12-23.md`) measured why: core ink spans 8.3 % to 35.4 % across ten glyphs, solid stroke width spans 4 px to 8 px, glow bleeds up to 56.9 % of the glyph box in dark mode, `battery` renders at 34.2 % core in dark against 28.9 % in light with a different paint stack, `fan`, `peltier` and `adaptive` break their own rotational symmetry (mirror IoU .78, .66, .59), `bluetooth` sits 1.5 px off centre, and `generic` draws nothing at all.
+
+`docs/design/ICON_SYSTEM.md` is the new authority: one 24-unit grid inside the 30 dp viewport, one 2.0-unit round-capped stroke, stroke-only bodies except declared level fills, glow confined to the tile frame, per-glyph ink bands, theme parity within 15 % relative, exact 3/6/4-fold symmetry where the motif demands it, and a six-effect motion vocabulary driven by the existing progress value.
+
+The old guard was too weak to catch any of this: it asserted only ink above 5 %, centre within 1.5 dp, no clipping and a contrast floor. The replacement adds per-glyph ink bands, minimum stroke weight, theme parity, rotational symmetry and pairwise state distinction across the whole state space, so a live `5V` rail can never again rasterise like "not connected".
+
+Implementation is staged in four phases in section 8 of the spec, each ending green. Until the owner answers the three open choices in section 9, the recommended defaults stand and nothing in the App changes.
