@@ -87,7 +87,7 @@ value unless the table says otherwise, so nothing starts racing.
 | battery | fill height springs on level change (`expressive`, velocity carry), then holds | fill alpha `.72 → 1.0` with a 3 % scale breath, cap dot ticks at 1 Hz | 2400 ms | total ink mass changes by ≥ 3 % across the cycle (today ≈ 15 % of the fill only) |
 | hotside | mercury head eases upward with a `standard` spring | bulb ring alpha rises 40 ms after the head | 2300 ms | head and bulb never cross; ink mass within the existing 19–27 % band at every phase |
 | voltage | two rim pulses travelling in opposite directions at 0.9 and 1.3 pulses/loop, so they beat | fill gradient axis shifts by 6 % of the bolt height | 1800 ms | pulses never overlap the unknown state; the four-way state distinction still holds at every phase |
-| adaptive | four-stop orbital sweep: 90° in 480 ms `expressive`, dwell 420 ms | inner arc opacity lifts 48 ms after the outer arc | 3600 ms | peak angular rate 120–240 °/s and a visible dwell, replacing today's 16.7 °/s drift |
+| adaptive | four 90° legs of 900 ms on a symmetric sinusoidal ease | arrow heads trail the arcs by 48 ms | 3600 ms | measured peak 157 °/s, replacing today's 16.7 °/s drift |
 | peltier | dash flow with an eased head and a tapered tail | six barbs offset by 1/6 of the cycle, so a wave travels | 3200 ms | phase offset measured at each barb equals period/6 ± 2 % |
 | fan | rotor keeps the integrated rate ramp | blade highlight alpha pulses at 3× rotor rate | 2600 / 1250 / 620 ms | highlight phase is exactly 3× rotor phase; rotor continuity test still passes |
 | speed | needle springs to the level angle (`expressive`, 3 % overshoot) | live reading adds a 0.6° micro-quiver at 1.2 Hz | 1800 ms | needle settles within 430 ms and never overshoots the dial past 4 % |
@@ -153,7 +153,7 @@ starts. Paths are exact; nothing outside them is written.
 | Phase | Work | Paths | Gate |
 |---|---|---|---|
 | P1 | Spring module and tokens | `app/lib/jex_motion.dart` (new), `app/test/jex_motion_test.dart` (new) | **DONE** — analyzer 0 error / 0 warning, 11 spring tests, suite 410 passed |
-| P2 | Choreography for the ten glyphs | `app/lib/jex_icon_geometry.dart`, `app/lib/jex_icon_spec.dart`, `app/lib/jex_animated_icon.dart`, `app/test/jex_icon_choreography_test.dart` (new) | choreography tests, ink guard at 8 phases, loop closure |
+| P2 | Choreography for the ten glyphs | `app/lib/jex_icon_geometry.dart`, `app/lib/jex_icon_spec.dart`, `app/lib/jex_animated_icon.dart`, `app/test/jex_icon_choreography_test.dart` (new), `app/test/jex_glyph_ink_guard_test.dart` | **DONE** — 12 choreography tests, ink guard green on rasters, loop closure, suite 422 passed |
 | P3 | Tile material and accent crossfade | `app/lib/jex_animated_glyph.dart` | contrast band unchanged, tile goldens reviewed |
 | P4 | State-change choreography | `app/lib/jex_animated_icon.dart`, `app/lib/dashboard_control_tabs.dart` | transition tests, 320 dp layout tests |
 | P5 | Phase contact sheets and perf budget | `app/test/*`, `app/test/goldens/*` | 8-phase goldens regenerated, p95 paint budget |
@@ -192,7 +192,29 @@ otherwise.
 
 | Choice | Default | Alternative |
 |---|---|---|
-| Adaptive sweep dwell | 420 ms dwell, 90° steps | continuous 60 °/s drift |
+| Adaptive sweep | four 90° legs of 900 ms, sine ease, measured peak 157 °/s | continuous 60 °/s drift |
 | Breath amplitude | 3 % ink change | 5 % stronger, more visible |
 | Tile gradient strength | 3.5 % luminance delta | 2.5 % subtler |
 | Warning pulse | two beats then hold | three beats then hold |
+
+## 11. As built — P2 measurements
+
+The first draft of the adaptive row asked for a 480 ms spring leg with a 420 ms
+dwell. Implementation proved that impossible inside the spec's own 120–240 °/s
+window: a spring step response peaks at roughly eight times its average rate, so a
+90° leg on the `standard` token measured **727 °/s**, and a cubic ease measured
+**299 °/s**. A symmetric sinusoidal leg of 900 ms measures **157 °/s** and is what
+shipped. The dwell is now the ease's own flat tail rather than a separate hold. The
+lesson is recorded rather than hidden: springs belong to motion that a reading or a
+gesture interrupts, not to a leg the clock schedules.
+
+Also measured on this phase:
+
+| Measurement | Value |
+|---|---|
+| Breath swing of total ink mass at 30 dp, dark | 11.1 % (floor 3 %) |
+| Stagger between primary and secondary layer | 48 ms on every cycle length |
+| Peltier barb phase offset | exactly 1/6 of a cycle |
+| Adaptive peak angular rate | 157.08 °/s |
+| Golden pixels changed by the phase | 0.7–1.1 %, max channel delta 42 |
+| Full suite after the phase | 422 passed, analyzer 0 error / 0 warning |

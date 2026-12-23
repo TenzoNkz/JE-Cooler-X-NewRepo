@@ -20,10 +20,14 @@ const double jexGlyphDetailStroke = 1.75;
 
 /// One paint instruction in glyph space.
 class JexGlyphInk {
-  const JexGlyphInk.stroke(this.path, {this.weight = jexGlyphStroke, this.alpha = 1})
-    : filled = false;
+  const JexGlyphInk.stroke(
+    this.path, {
+    this.weight = jexGlyphStroke,
+    this.alpha = 1,
+    this.layer = 0,
+  }) : filled = false;
 
-  const JexGlyphInk.fill(this.path, {this.alpha = 1})
+  const JexGlyphInk.fill(this.path, {this.alpha = 1, this.layer = 0})
     : weight = 0,
       filled = true;
 
@@ -31,6 +35,11 @@ class JexGlyphInk {
   final double weight;
   final double alpha;
   final bool filled;
+
+  /// Choreography layer. 0 is the primary mass. A positive value staggers this
+  /// ink behind the primary by the glyph's own delay, and on the peltier wave it
+  /// is the arm index, so one value drives both stagger and travelling phase.
+  final int layer;
 }
 
 /// Presentation state a glyph shape may depend on.
@@ -159,7 +168,7 @@ List<JexGlyphInk> jexGlyphInk(JexAnimatedIconKind kind, JexGlyphState state) {
 List<JexGlyphInk> _battery(JexGlyphState state) {
   final inks = <JexGlyphInk>[
     JexGlyphInk.stroke(_roundedRect(2.6, 7, 19, 17, 2.4)),
-    JexGlyphInk.stroke(_roundedRect(19, 10.4, 21.4, 13.6, 1)),
+    JexGlyphInk.stroke(_roundedRect(19, 10.4, 21.4, 13.6, 1), layer: 1),
   ];
   if (!state.valueKnown || state._level <= .01) return inks;
   final right = 4.6 + 11.8 * state._level;
@@ -205,7 +214,11 @@ List<JexGlyphInk> _adaptive(JexGlyphState state) {
     final tip = _onCircle(12, 12, r, start + sweep);
     final tangent = (start + sweep + 90) * math.pi / 180;
     inks.add(
-      JexGlyphInk.stroke(_arrowHead(tip, tangent, 2.6), weight: 1.9),
+      JexGlyphInk.stroke(
+        _arrowHead(tip, tangent, 2.6),
+        weight: 1.9,
+        layer: 1,
+      ),
     );
   }
   // A centred knob keeps the two arcs reading as an adaptive control rather than
@@ -255,6 +268,7 @@ List<JexGlyphInk> _peltier(JexGlyphState state) {
             root.dy + math.sin(barb) * barbLength,
           ),
           weight: jexGlyphDetailStroke,
+          layer: arm + 1,
         ),
       );
     }
@@ -268,6 +282,7 @@ List<JexGlyphInk> _fan(JexGlyphState state) {
       Path()..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 8.6)),
       weight: jexGlyphDetailStroke,
       alpha: .8,
+      layer: 1,
     ),
   ];
   // Three blades held well inside the ring: at 30 dp a blade touching the ring

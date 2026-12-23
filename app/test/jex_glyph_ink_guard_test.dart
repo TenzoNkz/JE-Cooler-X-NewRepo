@@ -665,13 +665,22 @@ void main() {
       // Spin is one full turn per cycle and nothing else.
       expect(JexIconSpec.fan.rotationAt(.25), closeTo(math.pi / 2, 1e-9));
       expect(JexIconSpec.fan.rotationAt(1), closeTo(0, 1e-9));
-      // Breath stays inside its declared band and never drops the outline.
+      // A breath dims the filled interior inside its declared band, and it
+      // still loops without a jump. The outline never dims at all, which is what
+      // keeps the 3:1 boundary contrast alive at the deepest phase.
       for (final progress in <double>[0, .25, .5, .75, 1]) {
         expect(
           JexIconSpec.battery.opacityAt(progress),
-          inInclusiveRange(.85, 1),
+          inInclusiveRange(.7, 1),
         );
+        expect(JexIconSpec.battery.strokeOpacity(0, progress), 1);
       }
+      expect(JexIconSpec.battery.opacityAt(0), closeTo(1, 1e-9));
+      expect(JexIconSpec.battery.opacityAt(1), closeTo(1, 1e-9));
+      expect(
+        JexIconSpec.battery.opacityAt(.5),
+        closeTo(JexIconSpec.breathFloor, 1e-9),
+      );
     });
 
     testWidgets('No glyph paints a blur glow inside the glyph box', (

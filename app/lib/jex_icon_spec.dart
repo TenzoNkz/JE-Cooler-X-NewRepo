@@ -32,6 +32,7 @@ class JexIconSpec {
     required this.minInk,
     required this.maxInk,
     this.opticalCentreDy = 0,
+    this.continuousTurn = false,
   });
 
   final JexGlyphMotion motion;
@@ -47,6 +48,31 @@ class JexIconSpec {
   /// Vertical optical centre of the ink, in glyph units. A gauge sits above the
   /// box centre because its hub is the pivot, not the ink centroid.
   final double opticalCentreDy;
+
+  /// A rotor turns forever. Everything else that spins uses the stepped sweep.
+  final bool continuousTurn;
+
+  /// How far a secondary layer trails the primary, in milliseconds. Stated in
+  /// time, not as a cycle fraction, so a longer cycle does not turn a 48 ms
+  /// stagger into a 72 ms one.
+  static const double staggerMilliseconds = 48;
+
+  /// Longest cycle any glyph runs, used when a caller has no duration at hand.
+  static const double referenceCycleMilliseconds = 2400;
+
+  /// Deepest breath alpha. Applied to filled interiors only, so the outline that
+  /// carries the 3:1 boundary contrast never fades.
+  static const double breathFloor = .72;
+
+  /// Shallowest secondary breath alpha, one delay behind the primary.
+  static const double secondaryBreathFloor = .78;
+
+  /// A breath may not shrink the filled interior by more than this.
+  static const double breathScaleFloor = .97;
+
+  /// Stepped sweep for a non-rotor spin: four 90-degree legs per cycle.
+  static const int sweepSteps = 4;
+  static const Duration sweepLegDuration = Duration(milliseconds: 900);
 
   static const JexIconSpec battery = JexIconSpec(
     motion: JexGlyphMotion.breath,
@@ -83,6 +109,7 @@ class JexIconSpec {
     symmetry: 3,
     minInk: 0.26,
     maxInk: 0.37,
+    continuousTurn: true,
   );
   static const JexIconSpec speed = JexIconSpec(
     motion: JexGlyphMotion.sweep,
@@ -123,18 +150,100 @@ class JexIconSpec {
     JexAnimatedIconKind.generic => generic,
   };
 
-  /// Opacity for the breath effect at [progress]; 1 for everything else.
-  double opacityAt(double progress) {
-    if (motion != JexGlyphMotion.breath) return 1;
-    final phase = progress.isFinite ? progress.clamp(0.0, 1.0) : 0.0;
-    return .85 + .15 * (0.5 - 0.5 * math.cos(phase * 2 * math.pi));
+  /// Primary-layer opacity. Kept for the existing guards; equals
+  /// [layerOpacity] at layer 0.
+  double opacityAt(double progress) => layerOpacity(0, progress);
+
+  /// Phase a layer reads at, in cycles. A positive layer is staggered behind the
+  /// primary. On the peltier wave the layer is the arm index, so the six barbs
+  /// sit exactly one sixth of a cycle apart and a wave travels round the glyph.
+  double motionPhase(
+    int layer,
+    double progress, {
+    double cycleMilliseconds = referenceCycleMilliseconds,
+  }) {
+    final base = progress.isFinite ? progress % 1.0 : 0.0;
+    if (layer <= 0) return base;
+    if (motion == JexGlyphMotion.flow && symmetry == 6) {
+      return (base - layer / 6) % 1.0;
+    }
+    final safeCycle = cycleMilliseconds > 0
+        ? cycleMilliseconds
+        : referenceCycleMilliseconds;
+    return (base - layer * staggerMilliseconds / safeCycle) % 1.0;
   }
 
-  /// Whole-glyph rotation in radians for the spin effect.
+  /// Opacity multiplier for one layer at [progress].
+  double layerOpacity(
+    int layer,
+    double progress, {
+    double cycleMilliseconds = referenceCycleMilliseconds,
+  }) {
+    final phase = motionPhase(layer, progress, cycleMilliseconds: cycleMilliseconds);
+    switch (motion) {
+      case JexGlyphMotion.breath:
+        final floor = layer > 0 ? secondaryBreathFloor : breathFloor;
+        return 1 - (1 - floor) * (0.5 - 0.5 * math.cos(phase * 2 * math.pi));
+      case JexGlyphMotion.flow:
+        if (layer <= 0) return 1;
+        return .8 + .2 * (0.5 - 0.5 * math.cos(phase * 2 * math.pi));
+      case JexGlyphMotion.spin:
+        if (!continuousTurn || layer <= 0) return 1;
+        // Rotor highlight runs at three times the rotor so the blades read sharp.
+        return .78 + .22 * (0.5 - 0.5 * math.cos(phase * 6 * math.pi));
+      case JexGlyphMotion.none:
+      case JexGlyphMotion.sweep:
+      case JexGlyphMotion.pulse:
+        return 1;
+    }
+  }
+
+  /// Opacity for a stroked ink. A breath never touches a stroke, so the outline
+  /// keeps the accent at full strength and the 3:1 boundary contrast cannot fade.
+  double strokeOpacity(
+    int layer,
+    double progress, {
+    double cycleMilliseconds = referenceCycleMilliseconds,
+  }) {
+    if (motion == JexGlyphMotion.breath) return 1;
+    return layerOpacity(layer, progress, cycleMilliseconds: cycleMilliseconds);
+  }
+
+  /// Uniform scale for one layer at [progress]. Only a breath fill scales.
+  double layerScale(
+    int layer,
+    double progress, {
+    double cycleMilliseconds = referenceCycleMilliseconds,
+  }) {
+    if (motion != JexGlyphMotion.breath || layer > 0) return 1;
+    final phase = motionPhase(0, progress, cycleMilliseconds: cycleMilliseconds);
+    return 1 - (1 - breathScaleFloor) * (0.5 - 0.5 * math.cos(phase * 2 * math.pi));
+  }
+
+  /// Whole-glyph rotation in radians at [progress].
+  ///
+  /// A rotor turns continuously. Every other spin is a stepped sweep: four
+  /// 90-degree legs per cycle. A scheduled leg uses a symmetric ease, not a
+  /// spring, because a step response peaks at eight times its average rate; the
+  /// springs are reserved for motion a reading or a gesture interrupts.
   double rotationAt(double progress) {
     if (motion != JexGlyphMotion.spin) return 0;
     final phase = progress.isFinite ? progress % 1.0 : 0.0;
-    return phase * 2 * math.pi;
+    if (continuousTurn) return phase * 2 * math.pi;
+    final legPosition = phase * sweepSteps;
+    final step = legPosition.floor();
+    final legFraction = legPosition - step;
+    final radians = (step + _sweepEase(legFraction)) * (2 * math.pi / sweepSteps);
+    return radians % (2 * math.pi);
   }
 
+}
+
+/// Symmetric sinusoidal ease for a scheduled sweep leg. Peak rate is 1.571 times
+/// the average, so a 900 ms 90-degree leg peaks at about 157 deg/s: inside the
+/// 120..240 deg/s window. A cubic ease peaks at three times the average and a
+/// spring at eight, which is why neither is used for a scheduled leg.
+double _sweepEase(double fraction) {
+  final f = fraction.clamp(0.0, 1.0);
+  return .5 - .5 * math.cos(f * math.pi);
 }

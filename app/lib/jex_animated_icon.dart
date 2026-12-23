@@ -1372,6 +1372,7 @@ class _JexIconPainter extends CustomPainter {
     final spec = JexIconSpec.of(kind);
     final opacity = spec.opacityAt(progress).clamp(0.0, 1.0);
     final rotation = spec.rotationAt(progress);
+    final cycleMs = jexIconAnimationDuration(kind).inMilliseconds.toDouble();
     final scale = s / jexGlyphGrid;
     final tint = _tint;
     final detail = _detailTint;
@@ -1391,14 +1392,32 @@ class _JexIconPainter extends CustomPainter {
           : 0.0;
       for (final ink in jexGlyphInk(kind, _state)) {
         final path = jexGlyphPathAtSize(ink.path, s);
-        // Breathing touches filled interiors only. The outline keeps the accent at
-        // full strength, so a live glyph never loses its 3:1 boundary contrast.
-        final alpha = (ink.filled ? ink.alpha * opacity : ink.alpha).clamp(
-          0.0,
-          1.0,
-        );
+        // Every ink carries a choreography layer. A breath only dims and scales a
+        // filled interior, so the outline never loses its 3:1 boundary contrast;
+        // a flow or rotor wave travels through the staggered layers.
+        final layerAlpha = ink.filled
+            ? spec.layerOpacity(ink.layer, progress, cycleMilliseconds: cycleMs)
+            : spec.strokeOpacity(
+                ink.layer,
+                progress,
+                cycleMilliseconds: cycleMs,
+              );
+        final alpha = (ink.alpha * layerAlpha).clamp(0.0, 1.0);
         if (ink.filled) {
+          final inkScale = spec.layerScale(
+            ink.layer,
+            progress,
+            cycleMilliseconds: cycleMs,
+          );
+          if (inkScale != 1) {
+            final bounds = path.getBounds();
+            canvas.save();
+            canvas.translate(bounds.center.dx, bounds.center.dy);
+            canvas.scale(inkScale);
+            canvas.translate(-bounds.center.dx, -bounds.center.dy);
+          }
           canvas.drawPath(path, _fill(tint.withValues(alpha: tint.a * alpha)));
+          if (inkScale != 1) canvas.restore();
         } else {
           canvas.drawPath(
             path,
