@@ -11,15 +11,18 @@ Live Android Source Validation workflow SHA a2361774619212736490b72431ba13c12ee6
 | Build task | JE-COOLER-X-INDICATOR-DEBUG-001 — READY_AFTER_CODE_FULL_AND_EXACT_SHA_VALIDATION; one Debug APK only |
 | Package base | 74ef6e041581591a391ea504473e3c0cdaaf34e81a32382e7acae5ffcc09a0f2; tree 0284345c4e1ef9cd25f7e341874e0229dbebfeb181222081604f966aba177410 (386 entries; truncated=false) |
 | Task marker | BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001 is stored in the active checkpoint on the source trigger SHA |
-| Android Source Validation | Run 51369665142 / job 158710926010 FAILED on SHA 6a876663; SDK/dependencies/analyzer SUCCESS; one stale widget assertion failed |
-| Documentation Validation | Run 51369665232 / job 158710924327 SUCCESS on SHA 6a876663; all steps SUCCESS |
-| Debug gate | Run 51370294265 SKIPPED because Source Validation did not pass; no build or artifact produced |
+| Android Source Validation (interim) | Run 51370727326 / job 158714583466 SUCCESS on SHA 23f77ad; all steps including tests SUCCESS; formatter-gate amendment not yet present, so final gate pending |
+| Documentation Validation (interim) | Run 51370727387 / job 158714582953 SUCCESS on SHA 23f77ad; all steps SUCCESS; final formatter-amended SHA pending |
+| Debug gate | Run 51371222079 / job 158716320962 FAILED at pre-build exact-SHA check after main advanced to d9192e9; all Build/Verify/Upload/Round-trip steps SKIPPED; zero artifact. Do not repeat SHA 23f77ad trigger; one final-SHA trigger remains after both exact-SHA gates. |
 | Intermediate scaffold validation | Run 51368249014 / job 158706034675 FAILED on incomplete SHA dee1354c; constructor/test API defects repaired; consumed immutable, no artifact |
 | Exact-SHA source validation | Run 51369665142 / job 158710926010 FAILED on SHA 6a876663: SDK install/dependencies/analyzer SUCCESS; Flutter tests reported 440/441 pass, one stale widget assertion still expected direct disconnect. Record immutable; fresh SHA after assertion repair. |
-| Exact-SHA docs validation | Run 51369665232 / job 158710924327 SUCCESS on SHA 6a876663; all steps SUCCESS. |
-| Debug workflow | Run 51370294265 SKIPPED on SHA 6a876663 due Source Validation failure; no APK/artifact; no build task consumed. |
+| Exact-SHA docs validation | Run 51370727387 / job 158714582953 SUCCESS on SHA 23f77ad; all steps SUCCESS; final docs run after format amendment remains pending. |
+| Debug workflow | Run 51371222079 failed before build because current main no longer equaled event SHA 23f77ad; all build-related steps SKIPPED, no artifact. Old trigger consumed and not repeated; final-SHA trigger remains. |
 
 Home Bluetooth now routes to the guarded Connection modal in both link states. Connected mode shows the current user-facing device name and connected status, never starts discovery, and exposes one explicit Disconnect action. Disconnected discovery, permission handling, scanner arbitration and GATT/P1 handoff remain with the existing single owner. The ten-kind glyph geometry/motion baseline is preserved after code review because its 30 dp raster, 3:1 contrast and eight-phase dark/light goldens already exist; this increment revalidates those contracts rather than changing unrendered golden assets.
+
+
+Run 51370727326 completed SUCCESS after the stale Home action assertion was updated; the full Flutter suite and analyzer both succeeded. It is interim because it predates formatter amendment RECOVERY-JE-COOLER-X-FORMAT-GATE-001. Run 51371222079 failed at the exact-SHA preflight only; APK build phase was never entered. One separate task trigger is reserved for the final amended SHA only.
 
 No Release, signing, AAB, Firebase production deployment, Firmware, OTA, BLE hardware session, device test or physical operation. No dependency, lockfile, app identity, permission, secret/token or P1/BLE protocol change.
 

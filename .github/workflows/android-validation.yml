@@ -72,6 +72,16 @@ jobs:
           set -euo pipefail
           flutter --version
           flutter pub get --enforce-lockfile
+      - name: Dart format verification
+        working-directory: app
+        run: |
+          set -euo pipefail
+          dart format --output=none --set-exit-if-changed \
+            lib/connection_sheet.dart \
+            lib/dashboard_home_tab.dart \
+            lib/main.dart \
+            test/connection_sheet_test.dart \
+            test/widget_test.dart
       - name: Static analysis
         working-directory: app
         run: |

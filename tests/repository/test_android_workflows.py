@@ -193,5 +193,19 @@ class FlutterWorkflowTests(unittest.TestCase):
         self.assertIn('test "$(git rev-parse HEAD)" = "$SOURCE_SHA"', workflow)
         self.assertNotIn("| head -n1", workflow)
         self.assertIn('echo "docs_run=$DOC_RUN"', workflow)
+    def test_source_workflow_checks_format_for_every_changed_dart_file(self):
+        workflow = self.read(".github/workflows/android-validation.yml")
+        self.assertIn("- name: Dart format verification", workflow)
+        self.assertIn("dart format --output=none --set-exit-if-changed", workflow)
+        self.assertIn("working-directory: app", workflow)
+        for relative in (
+            "lib/connection_sheet.dart",
+            "lib/dashboard_home_tab.dart",
+            "lib/main.dart",
+            "test/connection_sheet_test.dart",
+            "test/widget_test.dart",
+        ):
+            with self.subTest(relative=relative):
+                self.assertIn(relative, workflow)
 if __name__ == "__main__":
     unittest.main()

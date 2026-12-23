@@ -30,3 +30,9 @@
 - SOURCE-INSPECTED: ten-kind geometry, motion specs, existing golden and raster test contracts, BLE scanner coordinator, modal lifecycle and current Home action.
 - TEST-VERIFIED / CI-VERIFIED: to be recorded only after the exact task SHA's jobs and steps reach terminal SUCCESS.
 - OWNER VISUAL ACCEPTANCE: remains separate; hosted goldens and APK integrity do not establish OEM/device rendering or real BLE behavior.
+
+## Interim CI history — 2026-12-23
+
+- Source Validation run 51370727326 / job 158714583466: SUCCESS on SHA 23f77ad094cc30a7aeb3a196c193207e73458a1290d4ac5b84f23d9951415954, all steps passed after the stale Home action test contract was repaired. This is interim evidence only because the later formatter-gate amendment was not yet present.
+- Documentation Validation run 51370727387 / job 158714582953: SUCCESS on the same interim SHA, all steps passed.
+- Debug preflight run 51371222079 / job 158716320962: FAILED at the exact checkout/event SHA comparison after main advanced to d9192e9555342309c70da41cbacf8d096c2b10d7f631aeb10c9ae842b9f46b5c. All APK build, verification, upload and round-trip steps were SKIPPED; no artifact exists. This trigger is not repeated. The non-publishing build operation was never entered; only a new event from the final fully validated source SHA may qualify.
