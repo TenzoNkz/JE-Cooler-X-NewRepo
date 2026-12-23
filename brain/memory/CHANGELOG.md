@@ -2,6 +2,16 @@
 
 Newest first. Each entry names the exact commit and the gate evidence behind it. Earlier history is in Git.
 
+## 2026-12-23 — `v1.4.3` published: premium icon and motion system (`83dbd82`)
+
+- Motion has a physical model. `app/lib/jex_motion.dart` holds three analytic spring tokens, settle 324 / 295 / 399 ms with overshoot 0 / 0.15 / 3.84 %, plus a retarget that carries velocity so a reversing sensor never snaps; 11 spring tests pin the values.
+- Choreography became visible: the breath moves 11.1 % of glyph ink mass while the outline stays at full strength, secondary ink trails by a fixed 48 ms, the peltier barbs form a one-sixth wave, the rotor highlight runs at three times the rotor, and the adaptive sweep walks four 90° legs at a peak 157 °/s. A spring leg measured 727 °/s and a cubic 299 °/s, both rejected against the spec's own 120–240 °/s window.
+- The status frame is now a painted continuous-curvature squircle: two shadows from one light direction, a 2.8 % luminance gradient, a top hairline and a corner edge correction, with the accent crossfade on the spring curve.
+- State changes acknowledge themselves: a link glyph confirms a connection change once and stops, a warning beats twice and holds instead of pulsing forever, and the shared dashboard colour transition uses the standard spring for both duration and curve, tied together by a token test. Reduced motion resolves all three instantly.
+- Motion is tested, not eyeballed: `app/test/jex_icon_phase_sheet_test.dart` adds 16 goldens covering eight phases of all ten glyphs in both themes, proves the phases distinguishable, and gates frame cost at p95 1.33 ms.
+- Gates: analyzer 0 errors / 0 warnings, suite 441 passed, Source Validation `51283773754`, Documentation Validation `51283773830`, Non-publishing Debug APK `51284214145`, release run `51285490405` SUCCESS on 19 steps with `isDraft=false assets=6`. Record in `docs/records/RELEASE_v1.4.3.md`.
+- Honest limits: the frame gate measures a whole frame rather than the painter alone, and owner-device visual acceptance (gate G9) is still NOT RUN.
+
 ## 2026-12-23 — `v1.4.2` published: one icon system, and no more drafts (`0ae713d`)
 
 - Icon system rework shipped: all ten status glyphs come from `app/lib/jex_icon_geometry.dart` plus `app/lib/jex_icon_spec.dart`, one 2.0-unit stroke, no blur inside a glyph, opaque light-mode ink. Measured core ink spans 16.8 % to 31.3 % instead of the audited 8.3 % to 35.4 %, theme drift at most 2.9 % relative, symmetry recall 1.000, rendered contrast 3.31:1 or better in both themes.
