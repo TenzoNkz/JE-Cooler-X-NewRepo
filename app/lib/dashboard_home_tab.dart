@@ -295,7 +295,7 @@ extension _DashboardHomeTabBuilder on _DashboardScreenState {
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: color),
       duration: colorTransitionDuration,
-      curve: Curves.easeInOutCubic,
+      curve: const JexSpringCurve(),
       builder: (context, animatedColor, child) {
         final indicatorColor = animatedColor ?? color;
         // Light mode resolves one accent family per metric: the tile and glyph reach

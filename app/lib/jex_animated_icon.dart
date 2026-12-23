@@ -13,6 +13,7 @@ import 'dart:ui' as ui;
 
 import 'jex_icon_geometry.dart';
 import 'jex_icon_spec.dart';
+import 'jex_motion.dart';
 
 import 'package:flutter/material.dart';
 
@@ -608,6 +609,7 @@ class _JexAnimatedIconState extends State<JexAnimatedIcon>
   late final AnimationController speedLevelTransitionController;
   late final AnimationController indicatorLevelTransitionController;
   late final AnimationController warningTransitionController;
+  late final AnimationController ackController;
   double _warningFromLevel = 0.0;
   double _warningTargetLevel = 0.0;
   double _frostFromIntensity = .24;
@@ -644,15 +646,37 @@ class _JexAnimatedIconState extends State<JexAnimatedIcon>
   );
 
   double _currentIndicatorLevel() {
-    final t = Curves.easeInOutCubic.transform(
+    final t = const JexSpringCurve().transform(
       indicatorLevelTransitionController.value,
     );
     return _indicatorLevelFrom +
         (_indicatorLevelTarget - _indicatorLevelFrom) * t;
   }
 
+  /// Kinds whose motion is a one-shot acknowledgement rather than a loop: a link
+  /// glyph confirms the moment the link changes and is still afterwards.
+  bool get _usesAck =>
+      JexIconSpec.of(widget.kind).motion == JexGlyphMotion.none;
+
+  double get _ackProgress {
+    if (!_usesAck) return 1;
+    return jexSpring(
+      ackController.value * jexSpringSettle(JexSpringToken.expressive),
+      JexSpringToken.expressive,
+    );
+  }
+
+  void _playAck() {
+    if (_reduceMotion) {
+      ackController.stop();
+      ackController.value = 1;
+      return;
+    }
+    ackController.forward(from: 0);
+  }
+
   double _currentWarningLevel() {
-    final t = Curves.easeInOutCubic.transform(
+    final t = const JexSpringCurve().transform(
       warningTransitionController.value,
     );
     return _warningFromLevel + (_warningTargetLevel - _warningFromLevel) * t;
@@ -1068,6 +1092,10 @@ class _JexAnimatedIconState extends State<JexAnimatedIcon>
       vsync: this,
       duration: const Duration(milliseconds: 280),
     )..value = 1;
+    ackController = AnimationController(
+      vsync: this,
+      duration: jexSpringSettleDuration(JexSpringToken.expressive),
+    )..value = 1;
     speedLevelTransitionController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
@@ -1088,6 +1116,7 @@ class _JexAnimatedIconState extends State<JexAnimatedIcon>
         widget.connected != oldWidget.connected) {
       _retargetWarningLevel(widget.connected && widget.warning);
     }
+    if (widget.connected != oldWidget.connected && _usesAck) _playAck();
     if (widget.active != oldWidget.active) {
       if (widget.active) {
         _fanCoasting = false;
@@ -1219,6 +1248,7 @@ class _JexAnimatedIconState extends State<JexAnimatedIcon>
     speedLevelTransitionController.dispose();
     indicatorLevelTransitionController.dispose();
     warningTransitionController.dispose();
+    ackController.dispose();
     super.dispose();
   }
 
@@ -1234,6 +1264,7 @@ class _JexAnimatedIconState extends State<JexAnimatedIcon>
           speedLevelTransitionController,
           indicatorLevelTransitionController,
           warningTransitionController,
+          ackController,
         ]),
         builder: (_, __) {
           final frostT = Curves.easeInOutCubic.transform(
@@ -1269,6 +1300,7 @@ class _JexAnimatedIconState extends State<JexAnimatedIcon>
               frostIntensityOverride: frostIntensity,
               frostParticleCountOverride: frostParticleCount,
               warningStrength: _currentWarningLevel(),
+              ack: _ackProgress,
               valueKnown: widget.valueKnown,
               fanCoasting: _fanCoasting,
               lightTheme: widget.lightTheme,
@@ -1301,6 +1333,9 @@ class _JexIconPainter extends CustomPainter {
   final Color lightSurfaceColor;
   final Color lightOutlineColor;
 
+  /// One-shot acknowledgement progress: 0 at the state change, 1 at rest.
+  final double ack;
+
   const _JexIconPainter({
     required this.kind,
     required this.color,
@@ -1312,6 +1347,7 @@ class _JexIconPainter extends CustomPainter {
     required this.frostIntensityOverride,
     required this.frostParticleCountOverride,
     required this.warningStrength,
+    this.ack = 1,
     required this.valueKnown,
     required this.fanCoasting,
     this.voltageBoltGeometry,
@@ -1373,6 +1409,8 @@ class _JexIconPainter extends CustomPainter {
     final opacity = spec.opacityAt(progress).clamp(0.0, 1.0);
     final rotation = spec.rotationAt(progress);
     final cycleMs = jexIconAnimationDuration(kind).inMilliseconds.toDouble();
+    final ackAlpha = spec.ackAlpha(ack);
+    final ackScale = spec.ackScale(ack);
     final scale = s / jexGlyphGrid;
     final tint = _tint;
     final detail = _detailTint;
@@ -1383,12 +1421,26 @@ class _JexIconPainter extends CustomPainter {
       canvas.rotate(rotation);
       canvas.translate(-s / 2, -s / 2);
     }
+    if (ackScale != 1) {
+      canvas.translate(s / 2, s / 2);
+      canvas.scale(ackScale);
+      canvas.translate(-s / 2, -s / 2);
+    }
 
     if (kind == JexAnimatedIconKind.voltage) {
-      _paintVoltage(canvas, s, scale, tint, detail, opacity);
+      _paintVoltage(
+        canvas,
+        s,
+        scale,
+        tint.withValues(alpha: tint.a * ackAlpha),
+        detail.withValues(alpha: detail.a * ackAlpha),
+        opacity,
+      );
     } else {
       final warningWeight = warningStrength.isFinite
-          ? warningStrength.clamp(0.0, 1.0).toDouble() * .45
+          ? warningStrength.clamp(0.0, 1.0).toDouble() *
+                .45 *
+                JexIconSpec.warningBeat(progress)
           : 0.0;
       for (final ink in jexGlyphInk(kind, _state)) {
         final path = jexGlyphPathAtSize(ink.path, s);
@@ -1402,7 +1454,7 @@ class _JexIconPainter extends CustomPainter {
                 progress,
                 cycleMilliseconds: cycleMs,
               );
-        final alpha = (ink.alpha * layerAlpha).clamp(0.0, 1.0);
+        final alpha = (ink.alpha * layerAlpha * ackAlpha).clamp(0.0, 1.0);
         if (ink.filled) {
           final inkScale = spec.layerScale(
             ink.layer,

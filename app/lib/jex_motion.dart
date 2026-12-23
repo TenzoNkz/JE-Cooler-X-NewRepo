@@ -126,7 +126,9 @@ double jexSpringSettle(JexSpringToken token, {double tolerance = .01}) {
 
 /// Settle time as a [Duration], for scheduling a transition.
 Duration jexSpringSettleDuration(JexSpringToken token, {double tolerance = .01}) =>
-    Duration(microseconds: (jexSpringSettle(token, tolerance: tolerance) * 1e6).round());
+    Duration(
+      milliseconds: (jexSpringSettle(token, tolerance: tolerance) * 1000).ceil(),
+    );
 
 /// Retargeting response that keeps both position and velocity continuous.
 ///

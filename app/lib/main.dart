@@ -75,6 +75,7 @@ import 'p1_telemetry_contract.dart';
 import 'p1_command_contract.dart';
 import 'p1_ack_waiters.dart';
 import 'jex_design_tokens.dart';
+import 'jex_motion.dart';
 
 import 'app_bootstrap.dart';
 import 'app_root.dart';

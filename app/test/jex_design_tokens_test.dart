@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jexfyz_cooler/jex_design_tokens.dart';
+import 'package:jexfyz_cooler/jex_motion.dart';
 
 void main() {
   group('JEX semantic ColorScheme roles', () {
@@ -78,7 +79,13 @@ void main() {
       () {
         expect(
           JexMotionTokens.dashboardStateTransition,
-          const Duration(milliseconds: 210),
+          const Duration(milliseconds: 295),
+        );
+        // The shared duration is the standard spring's own settle, so the timing
+        // and the curve can never drift into two different animations.
+        expect(
+          JexMotionTokens.dashboardStateTransition,
+          jexSpringSettleDuration(JexSpringToken.standard),
         );
         expect(
           JexMotionTokens.dashboardReducedMotionTransition,

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'jex_design_tokens.dart';
+import 'jex_motion.dart';
 
 /// The established Dashboard surface treatment shared by control and temperature tabs.
 class JexDashboardCard extends StatelessWidget {
@@ -66,8 +67,8 @@ class JexDashboardTabTransition extends StatelessWidget {
     return AnimatedSwitcher(
       duration: duration,
       reverseDuration: duration,
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      switchInCurve: const JexSpringCurve(),
+      switchOutCurve: const JexSpringCurve(JexSpringToken.standard),
       layoutBuilder: (currentChild, previousChildren) => Stack(
         alignment: Alignment.topCenter,
         children: [

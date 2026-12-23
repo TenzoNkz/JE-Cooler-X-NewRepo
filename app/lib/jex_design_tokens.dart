@@ -28,7 +28,9 @@ abstract final class JexLayoutTokens {
 /// 210 ms follows the approved control/state motion range; 90 ms is the existing
 /// reduced-motion fallback used by Dashboard tab transitions.
 abstract final class JexMotionTokens {
-  static const Duration dashboardStateTransition = Duration(milliseconds: 210);
+  /// Standard spring settle for the analytic spring used by every dashboard state
+  /// change. Kept as a duration so implicit animations can share one timing.
+  static const Duration dashboardStateTransition = Duration(milliseconds: 295);
   static const Duration dashboardReducedMotionTransition = Duration(
     milliseconds: 90,
   );

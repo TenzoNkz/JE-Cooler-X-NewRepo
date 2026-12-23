@@ -70,6 +70,33 @@ class JexIconSpec {
   /// A breath may not shrink the filled interior by more than this.
   static const double breathScaleFloor = .97;
 
+  /// Alpha a one-shot acknowledgement starts from. The mark stays readable and
+  /// settles to full strength, so an acknowledgement is never a flicker.
+  static const double ackFloorAlpha = .78;
+
+  /// Scale a one-shot acknowledgement starts from.
+  static const double ackFloorScale = .94;
+
+  /// Emphasis of a warning: two beats, then a steady hold. A warning that flashes
+  /// forever is noise; a warning that beats twice and holds is a report.
+  static double warningBeat(double progress) {
+    final phase = progress.isFinite ? progress % 1.0 : 0.0;
+    if (phase >= .5) return 1;
+    return .75 + .25 * math.cos(phase * 8 * math.pi);
+  }
+
+  /// Alpha for a one-shot acknowledgement, 0..1.
+  double ackAlpha(double ack) {
+    final t = ack.isFinite ? ack.clamp(0.0, 1.0) : 1.0;
+    return ackFloorAlpha + (1 - ackFloorAlpha) * t;
+  }
+
+  /// Scale for a one-shot acknowledgement, 0..1.
+  double ackScale(double ack) {
+    final t = ack.isFinite ? ack.clamp(0.0, 1.0) : 1.0;
+    return ackFloorScale + (1 - ackFloorScale) * t;
+  }
+
   /// Stepped sweep for a non-rotor spin: four 90-degree legs per cycle.
   static const int sweepSteps = 4;
   static const Duration sweepLegDuration = Duration(milliseconds: 900);
