@@ -47,5 +47,35 @@ class DesignPurityTests(unittest.TestCase):
         self.assertIn("homeMetricIconFrameSize", home)
 
 
+class BluetoothPopupContractTests(unittest.TestCase):
+    def test_home_bluetooth_always_opens_the_connection_modal(self):
+        home = read("app/lib/dashboard_home_tab.dart")
+        self.assertIn("onPressed: _showBluetoothMenu", home)
+        self.assertNotIn("onPressed: connected ? _disconnect", home)
+
+        main = read("app/lib/main.dart")
+        start = main.index("void _showBluetoothMenu() {")
+        end = main.index("Future<void> _prepareManualConnectionSheet()", start)
+        popup = main[start:end]
+        for required in (
+            "syncing",
+            "_bleConnecting",
+            "isConnectionHandoffActive",
+            "openManualSheet()",
+            "connected: connected",
+            "connectedDeviceName:",
+            "onDisconnect: _disconnect",
+            "onScan: _startScanFromSheet",
+            ".whenComplete(_finishManualConnectionSheet)",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, popup)
+
+        sheet = read("app/lib/connection_sheet.dart")
+        self.assertIn("if (mounted && !widget.connected) unawaited(_requestScan());", sheet)
+        self.assertIn("if (!mounted || widget.connected || _scanRequestInFlight) return;", sheet)
+        self.assertIn("if (widget.connected)", sheet)
+        self.assertIn("connection-disconnect", sheet)
+
 if __name__ == "__main__":
     unittest.main()

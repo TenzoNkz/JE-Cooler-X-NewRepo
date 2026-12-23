@@ -204,3 +204,7 @@ ten kinds.
 
 Not proven here: anything the owner must see on a device (G9), and any Android,
 Firmware, hardware or physical-safety gate. Those are separate.
+
+## Execution revalidation — 2026-12-23
+
+The active popup-restoration package re-audited the ten-kind renderer and preserves its measured visual baseline: ten dedicated geometry builders, layered per-kind motion, 30 dp glyph / 42 dp frame, 3:1 boundary contrast guard, and the eight-phase dark/light atlas and phase sheets. No generic loop was added to Bluetooth or Generic; Bluetooth continues to acknowledge a connection change once and then rest. Geometry and golden assets are intentionally unchanged in this interaction-only increment so the existing raster evidence remains authoritative; the full Flutter golden and raster suite must pass again on the package source SHA. Owner-installed Android/OEM appearance remains a separate review gate.

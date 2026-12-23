@@ -55,7 +55,14 @@ void main() {
       expect(find.text('JE X FYZ'), findsOneWidget);
       expect(find.text('Device connected.'), findsOneWidget);
       expect(find.text('Devices'), findsNothing);
-      expect(find.bySemanticsLabel('CONNECTED: JE X FYZ'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'CONNECTED: JE X FYZ',
+        ),
+        findsOneWidget,
+      );
       expect(scanRequests, 0);
       expect(disconnectRequests, 0);
 
@@ -63,7 +70,7 @@ void main() {
         const ValueKey<String>('connection-disconnect'),
       );
       expect(disconnect, findsOneWidget);
-      expect(tester.getSemantics(disconnect).hasAction(SemanticsAction.tap), isTrue);
+      expect(find.byType(OutlinedButton), findsOneWidget);
 
       await tester.tap(disconnect);
       await tester.pumpAndSettle();

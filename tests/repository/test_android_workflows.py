@@ -89,7 +89,7 @@ class FlutterWorkflowTests(unittest.TestCase):
     def test_debug_workflow_verifies_exact_source_sha_and_tree(self):
         workflow = self.read(".github/workflows/android-debug-apk.yml")
         self.assertIn('test "$HEAD_SHA" = "$SOURCE_SHA"', workflow)
-        self.assertIn('echo "tree=$(git rev-parse "$HEAD_SHA^{tree}")"', workflow)
+        self.assertIn('echo "tree=$(git rev-parse "$SOURCE_SHA^{tree}")"', workflow)
 
     def test_android_manifest_declares_the_established_services_and_permissions(self):
         manifest = self.read("app/android/app/src/main/AndroidManifest.xml")
@@ -180,5 +180,18 @@ class FlutterWorkflowTests(unittest.TestCase):
             self.assertLessEqual(int(value), 5)
 
 
+    def test_debug_workflow_requires_the_exact_task_marker_and_both_same_sha_gates(self):
+        workflow = self.read(".github/workflows/android-debug-apk.yml")
+        marker = "BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001"
+        self.assertIn(marker, workflow)
+        self.assertIn("github.event.workflow_run.head_commit.message", workflow)
+        self.assertIn('git show "$SOURCE_SHA:brain/operations/CHAT_TRANSFER.md"', workflow)
+        self.assertIn("JE Cooler X — Documentation Validation", workflow)
+        self.assertIn("and .head_sha == $sha", workflow)
+        self.assertIn('all($matches[0].steps[]; .conclusion == "success")', workflow)
+        self.assertIn('test "$LIVE_MAIN_SHA" = "$SOURCE_SHA"', workflow)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$SOURCE_SHA"', workflow)
+        self.assertNotIn("| head -n1", workflow)
+        self.assertIn('echo "docs_run=$DOC_RUN"', workflow)
 if __name__ == "__main__":
     unittest.main()

@@ -105,3 +105,11 @@ Local UI gates, run on the exact commit before any build:
 A layout that overflows at 320 dp with 200% text is a failure, not a cosmetic
 issue. Rows use a minimum height instead of a fixed height so the user's font
 scale is never clipped.
+
+## Current Flutter status-indicator and Bluetooth popup acceptance
+
+For BRAIN-JE-COOLER-X-INDICATOR-POPUP-001, run dependency resolution with flutter pub get --enforce-lockfile, Dart formatting, flutter analyze --no-fatal-infos, the complete flutter test --reporter expanded suite, repository layout/inventory/Markdown and Python contract checks on one exact source SHA. The suite includes all ten 30 dp glyphs in dark/light mode, 8 deterministic phases, Home/atlas and phase-sheet goldens, raster bounds/optical-centre/stroke/contrast guards, motion/state gates, reduced-motion and ticker lifecycle.
+
+The connected Connection modal test must prove the active platform device name and connected status are exposed accessibly, no scan is requested on open, no disconnect occurs on open, and the explicit Disconnect control invokes the existing callback once. The Home Bluetooth action must route to the modal in either link state. Disconnected scan/permission handling, handoff guards, scanner arbitration and modal-close cleanup remain regression-tested; no second scanner owner is permitted.
+
+The Debug workflow is a separate non-publishing phase. It may build only when the triggering Source Validation commit contains the exact checkpoint marker BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001, the matching Android Source Validation and Documentation Validation jobs and every step are SUCCESS on that same SHA, and the current main head is still the event SHA. Unrelated Source Validation runs must not build an APK. Build output must remain exactly one app-debug.apk, application ID com.horizontalzzz.jexfyz.debug, minimum size 1 MB, with recorded APK/archive hashes and an independent byte-for-byte round trip. No Release or signing gate is implied.

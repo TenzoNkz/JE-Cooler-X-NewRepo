@@ -281,3 +281,7 @@ plus paint plus harness — so it cannot claim a painter-only number. The measur
 of 1.33 ms already sits inside the intended paint budget with the harness included;
 the assertion uses a 16 ms ceiling because frame timing in a shared CI VM is noisy and
 a tight assertion would fail for machine reasons rather than for the code.
+
+## Execution revalidation — Bluetooth entry-point restoration — 2026-12-23
+
+Restoring the Home Connection modal does not change the glyph's motion model. Bluetooth remains a one-shot acknowledgement on a confirmed link transition, not a continuous loop. Opening or closing the modal is not itself a BLE state transition and must not start an animation or scan while connected. Reduced-motion behavior and all ten per-kind choreography/state gates remain unchanged and are revalidated by the existing widget, phase-sheet and state-change tests.

@@ -82,6 +82,7 @@ import 'app_root.dart';
 import 'app_security.dart';
 import 'app_settings.dart';
 import 'connection_scan_coordinator.dart';
+import 'connection_scan_state.dart';
 import 'connection_sheet.dart';
 import 'dashboard_shared_components.dart';
 import 'dashboard_display_menu.dart';
@@ -3635,6 +3636,13 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: JexFixedScalePage(
               compactUi: true,
               child: ConnectionSheetContent(
+                connected: connected,
+                connectedDeviceName: connectionDeviceDisplayName(
+                  advertisedName: '',
+                  platformName: device?.platformName ?? '',
+                  fallback: JexText.of('device', appLanguageNotifier.value),
+                ),
+                onDisconnect: _disconnect,
                 onScan: _startScanFromSheet,
                 onConnect: _connect,
                 onDeviceSelected:

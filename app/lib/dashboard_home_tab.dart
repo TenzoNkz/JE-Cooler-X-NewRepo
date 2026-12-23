@@ -42,15 +42,10 @@ extension _DashboardHomeTabBuilder on _DashboardScreenState {
                           width: 48,
                           height: 48,
                         ),
-                        tooltip: connected
-                            ? JexText.of(
-                                'disconnect',
-                                appLanguageNotifier.value,
-                              )
-                            : JexText.of(
-                                'bluetooth',
-                                appLanguageNotifier.value,
-                              ),
+                        tooltip: JexText.of(
+                          'bluetooth',
+                          appLanguageNotifier.value,
+                        ),
                         icon: JexAnimatedIcon(
                           kind: JexAnimatedIconKind.bluetooth,
                           color: connected
@@ -64,7 +59,7 @@ extension _DashboardHomeTabBuilder on _DashboardScreenState {
                             stateActive: true,
                           ),
                         ),
-                        onPressed: connected ? _disconnect : _showBluetoothMenu,
+                        onPressed: _showBluetoothMenu,
                       ),
                     ),
                   ),

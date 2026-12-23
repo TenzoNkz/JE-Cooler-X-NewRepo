@@ -7,6 +7,25 @@ Canonical Parent Master Prompt Standard: `brain/operations/MASTER_PROMPT_STANDAR
 DEC-BRAIN-031 local Agent preface: repository-bound prompt/state are `brain/operations/AI_AGENT_MASTER_PROMPT.md` and `AI_AGENT_SESSION_STATE.md`; CHAT_CREATED=false; SESSION_STATUS=NOT STARTED; PROMPT_COUNTER=0; ACTIVE_MODE=NONE. Internal modes share one local Agent chat; existing ChatGPT role starters and all active task history remain unchanged. No Agent chat is created by this package. DEC-BRAIN-032 role budgets: `Diskusi!` 10 owner messages; `Eksekusi Code Full!` and `Eksekusi Build App!` 5 with 4/5 WARNING and 5/5 LIMIT REACHED; counters are never reset, truncated or borrowed.
 
 <!-- ACTIVE_CHECKPOINT_START -->
+## Current Parent execution — BRAIN-JE-COOLER-X-INDICATOR-POPUP-001
+
+- Authority: Brain-Memory READY package BRAIN-JE-COOLER-X-INDICATOR-POPUP-001, consuming exactly one coordinated Parent work order.
+- Repository: TenzoNkz/JE-Cooler-X-NewRepo / main. Package baseline: 74ef6e041581591a391ea504473e3c0cdaaf34e81a32382e7acae5ffcc09a0f2; recursive tree 386 entries; truncated=false.
+- CODE_WORK_PACKAGE: JE-COOLER-X-INDICATOR-REWORK-001 — source/UI implementation, docs and repository-contract work.
+- BUILD_APP_TASK: JE-COOLER-X-INDICATOR-DEBUG-001 — exactly one non-publishing Debug APK, only after exact-SHA Docs + Android Source Validation SUCCESS.
+- CODE_FULL_PHASE: implementation and regression coverage prepared; exact-SHA source/docs gates pending.
+- SOURCE_VALIDATION: the first test-first scaffold run failed and is preserved below; the complete implementation source SHA has not yet been validated.
+- DOCUMENTATION_VALIDATION: NOT RUN for the complete implementation source SHA.
+- DEBUG_BUILD: READY_AFTER_CODE_FULL_AND_EXACT_SHA_VALIDATION; no trigger consumed for this task.
+- Intermediate Source Validation run 51368249014 / job 158706034675 on scaffold SHA dee1354c9d9a30fa5223169eaa52e3cf4971c8655a482e5a43498da35b37bb91: FAILED during compile because the test-first scaffold referenced constructor parameters not yet present in source and used an unsupported SemanticsNode.hasAction test API.
+- Recovery: add the connected-state constructor fields and UI implementation, remove the unsupported semantics method assertion, and validate only the complete new source SHA. The failed scaffold run is consumed immutable history; it produced no artifact and is not retried.
+- The marker below is the required exact task marker on the triggering source SHA. The workflow additionally requires the matching commit message marker, both exact-SHA validation jobs and all steps SUCCESS, and current main == event SHA.
+BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001
+- Owner visual/device acceptance remains outstanding after hosted validation. No BLE device, hardware or physical test.
+- Release v1.4.3 is immutable. No Release, signing, AAB, publication, Firmware, OTA, secrets/tokens, app identity, dependencies, permissions or P1/BLE protocol changes.
+
+## Historical active checkpoint records — immutable
+
 ## Parent execution package — BRAIN-JE-LOGOS-UNBLOCK-002
 
 - Current native successor source revision: `6564110e6eb80c523015d0e6eeff9123851e158a4ecd0d342b5e29f9c29e74e9`.

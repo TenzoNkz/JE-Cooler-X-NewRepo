@@ -63,3 +63,7 @@ Settings and known-device metadata use SharedPreferences. Local usage records ar
 The reducer applies a strict allowlist to P1 keys that it maps into device state. Unknown keys are ignored without mutating raw telemetry or freshness timestamps; the decoder/parser can still parse generic key/value lines for protocol-level inspection.
 
 `PROTOCOL` and `BLE_SESSION` are control metadata used to validate the SYNC handshake; they are not persisted as sensor telemetry. A line-level event cannot use those keys to mark a device session ready.
+
+## Connected Bluetooth modal
+
+DashboardScreen remains the only BLE/GATT and P1 session owner. The Home Bluetooth action always enters the existing guarded _showBluetoothMenu modal route. ConnectionSheetContent receives a read-only connected-state snapshot, a user-facing platform/advertised device name and an explicit disconnect callback. In connected mode it renders status and the active device without subscribing to scan results or requesting discovery; only the explicit Disconnect control invokes the existing state-owner callback. In disconnected mode the same widget retains the existing manual scan/permission flow and device-selection handoff. The scan coordinator, _connect, GATT teardown and P1 session lifecycle remain unchanged. Closing the modal continues through _finishManualConnectionSheet; passive rediscovery remains guarded by connected and therefore does not scan while the link is active.

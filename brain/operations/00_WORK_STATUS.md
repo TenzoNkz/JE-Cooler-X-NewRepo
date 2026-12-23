@@ -1,3 +1,21 @@
+## Active Parent execution — BRAIN-JE-COOLER-X-INDICATOR-POPUP-001
+
+| Field | State |
+|---|---|
+| Parent package | BRAIN-JE-COOLER-X-INDICATOR-POPUP-001 — READY consumed by Parent Eksekusi |
+| Code task | JE-COOLER-X-INDICATOR-REWORK-001 — implementation prepared; exact-SHA source/docs gates pending |
+| Build task | JE-COOLER-X-INDICATOR-DEBUG-001 — READY_AFTER_CODE_FULL_AND_EXACT_SHA_VALIDATION; one Debug APK only |
+| Package base | 74ef6e041581591a391ea504473e3c0cdaaf34e81a32382e7acae5ffcc09a0f2; tree 0284345c4e1ef9cd25f7e341874e0229dbebfeb181222081604f966aba177410 (386 entries; truncated=false) |
+| Task marker | BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001 is stored in the active checkpoint on the source trigger SHA |
+| Android Source Validation | NOT RUN for the complete task source SHA |
+| Documentation Validation | NOT RUN for the complete task source SHA |
+| Debug artifact | NOT BUILT for this task; old artifact/run belongs to 83dbd82 and is not reused |
+| Intermediate validation | Run 51368249014 / job 158706034675 FAILED on incomplete test-first scaffold SHA dee1354c; exact compile errors recovered; consumed immutable, no artifact |
+
+Home Bluetooth now routes to the guarded Connection modal in both link states. Connected mode shows the current user-facing device name and connected status, never starts discovery, and exposes one explicit Disconnect action. Disconnected discovery, permission handling, scanner arbitration and GATT/P1 handoff remain with the existing single owner. The ten-kind glyph geometry/motion baseline is preserved after code review because its 30 dp raster, 3:1 contrast and eight-phase dark/light goldens already exist; this increment revalidates those contracts rather than changing unrendered golden assets.
+
+No Release, signing, AAB, Firebase production deployment, Firmware, OTA, BLE hardware session, device test or physical operation. No dependency, lockfile, app identity, permission, secret/token or P1/BLE protocol change.
+
 ## Current baseline — Flutter successor (DEC-BRAIN-033) — 2026-12-21
 
 The first-party App in this repository is Dart/Flutter under `app/`. Every Kotlin/Jetpack Compose section below is historical evidence for tasks 001–004 and no longer describes the current source tree.

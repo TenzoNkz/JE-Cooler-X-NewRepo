@@ -18,7 +18,8 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.event == 'push'
+      github.event.workflow_run.event == 'push' &&
+      contains(github.event.workflow_run.head_commit.message, 'BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001')
     runs-on: ubuntu-24.04
     env:
       GIT_CONFIG_COUNT: "1"
@@ -33,7 +34,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Resolve exact successful Source Validation SHA
+      - name: Verify exact task marker and same-SHA Docs and Source gates
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,13 +46,57 @@ jobs:
           test "$SOURCE_BRANCH" = "main"
           HEAD_SHA="$(git rev-parse HEAD)"
           test "$HEAD_SHA" = "$SOURCE_SHA"
-          echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
-          echo "tree=$(git rev-parse "$HEAD_SHA^{tree}")" >> "$GITHUB_OUTPUT"
-          JOB="$(gh api "repos/${{ github.repository }}/actions/runs/$SOURCE_RUN/jobs" \
-            --jq 'select(.jobs[]? | .name == "validate" and .conclusion == "success") | .jobs[] | select(.name == "validate") | .id' | head -n1)"
-          test -n "$JOB"
+          git show "$SOURCE_SHA:brain/operations/CHAT_TRANSFER.md" | grep -Fxq 'BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001'
+          SOURCE_JOBS="$(gh api "repos/${{ github.repository }}/actions/runs/$SOURCE_RUN/jobs")"
+          SOURCE_JOB="$(printf '%s' "$SOURCE_JOBS" | jq -r '
+            [.jobs[] | select(.name == "validate")] as $matches
+            | if ($matches | length) == 1
+              and $matches[0].conclusion == "success"
+              and all($matches[0].steps[]; .conclusion == "success")
+              then $matches[0].id else empty end')"
+          test -n "$SOURCE_JOB"
+          DOC_RUN=""
+          for attempt in $(seq 1 80); do
+            RUNS="$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$SOURCE_SHA&per_page=100")"
+            DOC_RUN="$(printf '%s' "$RUNS" | jq -r --arg sha "$SOURCE_SHA" '
+              [.workflow_runs[] | select(.name == "JE Cooler X — Documentation Validation"
+                and .head_sha == $sha and .head_branch == "main"
+                and .event == "push" and .conclusion == "success")]
+              | sort_by(.created_at) | last | .id // empty')"
+            if [ -n "$DOC_RUN" ]; then break; fi
+            DOC_PENDING="$(printf '%s' "$RUNS" | jq -r --arg sha "$SOURCE_SHA" '
+              [.workflow_runs[] | select(.name == "JE Cooler X — Documentation Validation"
+                and .head_sha == $sha and .head_branch == "main" and .event == "push"
+                and (.status == "queued" or .status == "in_progress"))] | length')"
+            DOC_FAILED="$(printf '%s' "$RUNS" | jq -r --arg sha "$SOURCE_SHA" '
+              [.workflow_runs[] | select(.name == "JE Cooler X — Documentation Validation"
+                and .head_sha == $sha and .head_branch == "main"
+                and .event == "push" and .status == "completed")] | length')"
+            if [ "$DOC_PENDING" -eq 0 ] && [ "$DOC_FAILED" -gt 0 ]; then
+              echo "::error::Documentation Validation did not succeed on the exact source SHA."
+              exit 1
+            fi
+            sleep 15
+          done
+          test -n "$DOC_RUN"
+          DOC_JOBS="$(gh api "repos/${{ github.repository }}/actions/runs/$DOC_RUN/jobs")"
+          DOC_JOB="$(printf '%s' "$DOC_JOBS" | jq -r '
+            [.jobs[] | select(.name == "validate")] as $matches
+            | if ($matches | length) == 1
+              and $matches[0].conclusion == "success"
+              and all($matches[0].steps[]; .conclusion == "success")
+              then $matches[0].id else empty end')"
+          test -n "$DOC_JOB"
+          git fetch origin +refs/heads/main:refs/remotes/origin/main
+          LIVE_MAIN_SHA="$(git rev-parse refs/remotes/origin/main)"
+          test "$LIVE_MAIN_SHA" = "$SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse "$SOURCE_SHA^{tree}")" >> "$GITHUB_OUTPUT"
           echo "source_run=$SOURCE_RUN" >> "$GITHUB_OUTPUT"
-          echo "source_job=$JOB" >> "$GITHUB_OUTPUT"
+          echo "source_job=$SOURCE_JOB" >> "$GITHUB_OUTPUT"
+          echo "docs_run=$DOC_RUN" >> "$GITHUB_OUTPUT"
+          echo "docs_job=$DOC_JOB" >> "$GITHUB_OUTPUT"
       - name: Set up JDK 17
         uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:

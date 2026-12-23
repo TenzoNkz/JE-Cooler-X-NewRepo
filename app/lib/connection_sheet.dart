@@ -12,12 +12,15 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import 'app_settings.dart' show JexText, appLanguageNotifier;
+import 'app_settings.dart' show AppLanguage, JexText, appLanguageNotifier;
 import 'connection_scan_state.dart';
 import 'jex_animated_glyph.dart';
 import 'jex_design_tokens.dart';
 
 class ConnectionSheetContent extends StatefulWidget {
+  final bool connected;
+  final String connectedDeviceName;
+  final Future<void> Function() onDisconnect;
   final Future<bool> Function() onScan;
   final Future<void> Function(BluetoothDevice device) onConnect;
   final VoidCallback onDeviceSelected;
@@ -26,6 +29,9 @@ class ConnectionSheetContent extends StatefulWidget {
   final String serviceUuid;
 
   const ConnectionSheetContent({
+    required this.connected,
+    required this.connectedDeviceName,
+    required this.onDisconnect,
     required this.onScan,
     required this.onConnect,
     required this.onDeviceSelected,
@@ -62,7 +68,7 @@ class _ConnectionSheetContentState extends State<ConnectionSheetContent>
     unawaited(_refreshStatus());
     _startStatusRefresh();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_requestScan());
+      if (mounted && !widget.connected) unawaited(_requestScan());
     });
   }
 
@@ -93,7 +99,7 @@ class _ConnectionSheetContentState extends State<ConnectionSheetContent>
   }
 
   Future<void> _requestScan() async {
-    if (!mounted || _scanRequestInFlight) return;
+    if (!mounted || widget.connected || _scanRequestInFlight) return;
     setState(() {
       _scanAttempted = true;
       _scanRequestInFlight = true;
@@ -228,6 +234,10 @@ class _ConnectionSheetContentState extends State<ConnectionSheetContent>
   }
 
   Future<void> _tapBluetooth() async {
+    if (widget.connected) {
+      await widget.onOpenBluetoothSettings();
+      return;
+    }
     if (_bluetoothDenied) {
       // Explicit user action retries the Nearby Devices permission request.
       // Never redirect to App Settings merely because the previous request was denied.
@@ -327,181 +337,281 @@ class _ConnectionSheetContentState extends State<ConnectionSheetContent>
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 8, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    JexText.of('devices', lang),
-                    style: TextStyle(
-                      color: scheme.jexMutedForeground,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
+          if (widget.connected)
+            Expanded(child: _connectedPanel(lang: lang, scheme: scheme)),
+          if (!widget.connected) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 8, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      JexText.of('devices', lang),
+                      style: TextStyle(
+                        color: scheme.jexMutedForeground,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 40,
-                    height: 40,
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 40,
+                      height: 40,
+                    ),
+                    tooltip: JexText.of('scan', lang),
+                    onPressed: _requestScan,
+                    icon: JexAnimatedGlyph(
+                      icon: PhosphorIconsRegular.arrowClockwise,
+                      color: const Color(0xFF5C9DFF),
+                      size: 22,
+                    ),
                   ),
-                  tooltip: JexText.of('scan', lang),
-                  onPressed: _requestScan,
-                  icon: JexAnimatedGlyph(
-                    icon: PhosphorIconsRegular.arrowClockwise,
-                    color: const Color(0xFF5C9DFF),
-                    size: 22,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: StreamBuilder<bool>(
-              stream: FlutterBluePlus.isScanning,
-              initialData: FlutterBluePlus.isScanningNow,
-              builder: (context, scanSnapshot) {
-                final pluginScanning =
-                    scanSnapshot.data ?? FlutterBluePlus.isScanningNow;
-                return StreamBuilder<List<ScanResult>>(
-                  key: ValueKey<int>(_scanGeneration),
-                  stream: FlutterBluePlus.onScanResults,
-                  initialData: const [],
-                  builder: (context, snapshot) {
-                    final filtered = (snapshot.data ?? const <ScanResult>[])
-                        .where((r) {
-                          final serviceMatch = r.advertisementData.serviceUuids
-                              .any(
-                                (uuid) =>
-                                    uuid.toString().toLowerCase() ==
-                                    widget.serviceUuid,
-                              );
-                          final name = r.device.platformName
-                              .trim()
-                              .toLowerCase();
-                          final advName = r.advertisementData.advName
-                              .trim()
-                              .toLowerCase();
-                          return serviceMatch ||
-                              name == 'je x fyz' ||
-                              advName == 'je x fyz';
-                        })
-                        .toList();
+            Expanded(
+              child: StreamBuilder<bool>(
+                stream: FlutterBluePlus.isScanning,
+                initialData: FlutterBluePlus.isScanningNow,
+                builder: (context, scanSnapshot) {
+                  final pluginScanning =
+                      scanSnapshot.data ?? FlutterBluePlus.isScanningNow;
+                  return StreamBuilder<List<ScanResult>>(
+                    key: ValueKey<int>(_scanGeneration),
+                    stream: FlutterBluePlus.onScanResults,
+                    initialData: const [],
+                    builder: (context, snapshot) {
+                      final filtered = (snapshot.data ?? const <ScanResult>[])
+                          .where((r) {
+                            final serviceMatch = r.advertisementData.serviceUuids
+                                .any(
+                                  (uuid) =>
+                                      uuid.toString().toLowerCase() ==
+                                      widget.serviceUuid,
+                                );
+                            final name = r.device.platformName
+                                .trim()
+                                .toLowerCase();
+                            final advName = r.advertisementData.advName
+                                .trim()
+                                .toLowerCase();
+                            return serviceMatch ||
+                                name == 'je x fyz' ||
+                                advName == 'je x fyz';
+                          })
+                          .toList();
 
-                    if (filtered.isEmpty) {
-                      final permissionRequired =
-                          _bluetoothDenied || _locationDenied;
-                      final bluetoothUnavailable =
-                          _adapterState != BluetoothAdapterState.on ||
-                          (locationRequired && !_locationServiceEnabled);
-                      final scanning =
-                          !_scanAttempted ||
-                          _scanRequestInFlight ||
-                          pluginScanning;
-                      final errorKey = snapshot.hasError
-                          ? 'scanFailed'
-                          : _scanErrorKey;
-                      final messageKey = connectionScanEmptyStateMessageKey(
-                        permissionRequired: permissionRequired,
-                        bluetoothUnavailable: bluetoothUnavailable,
-                        scanning: scanning,
-                        errorKey: errorKey,
-                      );
-                      final unavailable =
-                          permissionRequired || bluetoothUnavailable;
-                      final failed = errorKey == 'scanFailed';
+                      if (filtered.isEmpty) {
+                        final permissionRequired =
+                            _bluetoothDenied || _locationDenied;
+                        final bluetoothUnavailable =
+                            _adapterState != BluetoothAdapterState.on ||
+                            (locationRequired && !_locationServiceEnabled);
+                        final scanning =
+                            !_scanAttempted ||
+                            _scanRequestInFlight ||
+                            pluginScanning;
+                        final errorKey = snapshot.hasError
+                            ? 'scanFailed'
+                            : _scanErrorKey;
+                        final messageKey = connectionScanEmptyStateMessageKey(
+                          permissionRequired: permissionRequired,
+                          bluetoothUnavailable: bluetoothUnavailable,
+                          scanning: scanning,
+                          errorKey: errorKey,
+                        );
+                        final unavailable =
+                            permissionRequired || bluetoothUnavailable;
+                        final failed = errorKey == 'scanFailed';
 
-                      return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            JexAnimatedGlyph(
-                              icon: unavailable || failed
-                                  ? PhosphorIconsRegular.bluetoothSlash
-                                  : PhosphorIconsRegular.bluetooth,
-                              color: unavailable
-                                  ? btColor
-                                  : failed
-                                  ? scheme.error
-                                  : const Color(0xFF5C9DFF),
-                              size: 32,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              JexText.of(messageKey, lang),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: failed
+                        return Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              JexAnimatedGlyph(
+                                icon: unavailable || failed
+                                    ? PhosphorIconsRegular.bluetoothSlash
+                                    : PhosphorIconsRegular.bluetooth,
+                                color: unavailable
+                                    ? btColor
+                                    : failed
                                     ? scheme.error
-                                    : scheme.jexMutedForeground,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                    : const Color(0xFF5C9DFF),
+                                size: 32,
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            FilledButton.icon(
-                              onPressed: unavailable || scanning
-                                  ? null
-                                  : _requestScan,
-                              icon: JexAnimatedGlyph(
-                                icon: PhosphorIconsRegular.arrowClockwise,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .jexAccentForeground,
-                                size: 16,
+                              const SizedBox(height: 8),
+                              Text(
+                                JexText.of(messageKey, lang),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: failed
+                                      ? scheme.error
+                                      : scheme.jexMutedForeground,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                              label: Text(JexText.of('scan', lang)),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
+                              const SizedBox(height: 10),
+                              FilledButton.icon(
+                                onPressed: unavailable || scanning
+                                    ? null
+                                    : _requestScan,
+                                icon: JexAnimatedGlyph(
+                                  icon: PhosphorIconsRegular.arrowClockwise,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .jexAccentForeground,
+                                  size: 16,
+                                ),
+                                label: Text(JexText.of('scan', lang)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
 
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(8, 2, 8, 12),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, __) => Divider(
-                        color: scheme.jexOutline.withValues(alpha: .55),
-                        height: 1,
-                      ),
-                      itemBuilder: (_, index) {
-                        final result = filtered[index];
-                        final displayName = connectionDeviceDisplayName(
-                          advertisedName: result.advertisementData.advName,
-                          platformName: result.device.platformName,
-                          fallback: JexText.of('device', lang),
-                        );
-                        return ListTile(
-                          dense: true,
-                          leading: JexAnimatedGlyph(
-                            icon: PhosphorIconsRegular.bluetooth,
-                            color: const Color(0xFF63E6BE),
-                            size: 19,
-                          ),
-                          title: Text(
-                            displayName,
-                            style: TextStyle(
-                              color: scheme.jexForeground,
-                              fontWeight: FontWeight.w800,
+                      return ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(8, 2, 8, 12),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, __) => Divider(
+                          color: scheme.jexOutline.withValues(alpha: .55),
+                          height: 1,
+                        ),
+                        itemBuilder: (_, index) {
+                          final result = filtered[index];
+                          final displayName = connectionDeviceDisplayName(
+                            advertisedName: result.advertisementData.advName,
+                            platformName: result.device.platformName,
+                            fallback: JexText.of('device', lang),
+                          );
+                          return ListTile(
+                            dense: true,
+                            leading: JexAnimatedGlyph(
+                              icon: PhosphorIconsRegular.bluetooth,
+                              color: const Color(0xFF63E6BE),
+                              size: 19,
                             ),
-                          ),
-                          onTap: () async {
-                            if (!context.mounted) return;
-                            widget.onDeviceSelected();
-                            Navigator.pop(context);
-                            await widget.onConnect(result.device);
-                          },
-                        );
-                      },
-                    );
-                  },
-                );
-              },
+                            title: Text(
+                              displayName,
+                              style: TextStyle(
+                                color: scheme.jexForeground,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            onTap: () async {
+                              if (!context.mounted) return;
+                              widget.onDeviceSelected();
+                              Navigator.pop(context);
+                              await widget.onConnect(result.device);
+                            },
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _connectedPanel({
+    required AppLanguage lang,
+    required ColorScheme scheme,
+  }) {
+    final displayName = widget.connectedDeviceName.trim().isEmpty
+        ? JexText.of('device', lang)
+        : widget.connectedDeviceName.trim();
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: '${JexText.of('connected', lang)}: $displayName',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: scheme.jexElevatedSurface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: scheme.jexOutline),
+              ),
+              child: Row(
+                children: [
+                  JexAnimatedGlyph(
+                    icon: PhosphorIconsRegular.bluetooth,
+                    color: const Color(0xFF63E6BE),
+                    size: 30,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          JexText.of('connected', lang),
+                          style: TextStyle(
+                            color: const Color(0xFF63E6BE),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          displayName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: scheme.jexForeground,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          JexText.of('bluetoothConnected', lang),
+                          style: TextStyle(
+                            color: scheme.jexMutedForeground,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('connection-disconnect'),
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  await widget.onDisconnect();
+                },
+                icon: const Icon(Icons.bluetooth_disabled, size: 18),
+                label: Text(JexText.of('disconnect', lang)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: scheme.error,
+                  side: BorderSide(color: scheme.error.withValues(alpha: .65)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
