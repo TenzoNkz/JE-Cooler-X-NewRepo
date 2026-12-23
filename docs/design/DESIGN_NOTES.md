@@ -614,4 +614,18 @@ The latest published App package is Build #167 / Actions run `44510421466` / job
 
 The old guard was too weak to catch any of this: it asserted only ink above 5 %, centre within 1.5 dp, no clipping and a contrast floor. The replacement adds per-glyph ink bands, minimum stroke weight, theme parity, rotational symmetry and pairwise state distinction across the whole state space, so a live `5V` rail can never again rasterise like "not connected".
 
-Implementation is staged in four phases in section 8 of the spec, each ending green. Until the owner answers the three open choices in section 9, the recommended defaults stand and nothing in the App changes.
+**Status update 2026-12-23: IMPLEMENTED.** The owner answered `Eksekusi! Lakukan semuanya yang terbaik!`, which also settles the three open choices in section 9 (stroke-only family, two opposing arcs with a centre knob for Adaptive, keep `generic` with the neutral ring).
+
+What changed in the App:
+
+- `app/lib/jex_icon_geometry.dart` (new, 365 lines) holds the ink geometry for all ten kinds on the 24-unit grid, with one 2.0-unit primary stroke and a 1.75-unit detail stroke.
+- `app/lib/jex_icon_spec.dart` (new, 140 lines) holds the per-kind contract: motion effect, rotational symmetry, ink band and optical centre.
+- `_JexIconPainter` now builds its ink list from the geometry module. Every per-kind hand-drawn branch, every `MaskFilter` blur, the eight `_drawGlow`-style helpers, the tick fan on the gauge and the empty `generic` branch are gone.
+- Breathing now touches filled interiors only. A glyph outline keeps its accent at full strength, so the 3:1 boundary contrast cannot fade at the dimmest phase of the loop, and light-mode fills are painted opaque instead of 92 % alpha.
+- The unknown-voltage state keeps a legible 70 % outline instead of 55 %.
+
+Measured result on the implementation commit, dark / light core ink: battery 29.6/29.4, hotside 23.0/23.0, voltage 20.8/20.7, adaptive 17.5/17.0, peltier 26.3/26.2, fan 31.3/31.5, speed 19.0/19.0, led 16.8/16.7, bluetooth 21.0/20.9, generic 22.1/21.8. Family spread 2.0x instead of 4.3x, theme drift at most 2.9 % relative, symmetry recall 1.000 for all folded motifs, rendered contrast 5.39..12.28:1 dark and 3.31..4.13:1 light.
+
+Two permanent guards now hold the line. `app/test/jex_glyph_ink_guard_test.dart` rasterises every glyph at 30 dp in both themes plus a 90 dp parity pass, and asserts keyline, ink band, optical centre, solidity, contrast, symmetry, resolution parity, the closed six-effect motion vocabulary and the four-way voltage state distinction. `app/test/jex_home_glyph_guard_test.dart` keeps the Home tile, thermal ramp and row-typography guards it already had.
+
+Not claimed: the owner's visual verdict (gate G9) and every Android, Firmware, hardware and physical-safety gate. Full evidence table in section 10 of `docs/design/ICON_SYSTEM.md`.
