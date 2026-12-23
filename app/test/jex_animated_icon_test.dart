@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:jexfyz_cooler/jex_animated_glyph.dart';
 import 'package:jexfyz_cooler/jex_animated_icon.dart';
+import 'package:jexfyz_cooler/jex_icon_geometry.dart';
+import 'package:jexfyz_cooler/jex_icon_spec.dart';
 import 'package:jexfyz_cooler/jex_design_tokens.dart';
 
 void main() {
@@ -175,40 +178,41 @@ void main() {
               matchesGoldenFile(Uri.parse('je-home-metric://${kind.name}')),
             );
           }
+          const glyphSize = JexLayoutTokens.homeMetricIconGlyphSize;
           for (final kind in metricKinds) {
             final bounds = boundsByKind[kind]!;
+            final spec = JexIconSpec.of(kind);
+            // One keyline family: the long side fills the 24-unit grid, the short
+            // side stays wide enough to read, and nothing touches the 30 dp edge.
+            final longSide = math.max(bounds.width, bounds.height);
+            final shortSide = math.min(bounds.width, bounds.height);
             expect(
-              bounds.width,
-              inInclusiveRange(7.0, JexLayoutTokens.homeMetricIconGlyphSize),
+              longSide,
+              inInclusiveRange(18 * glyphSize / jexGlyphGrid, glyphSize - 1),
               reason: kind.name,
             );
             expect(
-              bounds.height,
-              inInclusiveRange(7.0, JexLayoutTokens.homeMetricIconGlyphSize),
+              shortSide,
+              greaterThanOrEqualTo(8 * glyphSize / jexGlyphGrid),
               reason: kind.name,
             );
             expect(bounds.left, greaterThanOrEqualTo(0), reason: kind.name);
             expect(bounds.top, greaterThanOrEqualTo(0), reason: kind.name);
-            expect(
-              bounds.right,
-              lessThanOrEqualTo(JexLayoutTokens.homeMetricIconGlyphSize),
-              reason: kind.name,
-            );
-            expect(
-              bounds.bottom,
-              lessThanOrEqualTo(JexLayoutTokens.homeMetricIconGlyphSize),
-              reason: kind.name,
-            );
+            expect(bounds.right, lessThanOrEqualTo(glyphSize), reason: kind.name);
+            expect(bounds.bottom, lessThanOrEqualTo(glyphSize), reason: kind.name);
             expect(
               bounds.center.dx,
-              closeTo(JexLayoutTokens.homeMetricIconGlyphSize / 2, 2.4),
+              closeTo(glyphSize / 2, 1.2),
               reason: kind.name,
             );
-            // The half-dial hub sits below the glyph centre so its raster is centred;
-            // a 30 dp box must hold the whole dial with room to spare.
+            // The gauge keeps its documented optical centre above the box centre;
+            // every other glyph is centred on the grid.
             expect(
               bounds.center.dy,
-              closeTo(JexLayoutTokens.homeMetricIconGlyphSize / 2, 2.4),
+              closeTo(
+                glyphSize / 2 + spec.opticalCentreDy * glyphSize / jexGlyphGrid,
+                1.2,
+              ),
               reason: kind.name,
             );
           }
@@ -230,28 +234,34 @@ void main() {
     final bounds = bolt.getBounds();
     // Taller than wide: the 26 dp Home glyph must read as a bolt, not a paper plane.
     expect(bounds.width, lessThan(bounds.height));
-    expect(bounds.width / size, closeTo(.46, .0001));
-    expect(bounds.height / size, closeTo(.86, .0001));
+    // The contour lives on the 24-unit grid: 10.8 x 18.8 units of ink.
+    expect(bounds.width / size, closeTo(10.8 / 24, .0001));
+    expect(bounds.height / size, closeTo(18.8 / 24, .0001));
     expect(bounds.center.dx / size, closeTo(.5, .0005));
-    expect(bounds.center.dy / size, closeTo(.49, .0005));
+    expect(bounds.center.dy / size, closeTo(.5, .0005));
 
     final source = File('lib/jex_animated_icon.dart').readAsStringSync();
+    final geometry = File('lib/jex_icon_geometry.dart').readAsStringSync();
     final painterStart = source.indexOf(
       'class _JexIconPainter extends CustomPainter {',
     );
     final painter = source.substring(painterStart);
-    final voltageStart = painter.indexOf('case JexAnimatedIconKind.voltage:');
-    final voltageEnd = painter.indexOf(
-      'case JexAnimatedIconKind.adaptive:',
-      voltageStart,
-    );
+    final voltageStart = painter.indexOf('void _paintVoltage(');
+    final voltageEnd = painter.indexOf('void _drawEdgePulse(');
+    expect(voltageStart, isNonNegative);
+    expect(voltageEnd, greaterThan(voltageStart));
     final voltage = painter.substring(voltageStart, voltageEnd);
     // The accent climbs the bolt with the selected rail, and an unknown reading stays
     // hollow instead of borrowing the 5V look.
-    expect(voltage, contains('canvas.clipPath(bolt)'));
+    expect(geometry, contains('Path jexVoltageBoltUnitPath()'));
+    expect(
+      voltage,
+      contains('final bolt = voltageBoltGeometry?.path ?? jexVoltageBoltPath(s);'),
+    );
     expect(voltage, contains('ui.Gradient.linear('));
-    expect(voltage, contains('final energised = safeLevel > .001;'));
-    expect(voltage, contains('_drawVoltageEdgePulse('));
+    expect(voltage, contains('if (!valueKnown)'));
+    expect(voltage, contains('_drawEdgePulse('));
+    expect(source, contains('jexVoltageEdgePulsePath('));
     expect(source, isNot(contains('jexVoltageBoltCorePath')));
     expect(source, isNot(contains('jexVoltageEnergyPulsePath')));
   });

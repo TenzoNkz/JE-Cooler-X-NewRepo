@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jexfyz_cooler/app_settings.dart';
 import 'package:jexfyz_cooler/jex_animated_glyph.dart';
 import 'package:jexfyz_cooler/jex_animated_icon.dart';
+import 'package:jexfyz_cooler/jex_icon_spec.dart';
+import 'package:jexfyz_cooler/jex_icon_geometry.dart';
 import 'package:jexfyz_cooler/jex_design_tokens.dart';
 import 'package:jexfyz_cooler/main.dart';
 
@@ -436,9 +438,17 @@ void main() {
           closeTo(_glyphDp / 2, _centreToleranceDp),
           reason: '$reason is off centre horizontally: ${metrics.bounds}',
         );
+        // The gauge keeps its documented optical centre above the box centre
+        // (ICON_SYSTEM.md section 6); every other glyph is centred on the grid.
         expect(
           metrics.bounds.center.dy,
-          closeTo(_glyphDp / 2, _centreToleranceDp),
+          closeTo(
+            _glyphDp / 2 +
+                JexIconSpec.of(sample.kind).opticalCentreDy *
+                    _glyphDp /
+                    jexGlyphGrid,
+            _centreToleranceDp,
+          ),
           reason: '$reason is off centre vertically: ${metrics.bounds}',
         );
         expect(
