@@ -1,3 +1,17 @@
+## Premium icon and motion upgrade — 2026-12-23
+
+**Status: IMPLEMENTED in source; source validation, Flutter suite and goldens pass. Owner-device visual acceptance is pending (gate G9).** The owner called the icons "lumayan" and asked for professional-designer motion, then authorised execution. Authority lives in `DEC-JE-002-PREMIUM_ICON_MOTION.md`, thresholds in `ICON_MOTION_PREMIUM_SPEC.md`, and the implemented vocabulary in `ICON_SYSTEM.md`. Every earlier geometry, contrast, voltage-state, localization and reduced-motion contract stays in force.
+
+What changed, in measured terms:
+
+1. **Motion has a physical model.** Three analytic spring tokens replace ad-hoc curves: settle 324 / 295 / 399 ms and overshoot 0 / 0.15 / 3.84 %, with a retarget that carries velocity so a reversing sensor never snaps. The shared dashboard colour transition uses the standard token for both duration and curve, tied together by a token test.
+2. **The motion was too small to see.** The breath moved glyph mass by 0.0006; it now moves 11.1 % while the outline keeps full strength, so 3:1 boundary contrast survives the deepest phase. The adaptive sweep drifted at 16.7 °/s; it now walks four 90° legs and peaks at 157 °/s. Secondary layers trail by exactly 48 ms, the peltier barbs form a one-sixth wave, and the rotor highlight runs at three times the rotor.
+3. **The frame became a material.** A painted superellipse squircle replaces the rounded rectangle: two shadows from one light direction, a 2.8 % luminance gradient, a top hairline, and an edge corrected so corners do not read heavier than straight runs.
+4. **State changes acknowledge themselves once.** A link glyph confirms a connection change with one spring acknowledgement and then stays still; a warning beats twice and holds. Reduced motion resolves both instantly, and nothing leaves a ticker running.
+5. **Motion is tested, not eyeballed.** Sixteen goldens capture eight phases of all ten glyphs in both themes, the phases are proven distinct so the sheet cannot pass as one still image, and a frame-cost gate keeps a 30 dp glyph at p95 1.33 ms.
+
+Rejected on evidence: a spring-driven 90° sweep leg measured 727 °/s and a cubic ease 299 °/s, both outside the spec's own 120–240 °/s window, so scheduled legs use a sinusoidal ease.
+
 ## Owner-directed Home Voltage indicator legibility correction — 2026-12-22
 
 **Status: IMPLEMENTED; source validation and Flutter goldens pass. Owner-device visual acceptance is pending a fresh capture from a signed build.** The owner asked for a UI review with the Voltage indicator as the priority, then said "perbaiki semuanya". This entry supersedes the Voltage-specific colour mapping, bolt silhouette, fill treatment and the inner-filament pulse language recorded on 2026-12-02 and 2026-12-09; the 30 dp glyph / 42 dp frame / 45 dp row geometry, connected-and-known-value motion gate, reduced-motion handling, controller lifecycle and every non-Voltage icon stay in force.

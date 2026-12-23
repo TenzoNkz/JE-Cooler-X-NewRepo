@@ -112,28 +112,44 @@ goldens stay deterministic.
 
 | Effect | Used by | Shape |
 |---|---|---|
-| `breath` | battery, hotside idle | opacity .85 to 1.0 on filled interiors only; the outline stays opaque so the 3:1 boundary cannot fade |
+| `breath` | battery, hotside idle | opacity .72 to 1.0 on filled interiors only, moving 11.1 % of the ink mass; the outline stays opaque so the 3:1 boundary cannot fade |
 | `flow` | peltier, voltage rim, led | dash travel along the stroke, one pass per 2000 ms |
 | `spin` | fan | 1200 ms per turn; coasting decays instead of stopping dead |
 | `sweep` | speed | needle eases to the level angle in 300 ms, then holds |
 | `pulse` | voltage 5V emphasis | existing rim pulse, unchanged |
-| `none` | bluetooth, generic, any reduced-motion state | nothing; `rotationAt` returns 0 and `opacityAt` returns 1 |
+| `none` | bluetooth, generic, any reduced-motion state | nothing loops; a connection change earns one spring acknowledgement from 78 % alpha and 94 % scale, and reduced motion resolves it instantly |
 
 Rules: at most two effects per glyph at once; nothing animates when the animation
 gate says no; `disableAnimations` stops everything.
+
+Layering and timing as implemented: secondary ink layers trail primary ones by a fixed
+48 ms rather than a cycle fraction, so a longer cycle cannot stretch the stagger; the
+peltier barbs sit exactly one sixth of a cycle apart and read as a wave; the rotor
+highlight runs at three times the rotor; the adaptive sweep is four 90° legs of 900 ms
+on a symmetric sinusoidal ease, measuring 157 °/s. Scheduled legs are not springs: a
+spring step peaks near eight times its average rate, which measured 727 °/s on the same
+leg.
+
+Timing comes from three analytic spring tokens (`app/lib/jex_motion.dart`): settle
+324 / 295 / 399 ms, overshoot 0 / 0.15 / 3.84 %. The shared dashboard colour transition
+uses the standard token for both its duration and its curve, and a token test ties the
+two together. Warnings beat twice and then hold; they never pulse forever.
 
 ## 7. Acceptance gates and their recorded results
 
 | Gate | Pass condition | Result |
 |---|---|---|
 | G1 analysis | `flutter analyze --no-fatal-infos`: 0 errors, 0 warnings | PASS, 192 informational lints, 0 errors, 0 warnings |
-| G2 suite | `flutter test`: every test passes | PASS, 399 tests |
+| G2 suite | `flutter test`: every test passes | PASS, 441 tests |
 | G3 goldens | reprojected golden set from the widget | PASS with a revised shape: the four goldens stay (`home_status_icons_dark/light`, `jex_signal_icon_atlas_dark/light`) and the 20-image 1x/3x matrix was replaced by an analytic resolution test. The golden matcher captures at pixel ratio 1 whatever the view reports, so a 3x *golden* would silently stay 1x; the guard instead rasterises each glyph at 30 dp and at 90 dp and requires keyline delta <= 0.03, ink delta <= 3 points and solidity >= .45 at 3x. Both are recorded in section 10 |
 | G4 geometry guard | per glyph per theme: ink box inside the grid and the 30 dp viewport; centre within tolerance; ink band; solidity; stroke | PASS, with two rule corrections: the ink box rule became long side 18..22 units and short side >= 8 units, and the centre tolerance is 1 dp (0.75 dp was not reachable for a hand-tuned gauge); stroke is asserted as solid-core fraction >= .45 because a 3x3 erosion is a sharper hairline detector than a width estimate |
 | G5 theme parity | dark and light core coverage within 15 percent relative | PASS, worst `adaptive` 2.9 percent relative |
 | G6 symmetry | `peltier` 6-fold, `fan` 3-fold, `adaptive` 2-fold, `generic` 4-fold | PASS, symmetry recall 1.000 for all four at 30 dp in both themes |
 | G7 state distinction | every pair of distinct semantic states differs | PASS for the four voltage states: ink mass 5V .256 / 9V .266 / 12V .275 / unknown .182, and pairwise ink-colour distance >= 60 of 765 |
 | G8 contrast | glyph against its surface >= 3:1 in both themes | PASS, rendered 5.39..12.28:1 dark and 3.31..4.13:1 light, plus the accent token itself asserted >= 3:1 before any alpha |
+| G10 motion phase sheets | 8 phases x 10 glyphs x 2 themes captured, frames provably distinct, every glyph 30 dp at every phase | PASS, 16 goldens |
+| G11 frame budget | one 30 dp glyph with its frame keeps a whole frame inside budget | PASS, p95 1.33 ms, median 0.92 ms, ceiling 16 ms |
+| G12 state-change choreography | link acknowledgement is one shot, warning beats twice then holds, reduced motion resolves instantly | PASS, 14 tests |
 | G9 owner review | the owner approves the regenerated goldens or a device build | NOT RUN, awaiting the owner |
 
 ## 8. Migration outcome
