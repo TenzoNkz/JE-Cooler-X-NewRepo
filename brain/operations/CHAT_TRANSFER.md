@@ -120,6 +120,16 @@ BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001
 - Artifact ID/name: 17419226715 / je-cooler-x-debug-63102b3078c582667acb9498912ac7cc69dec23c2d28ec1a644027d909e485d7.
 - Artifact archive size/SHA-256: 19649968 bytes / e61edb8f0382b0a6cb36fa87204bcd3624813d550a49c747ec24b641565bc0c2.
 - Artifact round trip: exactly one APK downloaded; APK size and SHA-256 matched; byte-for-byte cmp SUCCESS.
+
+## DEC-BRAIN-028 recovery-scope amendment — RECOVERY-JE-COOLER-X-FORMAT-GATE-001
+
+- Evidence/root cause: live `.github/workflows/android-validation.yml` SHA `a2361774619212736490b72431ba13c12ee6fa49996985475afb44935cac3daa` has locked dependency resolution, `flutter analyze --no-fatal-infos`, full Flutter tests and whitespace checks, but no Dart formatting command. Package acceptance explicitly requires formatter validation, so formatter completion is currently unproven.
+- Necessary scope addition: repository `TenzoNkz/JE-Cooler-X-NewRepo`, exact path `.github/workflows/android-validation.yml`, operation `WRITE — add one `Dart format verification` step on the existing Flutter 3.50.3 SDK, running from `app/`: `dart format --output=none --set-exit-if-changed lib/connection_sheet.dart lib/dashboard_home_tab.dart lib/main.dart test/connection_sheet_test.dart test/widget_test.dart`. No other workflow line, trigger, secret, SDK version, permissions, concurrency, environment, or job dependency may change.
+- Purpose: make the package-mandated Dart formatter a real exact-SHA CI gate over every Dart file changed by this task, before static analysis and tests. Formatter mismatch must fail closed rather than silently rewrite source.
+- Regression evidence: existing Android Source Validation exact-SHA workflow tests; add a repository Python contract asserting this step, exact file list, and fail-closed options; require future Source Validation job to show the format step SUCCESS on the final source SHA.
+- Risk/rollback: limited to rejecting unformatted Dart sources; no runtime behavior, dependencies, generated files, APK configuration, or BLE state changes. Rollback is deletion of this one step if it causes an unrelated toolchain failure, only by a separately committed and revalidated scope amendment.
+- Exclusions: no Release/signing, AAB, publication, Firebase secret/config, firmware, OTA, BLE hardware, permission/app ID/protocol, dependency or lockfile work. The current in-progress Source run is on prior SHA `23f77ad094cc30a7aeb3a196c193207e73458a1290d4ac5b84f23d9951415954`; it remains immutable history and its Debug trigger must not be reused. The new workflow-path commit will invalidate its current-main build precondition; only the final post-amendment SHA may qualify for the single Debug task.
+- Authorization: this amendment adds only the one exact path and operation above to the active Parent package; all existing allowlisted paths and package objective remain unchanged. Commit and read back this amendment before writing `.github/workflows/android-validation.yml`.
 <!-- ACTIVE_CHECKPOINT_END -->
 
 ## Flutter reversion — current stage record — 2026-12-21

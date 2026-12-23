@@ -1,3 +1,7 @@
+## RECOVERY-JE-COOLER-X-FORMAT-GATE-001 — DEC-BRAIN-028 scope amendment
+
+Live Android Source Validation workflow SHA a2361774619212736490b72431ba13c12ee6fa49996985475afb44935cac3daa did not execute Dart formatting. Package acceptance requires formatter evidence. Authorized one-path addition: `.github/workflows/android-validation.yml` — add a fail-closed `dart format --output=none --set-exit-if-changed` step for the five changed Dart source/test files using the pinned Flutter SDK; add a repository contract test. No other workflow or build behavior changes. Amendment is recorded in the active CHAT_TRANSFER checkpoint and must be committed/read back before that path is modified.
+
 ## Active Parent execution — BRAIN-JE-COOLER-X-INDICATOR-POPUP-001
 
 | Field | State |
