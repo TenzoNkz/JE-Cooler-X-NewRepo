@@ -40,6 +40,37 @@ DEC-BRAIN-031 local Agent preface: repository-bound prompt/state are `brain/oper
 - Explicit exclusions: no new workflow file; no dependency/lockfile, package, app identity, permissions, BLE/GATT/P1, telemetry, safety, Firmware, OTA, hardware, emulator/device or physical-operation changes; no Release/signing/AAB/store/Firebase production work; no files outside the five exact paths above.
 - Gate: commit and read back this amendment first. Only then may the workflow/test/documentation edits be made. The temporary golden export commit must omit `BUILD_APP_TASK=JE-COOLER-X-INDICATOR-DEBUG-001`; the exact Build marker is reserved for the final code+golden commit after V2 render files have been independently inspected and committed. No consumed run `51371771552`, `51372143603`, or `51371222079` may be retriggered.
 
+
+### DEC-BRAIN-028 recovery-scope amendment — RECOVERY-JE-ICON-V2-GOLDEN-ASSETS-003
+
+- State: RECORDED / AUTHORIZED before any golden PNG write. Base Child main: `16216d9fe6ec78698e8fed0f3c7f748aa841637dcec1396fd2e94d929b816806`; exact root tree object: `fdb83892e749e2da7a8fb86972cb450c81a90da97d31e85f42b20a80dda8e109`; complete recursive listing: 388 entries, `truncated=false`.
+- Root cause: the active Parent package acceptance explicitly requires refreshed Home and atlas goldens plus eight-or-more deterministic phases in both themes, but its exact path list does not include the existing binary golden assets. The current 20 PNGs are therefore adjacent paths and require this explicit amendment before modification.
+- Exact binary paths authorized for MODIFY only (20 existing files; no create/delete/rename):
+  - `app/test/goldens/home_status_icons_dark.png`
+  - `app/test/goldens/home_status_icons_light.png`
+  - `app/test/goldens/icon_phase_sheet_dark_0.png`
+  - `app/test/goldens/icon_phase_sheet_dark_1.png`
+  - `app/test/goldens/icon_phase_sheet_dark_2.png`
+  - `app/test/goldens/icon_phase_sheet_dark_3.png`
+  - `app/test/goldens/icon_phase_sheet_dark_4.png`
+  - `app/test/goldens/icon_phase_sheet_dark_5.png`
+  - `app/test/goldens/icon_phase_sheet_dark_6.png`
+  - `app/test/goldens/icon_phase_sheet_dark_7.png`
+  - `app/test/goldens/icon_phase_sheet_light_0.png`
+  - `app/test/goldens/icon_phase_sheet_light_1.png`
+  - `app/test/goldens/icon_phase_sheet_light_2.png`
+  - `app/test/goldens/icon_phase_sheet_light_3.png`
+  - `app/test/goldens/icon_phase_sheet_light_4.png`
+  - `app/test/goldens/icon_phase_sheet_light_5.png`
+  - `app/test/goldens/icon_phase_sheet_light_6.png`
+  - `app/test/goldens/icon_phase_sheet_light_7.png`
+  - `app/test/goldens/jex_signal_icon_atlas_dark.png`
+  - `app/test/goldens/jex_signal_icon_atlas_light.png`
+- Required procedure: render from the pinned Flutter 3.50.3 / Dart 3.14.3 CI runner using the authorized full-suite `--update-goldens` marker; export the actual PNG bytes from that runner; inspect the rendered Home dark/light, atlas dark/light, and all sixteen phase sheets; validate non-empty image dimensions, eight distinct phase fingerprints in each theme and no unexpected path changes; only then write those exact 20 blobs to the Child repository.
+- Risks/mitigations: never synthesize or hand-edit raster bytes; never accept a baseline solely because `--update-goldens` passes; retain geometry/raster/contrast/frame/phase regression guards; keep golden evidence separate from Android screenshot/device evidence.
+- Scope exclusions remain unchanged: no extra assets or paths, no source protocol/telemetry changes, no dependencies/lockfile, no app identity/permission, no device/emulator/BLE hardware, no Firmware/OTA, no Release/signing/AAB/store/Firebase production operation.
+- Tree metadata correction: the preceding amendment's status append copied the wrapper's top-level `sha` field as a tree identifier. The canonical Git tree object for base HEAD `16216d9fe6ec78698e8fed0f3c7f748aa841637dcec1396fd2e94d929b816806` is `fdb83892e749e2da7a8fb86972cb450c81a90da97d31e85f42b20a80dda8e109` (from `branches/main.commit.commit.tree.sha`); the recursive tree response itself reports 388 entries and `truncated=false`.
+
 <!-- ACTIVE_CHECKPOINT_END -->
 
 ## Flutter reversion — current stage record — 2026-12-21

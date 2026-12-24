@@ -144,3 +144,11 @@ This record commit `3b28172fed631e5de5466746d0ce9cc3162984ae314ce2827001cc6335ad
 - DEC-BRAIN-028 recovery authorization recorded in the active checkpoint before touching adjacent workflow scope. Exact additions: dynamic fail-closed formatter for every changed app Dart file; a commit-marker-gated one-shot CI path to regenerate the full Flutter golden suite under pinned Flutter 3.50.3 and export PNG bytes in delimited logs; matching workflow contract tests and validation-plan documentation.
 - The golden-export staging commit must not include BUILD_APP_TASK marker; final marker is reserved for the post-review source+golden commit. Prior consumed source/debug triggers stay immutable and are not replayed.
 - Current known validation remains: docs run 51372520300 SUCCESS on metadata SHA 0e7c7b5; Source run 51371771552 FAILED only formatter on prior code SHA 8637fcb; Debug run 51372143603 SKIPPED, no APK produced. These are historical, not V2 validation evidence.
+
+
+## RECOVERY-JE-ICON-V2-GOLDEN-ASSETS-003 — exact golden paths authorized
+
+- Base Child main: 16216d9fe6ec78698e8fed0f3c7f748aa841637dcec1396fd2e94d929b816806; canonical root tree object: fdb83892e749e2da7a8fb86972cb450c81a90da97d31e85f42b20a80dda8e109; recursive listing: 388 entries, truncated=false.
+- DEC-BRAIN-028 amendment recorded before any PNG modification. Exactly 20 existing app/test/goldens PNG paths are authorized for MODIFY; no create/delete/rename. Exact list is in the active checkpoint under RECOVERY-JE-ICON-V2-GOLDEN-ASSETS-003.
+- Rationale: package requires refresh of Home, atlas and 16 dark/light phase-sheet PNGs but its exact path allowlist omitted those binary paths. Golden bytes must originate from pinned Flutter 3.50.3 CI, be visually inspected, phase fingerprints checked, and then written byte-for-byte; no synthesized PNGs or test weakening.
+- Canonical Git root tree correction: prior status line copied a response wrapper SHA; use fdb83892e749e2da7a8fb86972cb450c81a90da97d31e85f42b20a80dda8e109 from branches/main.commit.commit.tree.sha. The complete recursive query returned truncated=false and 388 entries.
