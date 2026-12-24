@@ -134,3 +134,13 @@ This record commit `3b28172fed631e5de5466746d0ce9cc3162984ae314ce2827001cc6335ad
 - `Diskusi!` keeps 10 owner messages (1–7 NORMAL, 8 WARNING, 9 TRANSFER REQUIRED, 10 LIMIT REACHED). `Eksekusi Code Full!` and `Eksekusi Build App!` are capped at 5 (1–3 NORMAL, 4 WARNING / complete handoff, 5 LIMIT REACHED).
 - Counters are independent per conversation and never reset, truncated or borrowed on adoption; an execution conversation verified below 5 keeps that count under `n/5`, one at or above 5 closes with a complete handoff.
 - Unchanged: Debug-004 COMPLETED evidence, immutable tasks 002/003, task slots, repair envelopes, official-App identity NOT IMPLEMENTED / fail-closed, P1 trust, Release/signing, Firmware, hardware and physical-safety gates. The local Agent counter stays monotonic and uncapped.
+
+
+## RECOVERY-JE-ICON-V2-GOLDEN-EXPORT-002 — amendment recorded before workflow edits
+
+- Parent package/code/build task remain: BRAIN-JE-COOLER-X-INDICATOR-POPUP-001 / JE-COOLER-X-INDICATOR-REWORK-001 / JE-COOLER-X-INDICATOR-DEBUG-001.
+- Base Child main: 0e7c7b5834f8e8be6ee43ad139be642a9334aa2b52fc751f275f4cbd53277fd3; recursive tree: 0e7c7b5834f8e8be6ee43ad139be642a9334aa2b52fc751f275f4cbd53277fd3; entries: 388; truncated=false.
+- Owner has superseded the previous “preserve V1 icon geometry/motion/goldens” assumption for this active run: all ten indicators require V2 and new light/dark raster/atlas/phase evidence. The prior popup implementation remains intact.
+- DEC-BRAIN-028 recovery authorization recorded in the active checkpoint before touching adjacent workflow scope. Exact additions: dynamic fail-closed formatter for every changed app Dart file; a commit-marker-gated one-shot CI path to regenerate the full Flutter golden suite under pinned Flutter 3.50.3 and export PNG bytes in delimited logs; matching workflow contract tests and validation-plan documentation.
+- The golden-export staging commit must not include BUILD_APP_TASK marker; final marker is reserved for the post-review source+golden commit. Prior consumed source/debug triggers stay immutable and are not replayed.
+- Current known validation remains: docs run 51372520300 SUCCESS on metadata SHA 0e7c7b5; Source run 51371771552 FAILED only formatter on prior code SHA 8637fcb; Debug run 51372143603 SKIPPED, no APK produced. These are historical, not V2 validation evidence.
